@@ -1,0 +1,175 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-serif: "Lora", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  .dark body {
+    letter-spacing: 0.008em;
+  }
+
+  /* Custom refined scrollbars */
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(128, 134, 145, 0.28);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(128, 134, 145, 0.48);
+  }
+}
+
+/* Note typography families (including handwriting styles) */
+.note-font-sans { font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
+.note-font-serif { font-family: "Lora", Georgia, serif; }
+.note-font-mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+.note-font-caveat { font-family: "Caveat", cursive; }
+.note-font-kalam { font-family: "Kalam", cursive; }
+.note-font-indie { font-family: "Indie Flower", cursive; }
+.note-font-shadows { font-family: "Shadows Into Light", cursive; }
+.note-font-patrick { font-family: "Patrick Hand", cursive; }
+.note-font-dancing { font-family: "Dancing Script", cursive; }
+.note-font-apple { font-family: "Homemade Apple", cursive; }
+.note-font-reenie { font-family: "Reenie Beanie", cursive; }
+.note-font-architects { font-family: "Architects Daughter", cursive; }
+
+/* Rendered Markdown prose inside note overview & split preview */
+.echo-markdown {
+  line-height: 1.72;
+  word-wrap: break-word;
+}
+.echo-markdown h1 {
+  font-size: 1.65em;
+  font-weight: 700;
+  margin: 0.9em 0 0.45em;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+.echo-markdown h2 {
+  font-size: 1.32em;
+  font-weight: 600;
+  margin: 0.85em 0 0.4em;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+.echo-markdown h3 {
+  font-size: 1.12em;
+  font-weight: 600;
+  margin: 0.75em 0 0.35em;
+}
+.echo-markdown p {
+  margin: 0.55em 0;
+}
+.echo-markdown ul {
+  list-style-type: disc;
+  padding-left: 1.4em;
+  margin: 0.5em 0;
+}
+.echo-markdown ol {
+  list-style-type: decimal;
+  padding-left: 1.4em;
+  margin: 0.5em 0;
+}
+.echo-markdown li {
+  margin: 0.25em 0;
+}
+.echo-markdown li input[type="checkbox"] {
+  margin-right: 0.5em;
+  accent-color: #E8A838;
+}
+.echo-markdown blockquote {
+  margin: 0.9em 0;
+  padding: 0.65em 1em;
+  border-radius: 0.5rem;
+  background: rgba(128, 128, 128, 0.1);
+  border: 1px solid rgba(128, 128, 128, 0.2);
+  font-style: italic;
+}
+.echo-markdown code {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.86em;
+  padding: 0.15em 0.4em;
+  border-radius: 0.3rem;
+  background: rgba(128, 128, 128, 0.16);
+}
+.echo-markdown pre {
+  margin: 0.9em 0;
+  padding: 0.9em 1.1em;
+  border-radius: 0.65rem;
+  background: rgba(10, 12, 16, 0.72);
+  color: #E5E7EB;
+  overflow-x: auto;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.echo-markdown pre code {
+  background: transparent;
+  padding: 0;
+  font-size: 0.84em;
+}
+.echo-markdown a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  opacity: 0.9;
+}
+.echo-markdown hr {
+  margin: 1.2em 0;
+  border: 0;
+  border-top: 1px solid currentColor;
+  opacity: 0.16;
+}
+.echo-markdown table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.9em 0;
+  font-size: 0.92em;
+}
+.echo-markdown th,
+.echo-markdown td {
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  padding: 0.45em 0.7em;
+  text-align: left;
+}
+.echo-markdown th {
+  font-weight: 600;
+  background: rgba(128, 128, 128, 0.1);
+}
+.echo-markdown img {
+  max-width: 100%;
+  border-radius: 0.75rem;
+  margin: 0.8em 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white !important;
+    color: black !important;
+  }
+}

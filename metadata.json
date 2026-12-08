@@ -1,0 +1,6 @@
+{
+  "name": "EchoFlow",
+  "description": "An offline-first, encrypted note-taking studio for Windows & web with colorful stacked cards, Markdown, handwriting fonts, ambient soundscapes, and deep thinking — Powered by Octesy.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

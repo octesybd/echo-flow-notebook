@@ -1,0 +1,135 @@
+export type BuiltInColorKey =
+  | 'amber'
+  | 'sage'
+  | 'cobalt'
+  | 'rose'
+  | 'violet'
+  | 'teal'
+  | 'sand'
+  | 'graphite';
+
+export type NoteColorKey = BuiltInColorKey | `custom:${string}`;
+
+export type NoteFontKey =
+  | 'sans'
+  | 'serif'
+  | 'mono'
+  | 'caveat'
+  | 'kalam'
+  | 'indie'
+  | 'shadows'
+  | 'patrick'
+  | 'dancing'
+  | 'apple'
+  | 'reenie'
+  | 'architects';
+
+export type ViewMode = 'stacked' | 'grid' | 'list' | 'graph';
+
+export interface NoteAttachment {
+  id: string;
+  name: string;
+  type: 'image' | 'video';
+  mimeType: string;
+  url: string; // Either generated asset path or base64 data URL stored offline in IndexedDB
+  size?: number;
+  addedAt: number;
+}
+
+export interface NoteSnapshot {
+  id: string;
+  title: string;
+  content: string;
+  savedAt: number;
+  wordCount: number;
+  label?: string;
+}
+
+export interface EncryptedPayload {
+  ciphertext: string; // base64
+  iv: string; // base64
+  salt: string; // base64
+  algorithm: 'AES-GCM-256';
+  iterations: number;
+}
+
+export interface Note {
+  id: string;
+  title: string;
+  content: string; // Empty string when encrypted & locked on disk
+  excerpt?: string;
+  category: string;
+  tags: string[];
+  color: NoteColorKey;
+  font: NoteFontKey;
+  fontSize: number; // 14 - 28
+  lineHeight: number; // 1.4 - 2.1
+  pinned: boolean;
+  archived: boolean;
+  isDraft?: boolean;
+  deletedAt?: number; // Soft-delete timestamp (30-day Trash retention)
+  dueAt?: number; // Optional reminder / deadline timestamp
+  wordGoal?: number; // Optional per-note writing goal
+  sortOrder?: number; // Manual drag-and-drop ordering
+  snapshots?: NoteSnapshot[]; // Version history snapshots
+  isEncrypted: boolean;
+  encryptedData?: EncryptedPayload;
+  attachments: NoteAttachment[];
+  createdAt: number;
+  updatedAt: number;
+  syncedAt?: number;
+  dirty?: boolean;
+}
+
+export interface CustomColorScheme {
+  id: string;
+  name: string;
+  lightBg: string;
+  lightText: string;
+  darkBg: string;
+  darkText: string;
+  accent: string;
+}
+
+export interface SyncQueueItem {
+  id: string; // note id
+  action: 'upsert' | 'delete';
+  updatedAt: number;
+}
+
+export type SoundscapeId =
+  | 'rain'
+  | 'forest'
+  | 'fireplace'
+  | 'cafe'
+  | 'brown'
+  | 'drone';
+
+export interface AppSettings {
+  theme: 'dark' | 'light';
+  viewMode: ViewMode;
+  defaultFont: NoteFontKey;
+  defaultColor: NoteColorKey;
+  simulatedOffline: boolean;
+  autoSync: boolean;
+  dailyWordGoal?: number;
+  scratchpad?: string;
+  streakDays?: number;
+  lastWriteDate?: string;
+  todayWords?: number;
+}
+
+export interface AuthUser {
+  id: string;
+  name: string;
+  email: string;
+  createdAt: number;
+}
+
+export interface NoteFolder {
+  id: string;
+  name: string;
+  color: NoteColorKey;
+  customHex?: string;
+  createdAt: number;
+}

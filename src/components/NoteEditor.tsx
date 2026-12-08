@@ -1,0 +1,1901 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import {
+  AlignCenterVertical,
+  ArrowLeft,
+  Bold,
+  BookOpen,
+  BookOpenText,
+  Brain,
+  CalendarClock,
+  CheckSquare,
+  Code,
+  Columns2,
+  Download,
+  Eye,
+  FileCode2,
+  FilePenLine,
+  FileText,
+  Folder,
+  Heading1,
+  Heading2,
+  Headphones,
+  History,
+  Italic,
+  Link2,
+  List,
+  ListTree,
+  Loader2,
+  Lock,
+  Maximize2,
+  Mic,
+  MicOff,
+  Minimize2,
+  Palette,
+  Paperclip,
+  PenLine,
+  PenTool,
+  Pin,
+  Printer,
+  Quote,
+  Send,
+  Share2,
+  Slash,
+  Square,
+  Strikethrough,
+  Table,
+  Target,
+  Trash2,
+  Type as TypeIcon,
+  Unlock,
+  Upload,
+  X,
+} from 'lucide-react';
+import type {
+  CustomColorScheme,
+  Note,
+  NoteAttachment,
+  NoteColorKey,
+  NoteFolder,
+  NoteFontKey,
+  NoteSnapshot,
+} from '../types';
+import {
+  BUILT_IN_COLOR_KEYS,
+  BUILT_IN_PALETTES,
+  getFontOption,
+  NOTE_FONTS,
+  resolvePalette,
+} from '../lib/palettes';
+import {
+  exportNoteAsEpub,
+  exportNoteAsHtml,
+  exportNoteAsMarkdown,
+  exportNoteAsPdf,
+  exportNoteAsTxt,
+} from '../lib/export';
+import {
+  createEmptyTable,
+  serializeSegmentsToMarkdown,
+  splitMarkdownIntoSegments,
+} from '../lib/markdownTables';
+import type { MarkdownSegment, ParsedTable } from '../lib/markdownTables';
+import { extractHeadings, findBacklinks } from '../lib/wikiLinks';
+import { InteractiveTable, TableGridPicker } from './InteractiveTable';
+import { RichMarkdown } from './RichMarkdown';
+import { SketchModal } from './SketchModal';
+import { VersionHistoryModal } from './VersionHistoryModal';
+import { ReadAloudButton } from './ReadAloudButton';
+
+interface AutoGrowTextareaProps {
+  value: string;
+  placeholder?: string;
+  className?: string;
+  style?: React.CSSProperties;
+  minHeightPx?: number;
+  registerRef: (el: HTMLTextAreaElement | null) => void;
+  onFocus: () => void;
+  onChange: (value: string) => void;
+}
+
+function AutoGrowTextarea({
+  value,
+  placeholder,
+  className,
+  style,
+  minHeightPx = 36,
+  registerRef,
+  onFocus,
+  onChange,
+}: AutoGrowTextareaProps) {
+  const localRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    const el = localRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.max(minHeightPx, el.scrollHeight)}px`;
+  }, [value, minHeightPx, style?.fontSize, style?.lineHeight]);
+
+  return (
+    <textarea
+      ref={(el) => {
+        localRef.current = el;
+        registerRef(el);
+      }}
+      rows={1}
+      value={value}
+      placeholder={placeholder}
+      onFocus={onFocus}
+      onChange={(e) => onChange(e.target.value)}
+      className={className}
+      style={{ ...style, overflow: 'hidden', minHeight: `${minHeightPx}px` }}
+    />
+  );
+}
+
+interface NoteEditorProps {
+  note: Note;
+  allNotes: Note[];
+  initialContent: string;
+  isDark: boolean;
+  isOnline: boolean;
+  isAuthenticated: boolean;
+  customPalettes: CustomColorScheme[];
+  folders: NoteFolder[];
+  timerRunning: boolean;
+  timerClock: string;
+  audioPlaying: boolean;
+  onSaveDraft: (updated: Note, plainContent: string) => void;
+  onBack: () => void;
+  onOpenNewFolder: () => void;
+  onNavigateWikiLink: (targetTitle: string) => void;
+  onSelectNote: (note: Note) => void;
+  onOpenEncrypt: (note: Note) => void;
+  onOpenShare: (note: Note, content: string) => void;
+  onOpenThink: (note: Note, content: string) => void;
+  onOpenSoundscapes: () => void;
+  onNotify: (msg: string) => void;
+}
+
+type EditorPaneMode = 'write' | 'split' | 'preview';
+
+interface SpeechRecognitionEventLike {
+  resultIndex: number;
+  results: ArrayLike<{
+    isFinal: boolean;
+    0: { transcript: string };
+  }>;
+}
+
+interface SpeechRecognitionLike {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: ((event: { error: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+
+function fileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const str = String(reader.result);
+      const comma = str.indexOf(',');
+      resolve(comma >= 0 ? str.slice(comma + 1) : str);
+    };
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
+export function NoteEditor({
+  note,
+  allNotes,
+  initialContent,
+  isDark,
+  isOnline,
+  isAuthenticated,
+  customPalettes,
+  folders,
+  timerRunning,
+  timerClock,
+  audioPlaying,
+  onSaveDraft,
+  onBack,
+  onOpenNewFolder,
+  onNavigateWikiLink,
+  onSelectNote,
+  onOpenEncrypt,
+  onOpenShare,
+  onOpenThink,
+  onOpenSoundscapes,
+  onNotify,
+}: NoteEditorProps) {
+  const [title, setTitle] = useState(note.title);
+  const [content, setContent] = useState(initialContent);
+  const [category, setCategory] = useState(note.category);
+  const [tagsInput, setTagsInput] = useState(note.tags.join(', '));
+  const [color, setColor] = useState<NoteColorKey>(note.color);
+  const [font, setFont] = useState<NoteFontKey>(note.font);
+  const [fontSize, setFontSize] = useState(note.fontSize);
+  const [lineHeight, setLineHeight] = useState(note.lineHeight);
+  const [pinned, setPinned] = useState(note.pinned);
+  const [isDraft, setIsDraft] = useState(Boolean(note.isDraft));
+  const [dueAt, setDueAt] = useState<number | undefined>(note.dueAt);
+  const [wordGoal, setWordGoal] = useState<number | undefined>(note.wordGoal);
+  const [snapshots, setSnapshots] = useState<NoteSnapshot[]>(note.snapshots ?? []);
+  const [attachments, setAttachments] = useState<NoteAttachment[]>(note.attachments);
+
+  const [paneMode, setPaneMode] = useState<EditorPaneMode>('write');
+  const [zenMode, setZenMode] = useState(false);
+  const [typewriterMode, setTypewriterMode] = useState(false);
+  const [focusedSegIdx, setFocusedSegIdx] = useState<number>(0);
+  const [showOutline, setShowOutline] = useState(false);
+  const [compareNoteId, setCompareNoteId] = useState<string | null>(null);
+  const [showComparePane, setShowComparePane] = useState(false);
+  const [showSketchModal, setShowSketchModal] = useState(false);
+  const [showHistoryModal, setShowHistoryModal] = useState(false);
+  const [showSlashMenu, setShowSlashMenu] = useState(false);
+  const [editingGoal, setEditingGoal] = useState(false);
+  const [showStyleMenu, setShowStyleMenu] = useState(false);
+  const [showExportMenu, setShowExportMenu] = useState(false);
+  const [showVoiceMenu, setShowVoiceMenu] = useState(false);
+  const [showTablePicker, setShowTablePicker] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
+
+  // Voice-to-text state
+  const [dictating, setDictating] = useState(false);
+  const [recordingAudio, setRecordingAudio] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+
+  const segmentRefs = useRef<Map<number, HTMLTextAreaElement>>(new Map());
+  const activeSegIdxRef = useRef<number>(0);
+  const mediaInputRef = useRef<HTMLInputElement>(null);
+  const audioUploadRef = useRef<HTMLInputElement>(null);
+  const saveTimerRef = useRef<number | null>(null);
+
+  const segments = useMemo(() => splitMarkdownIntoSegments(content), [content]);
+
+  // Sync external content insertions (e.g. from Deep Think panel)
+  useEffect(() => {
+    setContent(initialContent);
+  }, [initialContent, note.id]);
+
+  // Debounced autosave to IndexedDB + sync queue
+  useEffect(() => {
+    if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = window.setTimeout(() => {
+      const parsedTags = tagsInput
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean)
+        .slice(0, 8);
+      const changed =
+        title !== note.title ||
+        content !== initialContent ||
+        category !== note.category ||
+        parsedTags.join(',') !== note.tags.join(',') ||
+        color !== note.color ||
+        font !== note.font ||
+        fontSize !== note.fontSize ||
+        lineHeight !== note.lineHeight ||
+        pinned !== note.pinned ||
+        isDraft !== Boolean(note.isDraft) ||
+        dueAt !== note.dueAt ||
+        wordGoal !== note.wordGoal ||
+        snapshots.length !== (note.snapshots?.length ?? 0) ||
+        attachments.length !== note.attachments.length;
+
+      if (!changed) return;
+
+      // Auto-capture a version snapshot every ~2 mins when content changes meaningfully
+      let nextSnapshots = snapshots;
+      const lastSnap = snapshots[0];
+      const now = Date.now();
+      if (
+        !note.isEncrypted &&
+        content.trim().length > 0 &&
+        (!lastSnap ||
+          (now - lastSnap.savedAt > 120_000 &&
+            Math.abs(content.length - lastSnap.content.length) >= 40))
+      ) {
+        const wc = content.trim() ? content.trim().split(/\s+/).length : 0;
+        const autoSnap: NoteSnapshot = {
+          id: `snap-${now}`,
+          title: title.trim() || 'Untitled Note',
+          content,
+          savedAt: now,
+          wordCount: wc,
+          label: 'Auto-saved revision',
+        };
+        nextSnapshots = [autoSnap, ...snapshots].slice(0, 20);
+        setSnapshots(nextSnapshots);
+      }
+
+      onSaveDraft(
+        {
+          ...note,
+          title: title.trim() || 'Untitled Note',
+          category: category.trim() || 'General',
+          tags: parsedTags,
+          color,
+          font,
+          fontSize,
+          lineHeight,
+          pinned,
+          isDraft,
+          dueAt,
+          wordGoal,
+          snapshots: nextSnapshots,
+          attachments,
+          updatedAt: now,
+          dirty: true,
+        },
+        content
+      );
+    }, 550);
+
+    return () => {
+      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+    };
+  }, [
+    title,
+    content,
+    category,
+    tagsInput,
+    color,
+    font,
+    fontSize,
+    lineHeight,
+    pinned,
+    isDraft,
+    dueAt,
+    wordGoal,
+    snapshots,
+    attachments,
+  ]);
+
+  // Clean up mic on unmount
+  useEffect(() => {
+    return () => {
+      try {
+        recognitionRef.current?.stop();
+        if (mediaRecorderRef.current?.state === 'recording') {
+          mediaRecorderRef.current.stop();
+        }
+      } catch {
+        // ignore
+      }
+    };
+  }, []);
+
+  const palette = resolvePalette(color, customPalettes);
+  const fontOption = getFontOption(font);
+  const bg = isDark ? palette.darkBg : palette.lightBg;
+  const border = isDark ? palette.darkBorder : palette.lightBorder;
+  const text = isDark ? palette.darkText : palette.lightText;
+  const muted = isDark ? palette.darkMuted : palette.lightMuted;
+
+  const words = content.trim() ? content.trim().split(/\s+/).length : 0;
+  const chars = content.length;
+  const readMins = Math.max(1, Math.ceil(words / 200));
+  const headings = useMemo(() => extractHeadings(content), [content]);
+  const backlinks = useMemo(() => findBacklinks(note, allNotes), [note, allNotes]);
+  const comparableNotes = useMemo(
+    () => allNotes.filter((n) => n.id !== note.id && !n.deletedAt && !n.isEncrypted),
+    [allNotes, note.id]
+  );
+  const compareNote = useMemo(
+    () =>
+      comparableNotes.find((n) => n.id === compareNoteId) ??
+      comparableNotes[0] ??
+      null,
+    [comparableNotes, compareNoteId]
+  );
+
+  const handleCreateManualSnapshot = (label = 'Manual snapshot') => {
+    const now = Date.now();
+    const snap: NoteSnapshot = {
+      id: `snap-${now}-${Math.random().toString(36).slice(2, 5)}`,
+      title: title.trim() || 'Untitled Note',
+      content,
+      savedAt: now,
+      wordCount: words,
+      label,
+    };
+    setSnapshots((prev) => [snap, ...prev].slice(0, 25));
+    onNotify('Saved version snapshot.');
+  };
+
+  const handleSaveSketch = (dataUrl: string, filename: string) => {
+    const att: NoteAttachment = {
+      id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      name: filename,
+      type: 'image',
+      mimeType: 'image/png',
+      url: dataUrl,
+      addedAt: Date.now(),
+    };
+    setAttachments((prev) => [...prev, att]);
+    onNotify('Sketch embedded into note.');
+  };
+
+  const commitSegments = (nextSegments: MarkdownSegment[]) => {
+    setContent(serializeSegmentsToMarkdown(nextSegments));
+  };
+
+  const updateTextSegment = (segIdx: number, nextValue: string) => {
+    // Open slash command menu when user types a lone "/" at the end of a new line
+    const lines = nextValue.split('\n');
+    const lastLine = lines[lines.length - 1] ?? '';
+    if (lastLine === '/') {
+      setShowSlashMenu(true);
+    } else if (showSlashMenu && !lastLine.startsWith('/')) {
+      setShowSlashMenu(false);
+    }
+    const next = segments.map((s, i) =>
+      i === segIdx && s.type === 'text' ? { ...s, value: nextValue } : s
+    );
+    commitSegments(next);
+  };
+
+  const runSlashCommand = (cmd: string) => {
+    setShowSlashMenu(false);
+    const targetIdx = getTargetTextIndex();
+    const seg = segments[targetIdx];
+    if (seg?.type === 'text' && /(?:^|\n)\/$/.test(seg.value)) {
+      const stripped = seg.value.replace(/\/$/, '');
+      const next = segments.map((s, i) =>
+        i === targetIdx && s.type === 'text' ? { ...s, value: stripped } : s
+      );
+      commitSegments(next);
+    }
+    if (cmd === 'table') {
+      insertVisualTable(3, 3);
+    } else if (cmd === 'sketch') {
+      setShowSketchModal(true);
+    } else if (cmd === 'callout') {
+      insertSnippet('\n> [!NOTE] Note\n> ', '\n', 'Highlight an important idea…');
+    } else if (cmd === 'tip') {
+      insertSnippet('\n> [!TIP] Tip\n> ', '\n', 'Share a helpful shortcut or insight…');
+    } else if (cmd === 'warning') {
+      insertSnippet('\n> [!WARNING] Warning\n> ', '\n', 'Call out a risk or edge case…');
+    } else if (cmd === 'toggle') {
+      insertSnippet('\n:::toggle Click to expand\n', '\n:::\n', 'Hidden details go here…');
+    } else if (cmd === 'code') {
+      insertSnippet('\n```\n', '\n```\n', '// code block');
+    } else if (cmd === 'divider') {
+      insertSnippet('\n---\n', '', '');
+    } else if (cmd === 'checklist') {
+      insertSnippet('\n- [ ] ', '\n- [ ] ', 'First action item');
+    } else if (cmd === 'date') {
+      const stamp = new Date().toLocaleDateString(undefined, {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      });
+      insertSnippet(stamp, '', '');
+    } else if (cmd === 'math') {
+      insertSnippet('\n$$\n', '\n$$\n', '\\int_0^\\infty e^{-x^2} dx = \\frac{\\sqrt{\\pi}}{2}');
+    } else if (cmd === 'diagram') {
+      insertSnippet(
+        '\n```mermaid\nflowchart LR\n  A[Start] --> B[Next Step]\n  B --> C[Done]\n```\n',
+        '',
+        ''
+      );
+    } else if (cmd === 'link') {
+      const sample = comparableNotes[0]?.title ?? 'Note Title';
+      insertSnippet('[[', ']]', sample);
+    }
+  };
+
+  const updateTableSegment = (segIdx: number, nextTable: ParsedTable) => {
+    const next = segments.map((s, i) =>
+      i === segIdx && s.type === 'table' ? { ...s, table: nextTable } : s
+    );
+    commitSegments(next);
+  };
+
+  const deleteTableSegment = (segIdx: number) => {
+    const next = segments.filter((_, i) => i !== segIdx);
+    commitSegments(next.length > 0 ? next : [{ type: 'text', value: '' }]);
+  };
+
+  const getTargetTextIndex = (): number => {
+    if (segments[activeSegIdxRef.current]?.type === 'text') {
+      return activeSegIdxRef.current;
+    }
+    for (let i = segments.length - 1; i >= 0; i -= 1) {
+      if (segments[i].type === 'text') return i;
+    }
+    return 0;
+  };
+
+  const insertSnippet = (before: string, after = '', placeholder = '') => {
+    const targetIdx = getTargetTextIndex();
+    const seg = segments[targetIdx];
+    const el = segmentRefs.current.get(targetIdx);
+
+    if (!seg || seg.type !== 'text') {
+      setContent((prev) => `${prev}${before}${placeholder}${after}`);
+      return;
+    }
+
+    const start = el ? el.selectionStart : seg.value.length;
+    const end = el ? el.selectionEnd : seg.value.length;
+    const selected = seg.value.slice(start, end) || placeholder;
+    const nextValue = seg.value.slice(0, start) + before + selected + after + seg.value.slice(end);
+    updateTextSegment(targetIdx, nextValue);
+
+    window.requestAnimationFrame(() => {
+      const updatedEl = segmentRefs.current.get(targetIdx);
+      if (updatedEl) {
+        updatedEl.focus();
+        const cursorStart = start + before.length;
+        updatedEl.setSelectionRange(cursorStart, cursorStart + selected.length);
+      }
+    });
+  };
+
+  const insertVisualTable = (bodyRows: number, cols: number) => {
+    const newTable = createEmptyTable(bodyRows, cols);
+    const targetIdx = getTargetTextIndex();
+    const seg = segments[targetIdx];
+    const el = segmentRefs.current.get(targetIdx);
+
+    if (seg && seg.type === 'text') {
+      const pos = el ? el.selectionStart : seg.value.length;
+      const before = seg.value.slice(0, pos).trimEnd();
+      const after = seg.value.slice(pos).trimStart();
+      const next: MarkdownSegment[] = [
+        ...segments.slice(0, targetIdx),
+        { type: 'text', value: before },
+        { type: 'table', table: newTable },
+        { type: 'text', value: after },
+        ...segments.slice(targetIdx + 1),
+      ];
+      commitSegments(next);
+    } else {
+      commitSegments([
+        ...segments,
+        { type: 'table', table: newTable },
+        { type: 'text', value: '' },
+      ]);
+    }
+  };
+
+  const handleAttachFiles = async (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return;
+    const added: NoteAttachment[] = [];
+    for (const file of Array.from(fileList)) {
+      const isImg = file.type.startsWith('image/');
+      const isVid = file.type.startsWith('video/');
+      if (!isImg && !isVid) {
+        onNotify(`Skipped "${file.name}" — only image and video files are supported.`);
+        continue;
+      }
+      if (file.size > 18 * 1024 * 1024) {
+        onNotify(`"${file.name}" exceeds the 18 MB offline attachment limit.`);
+        continue;
+      }
+      const url = await fileToDataUrl(file);
+      added.push({
+        id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        name: file.name,
+        type: isImg ? 'image' : 'video',
+        mimeType: file.type,
+        url,
+        size: file.size,
+        addedAt: Date.now(),
+      });
+    }
+    if (added.length > 0) {
+      setAttachments((prev) => [...prev, ...added]);
+      onNotify(`Attached ${added.length} media ${added.length === 1 ? 'file' : 'files'} offline.`);
+    }
+  };
+
+  // Live browser SpeechRecognition dictation
+  const toggleLiveDictation = () => {
+    setShowVoiceMenu(false);
+    if (dictating) {
+      recognitionRef.current?.stop();
+      setDictating(false);
+      return;
+    }
+    const w = window as unknown as {
+      SpeechRecognition?: new () => SpeechRecognitionLike;
+      webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+    };
+    const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!SR) {
+      onNotify('Live dictation is unavailable in this browser. Try Record & Transcribe instead.');
+      return;
+    }
+    const rec = new SR();
+    rec.continuous = true;
+    rec.interimResults = false;
+    rec.lang = 'en-US';
+    rec.onresult = (event) => {
+      let chunk = '';
+      for (let i = event.resultIndex; i < event.results.length; i += 1) {
+        if (event.results[i].isFinal) {
+          chunk += `${event.results[i][0].transcript} `;
+        }
+      }
+      if (chunk.trim()) {
+        setContent((prev) => (prev && !prev.endsWith('\n') && !prev.endsWith(' ') ? `${prev} ${chunk.trim()}` : `${prev}${chunk.trim()}`));
+      }
+    };
+    rec.onerror = (ev) => {
+      setDictating(false);
+      onNotify(`Dictation stopped: ${ev.error}`);
+    };
+    rec.onend = () => setDictating(false);
+    recognitionRef.current = rec;
+    rec.start();
+    setDictating(true);
+    onNotify('Live dictation started — speak naturally.');
+  };
+
+  // Send recorded/uploaded audio to Gemini transcription endpoint
+  const transcribeBlob = async (blob: Blob, mimeType: string) => {
+    if (!isOnline) {
+      onNotify('Audio file transcription requires an active connection. Use live dictation or reconnect.');
+      return;
+    }
+    setTranscribing(true);
+    try {
+      const audioBase64 = await blobToBase64(blob);
+      const res = await fetch('/api/ai/transcribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ audioBase64, mimeType }),
+      });
+      const data = (await res.json()) as { text?: string; error?: string };
+      if (!res.ok) {
+        throw new Error(data.error || `Transcription failed (${res.status})`);
+      }
+      if (data.text) {
+        setContent((prev) => `${prev}${prev.trim() ? '\n\n' : ''}${data.text}`);
+        onNotify('Voice recording transcribed into your note.');
+      } else {
+        onNotify('No speech detected in the recording.');
+      }
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Transcription failed.');
+    } finally {
+      setTranscribing(false);
+    }
+  };
+
+  const toggleGeminiAudioRecord = async () => {
+    setShowVoiceMenu(false);
+    if (recordingAudio && mediaRecorderRef.current) {
+      mediaRecorderRef.current.stop();
+      setRecordingAudio(false);
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/mp4';
+      const mr = new MediaRecorder(stream, { mimeType });
+      audioChunksRef.current = [];
+      mr.ondataavailable = (ev) => {
+        if (ev.data.size > 0) audioChunksRef.current.push(ev.data);
+      };
+      mr.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(audioChunksRef.current, { type: mimeType });
+        void transcribeBlob(blob, mimeType);
+      };
+      mediaRecorderRef.current = mr;
+      mr.start();
+      setRecordingAudio(true);
+      onNotify('Recording audio… click Stop when finished to transcribe.');
+    } catch {
+      onNotify('Microphone permission denied or unavailable.');
+    }
+  };
+
+  const handleAudioFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    setShowVoiceMenu(false);
+    if (!file) return;
+    await transcribeBlob(file, file.type || 'audio/mp3');
+    if (audioUploadRef.current) audioUploadRef.current.value = '';
+  };
+
+  const currentSnapshot: Note = {
+    ...note,
+    title: title.trim() || 'Untitled Note',
+    category: category.trim() || 'General',
+    tags: tagsInput.split(',').map((t) => t.trim()).filter(Boolean),
+    color,
+    font,
+    fontSize,
+    lineHeight,
+    pinned,
+    isDraft,
+    attachments,
+  };
+
+  const handleToggleDraftState = () => {
+    const nextDraft = !isDraft;
+    setIsDraft(nextDraft);
+    if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+    onSaveDraft(
+      { ...currentSnapshot, isDraft: nextDraft, updatedAt: Date.now(), dirty: true },
+      content
+    );
+    onNotify(nextDraft ? 'Saved to Drafts.' : `Published to "${category}".`);
+  };
+
+  const flushAndBack = () => {
+    if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+    onSaveDraft({ ...currentSnapshot, updatedAt: Date.now(), dirty: true }, content);
+    onBack();
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 8 }}
+      transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+      onDragOver={(e) => {
+        e.preventDefault();
+        setDragOver(true);
+      }}
+      onDragLeave={() => setDragOver(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setDragOver(false);
+        void handleAttachFiles(e.dataTransfer.files);
+      }}
+      className={`flex flex-col h-full w-full transition-colors duration-200 ${
+        zenMode ? 'fixed inset-0 z-40' : 'relative'
+      }`}
+      style={{ backgroundColor: bg, color: text }}
+    >
+      {/* Top Studio Header */}
+      <header
+        className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b shrink-0 no-print"
+        style={{ borderColor: `${border}cc` }}
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <button
+            type="button"
+            onClick={flushAndBack}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium hover:bg-black/10 dark:hover:bg-white/10 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span className="hidden sm:inline">Stacks</span>
+          </button>
+
+          {!zenMode && (
+            <span className="hidden md:inline text-xs truncate" style={{ color: muted }}>
+              {isDraft ? 'Draft · ' : ''}
+              {!isAuthenticated
+                ? 'Guest session · Not saved'
+                : isOnline
+                  ? 'Saved · Synced'
+                  : 'Saved offline'}
+            </span>
+          )}
+
+          {!zenMode && (
+            <button
+              type="button"
+              onClick={handleToggleDraftState}
+              title={isDraft ? 'Publish note to folder' : 'Move note to Drafts'}
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border hover:bg-black/8 dark:hover:bg-white/10 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              style={{ borderColor: border }}
+            >
+              {isDraft ? (
+                <>
+                  <Send className="h-3.5 w-3.5 text-[#E5A235]" />
+                  <span>Publish</span>
+                </>
+              ) : (
+                <>
+                  <FilePenLine className="h-3.5 w-3.5" />
+                  <span>Save as Draft</span>
+                </>
+              )}
+            </button>
+          )}
+        </div>
+
+        {/* Mode switch */}
+        <div
+          className="flex items-center gap-0.5 p-0.5 rounded-lg border shrink-0"
+          style={{ borderColor: border, backgroundColor: isDark ? 'rgba(0,0,0,0.2)' : 'rgba(255,255,255,0.45)' }}
+        >
+          {(
+            [
+              { id: 'write', icon: PenLine, label: 'Write' },
+              { id: 'split', icon: Columns2, label: 'Split' },
+              { id: 'preview', icon: Eye, label: 'Preview' },
+            ] as const
+          ).map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => setPaneMode(m.id)}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                paneMode === m.id
+                  ? 'bg-[#E5A235] text-[#171208]'
+                  : 'opacity-75 hover:opacity-100'
+              }`}
+            >
+              <m.icon className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{m.label}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* Right studio controls */}
+        <div className="flex items-center gap-1 shrink-0">
+          {/* Font & Color Scheme */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                setShowStyleMenu((v) => !v);
+                setShowExportMenu(false);
+                setShowVoiceMenu(false);
+              }}
+              title="Typography & color palette"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer whitespace-nowrap"
+            >
+              <TypeIcon className="h-4 w-4" />
+              <Palette className="h-3.5 w-3.5 hidden sm:block" />
+            </button>
+            {showStyleMenu && (
+              <div className="absolute right-0 top-10 w-80 max-h-[72vh] overflow-y-auto rounded-2xl border border-black/12 dark:border-white/12 bg-white dark:bg-[#151920] text-[#14161A] dark:text-[#F1F3F5] shadow-2xl p-4 z-30 space-y-4">
+                <div>
+                  <div className="text-xs font-semibold text-[#6B7280] dark:text-[#98A0AE] mb-2">
+                    Note Color Palette
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {BUILT_IN_COLOR_KEYS.map((k) => {
+                      const p = BUILT_IN_PALETTES[k];
+                      return (
+                        <button
+                          key={k}
+                          type="button"
+                          onClick={() => setColor(k)}
+                          title={`${p.label} (${p.suggestedTag})`}
+                          className={`h-7 w-7 rounded-lg cursor-pointer transition-transform ${
+                            color === k ? 'ring-2 ring-[#E5A235] ring-offset-2 ring-offset-white dark:ring-offset-[#151920] scale-105' : 'hover:scale-105'
+                          }`}
+                          style={{ backgroundColor: p.swatch }}
+                        />
+                      );
+                    })}
+                    {customPalettes.map((cp) => {
+                      const key: NoteColorKey = `custom:${cp.id}`;
+                      return (
+                        <button
+                          key={cp.id}
+                          type="button"
+                          onClick={() => setColor(key)}
+                          title={cp.name}
+                          className={`h-7 w-7 rounded-lg cursor-pointer border border-white/30 transition-transform ${
+                            color === key ? 'ring-2 ring-[#E5A235] ring-offset-2 scale-105' : 'hover:scale-105'
+                          }`}
+                          style={{ backgroundColor: cp.accent }}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between text-xs mb-1">
+                    <span className="font-semibold text-[#6B7280] dark:text-[#98A0AE]">Font Size</span>
+                    <span className="font-mono tabular-nums">{fontSize}px</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={13}
+                    max={28}
+                    value={fontSize}
+                    onChange={(e) => setFontSize(Number(e.target.value))}
+                    className="w-full h-1.5 rounded-lg accent-[#E5A235] cursor-pointer"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between text-xs mb-1">
+                    <span className="font-semibold text-[#6B7280] dark:text-[#98A0AE]">Line Height</span>
+                    <span className="font-mono tabular-nums">{lineHeight.toFixed(2)}</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={140}
+                    max={210}
+                    value={Math.round(lineHeight * 100)}
+                    onChange={(e) => setLineHeight(Number(e.target.value) / 100)}
+                    className="w-full h-1.5 rounded-lg accent-[#E5A235] cursor-pointer"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <div className="text-xs font-semibold text-[#6B7280] dark:text-[#98A0AE]">
+                    Standard & Handwriting Fonts
+                  </div>
+                  <div className="space-y-1">
+                    {NOTE_FONTS.map((f) => (
+                      <button
+                        key={f.key}
+                        type="button"
+                        onClick={() => {
+                          setFont(f.key);
+                          setFontSize(f.defaultSize);
+                        }}
+                        className={`w-full px-3 py-2 rounded-lg text-left border transition-colors cursor-pointer ${
+                          font === f.key
+                            ? 'border-[#E5A235] bg-[#E5A235]/12'
+                            : 'border-transparent hover:bg-black/5 dark:hover:bg-white/6'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between text-[11px] text-[#6B7280] dark:text-[#8E96A4]">
+                          <span>{f.label}</span>
+                          <span>{f.group}</span>
+                        </div>
+                        <div className={`${f.className} text-base leading-snug mt-0.5`}>
+                          {f.sample}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Voice-to-text */}
+          <div className="relative">
+            {recordingAudio ? (
+              <button
+                type="button"
+                onClick={() => void toggleGeminiAudioRecord()}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-600 text-white hover:bg-rose-700 cursor-pointer whitespace-nowrap"
+              >
+                <Square className="h-3 w-3 fill-white" />
+                Stop Rec
+              </button>
+            ) : dictating ? (
+              <button
+                type="button"
+                onClick={toggleLiveDictation}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-600 text-white hover:bg-rose-700 cursor-pointer whitespace-nowrap"
+              >
+                <MicOff className="h-3.5 w-3.5" />
+                Stop
+              </button>
+            ) : transcribing ? (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowVoiceMenu((v) => !v);
+                  setShowStyleMenu(false);
+                  setShowExportMenu(false);
+                }}
+                title="Voice-to-text transcription"
+                className="p-2 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+              >
+                <Mic className="h-4 w-4" />
+              </button>
+            )}
+            {showVoiceMenu && (
+              <div className="absolute right-0 top-10 w-60 rounded-xl border border-black/12 dark:border-white/12 bg-white dark:bg-[#151920] text-[#14161A] dark:text-[#F1F3F5] shadow-2xl py-1.5 z-30 text-xs">
+                <button
+                  type="button"
+                  onClick={toggleLiveDictation}
+                  className="w-full px-3.5 py-2.5 text-left hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
+                >
+                  <div className="font-medium flex items-center gap-2">
+                    <Mic className="h-3.5 w-3.5 text-[#E5A235]" />
+                    Live Browser Dictation
+                  </div>
+                  <div className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] mt-0.5">
+                    Streams speech right as you talk
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void toggleGeminiAudioRecord()}
+                  className="w-full px-3.5 py-2.5 text-left hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
+                >
+                  <div className="font-medium flex items-center gap-2">
+                    <Mic className="h-3.5 w-3.5 text-emerald-500" />
+                    Record & Transcribe
+                  </div>
+                  <div className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] mt-0.5">
+                    High-accuracy AI audio transcription
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => audioUploadRef.current?.click()}
+                  className="w-full px-3.5 py-2.5 text-left hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
+                >
+                  <div className="font-medium flex items-center gap-2">
+                    <Upload className="h-3.5 w-3.5" />
+                    Upload Audio File
+                  </div>
+                  <div className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] mt-0.5">
+                    Transcribe MP3, WAV, M4A, WebM
+                  </div>
+                </button>
+              </div>
+            )}
+            <input
+              ref={audioUploadRef}
+              type="file"
+              accept="audio/*"
+              className="hidden"
+              onChange={(e) => void handleAudioFileUpload(e)}
+            />
+          </div>
+
+          {/* Read-Aloud TTS */}
+          <ReadAloudButton
+            title={title}
+            content={content}
+            onNotify={onNotify}
+          />
+
+          {/* Soundscapes & Timer */}
+          <button
+            type="button"
+            onClick={onOpenSoundscapes}
+            title="Ambient soundscapes & focus timer"
+            className={`inline-flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer whitespace-nowrap ${
+              timerRunning || audioPlaying ? 'text-[#E5A235] font-medium' : ''
+            }`}
+          >
+            <Headphones className="h-4 w-4" />
+            {timerRunning && <span className="font-mono tabular-nums">{timerClock}</span>}
+          </button>
+
+          {/* Deep Think */}
+          <button
+            type="button"
+            onClick={() => onOpenThink(currentSnapshot, content)}
+            title="Deep Think analysis"
+            className="p-2 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+          >
+            <Brain className="h-4 w-4" />
+          </button>
+
+          {!zenMode && (
+            <>
+              <button
+                type="button"
+                onClick={() => setShowHistoryModal(true)}
+                title="Version history & snapshots"
+                className="hidden md:inline-flex p-2 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+              >
+                <History className="h-4 w-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowOutline((v) => !v)}
+                title="Document outline & backlinks"
+                className={`hidden md:inline-flex p-2 rounded-lg transition-colors cursor-pointer ${
+                  showOutline
+                    ? 'bg-[#E5A235]/20 text-[#E5A235]'
+                    : 'hover:bg-black/10 dark:hover:bg-white/10'
+                }`}
+              >
+                <ListTree className="h-4 w-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowComparePane((v) => !v)}
+                title="Compare side-by-side with another note"
+                className={`hidden lg:inline-flex p-2 rounded-lg transition-colors cursor-pointer ${
+                  showComparePane
+                    ? 'bg-[#E5A235]/20 text-[#E5A235]'
+                    : 'hover:bg-black/10 dark:hover:bg-white/10'
+                }`}
+              >
+                <BookOpenText className="h-4 w-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPinned((p) => !p)}
+                title={pinned ? 'Unpin' : 'Pin note'}
+                className="hidden sm:inline-flex p-2 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+              >
+                <Pin className={`h-4 w-4 ${pinned ? 'text-[#E5A235] fill-[#E5A235]' : ''}`} />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onOpenEncrypt(currentSnapshot)}
+                title="Encrypt note"
+                className="hidden sm:inline-flex p-2 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+              >
+                {note.isEncrypted ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onOpenShare(currentSnapshot, content)}
+                title="Share & publish"
+                className="hidden sm:inline-flex p-2 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+              >
+                <Share2 className="h-4 w-4" />
+              </button>
+
+              {/* Export dropdown */}
+              <div className="relative hidden sm:block">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowExportMenu((v) => !v);
+                    setShowStyleMenu(false);
+                    setShowVoiceMenu(false);
+                  }}
+                  title="Export note"
+                  className="p-2 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+                >
+                  <Download className="h-4 w-4" />
+                </button>
+                {showExportMenu && (
+                  <div className="absolute right-0 top-10 w-48 rounded-xl border border-black/12 dark:border-white/12 bg-white dark:bg-[#151920] text-[#14161A] dark:text-[#F1F3F5] shadow-2xl py-1.5 z-30 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowExportMenu(false);
+                        exportNoteAsPdf(currentSnapshot, content);
+                        onNotify('Exported PDF document.');
+                      }}
+                      className="w-full px-3.5 py-2 flex items-center gap-2.5 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
+                    >
+                      <FileText className="h-3.5 w-3.5" /> PDF Document
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowExportMenu(false);
+                        void exportNoteAsEpub(currentSnapshot, content).then(() =>
+                          onNotify('Exported ePub 3.0 book.')
+                        );
+                      }}
+                      className="w-full px-3.5 py-2 flex items-center gap-2.5 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
+                    >
+                      <BookOpen className="h-3.5 w-3.5" /> ePub 3.0 Book
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowExportMenu(false);
+                        exportNoteAsMarkdown(currentSnapshot, content);
+                        onNotify('Exported Markdown.');
+                      }}
+                      className="w-full px-3.5 py-2 flex items-center gap-2.5 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
+                    >
+                      <FileCode2 className="h-3.5 w-3.5" /> Markdown (.md)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowExportMenu(false);
+                        exportNoteAsHtml(currentSnapshot, content, customPalettes);
+                        onNotify('Exported HTML.');
+                      }}
+                      className="w-full px-3.5 py-2 flex items-center gap-2.5 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
+                    >
+                      <FileCode2 className="h-3.5 w-3.5" /> HTML (.html)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowExportMenu(false);
+                        exportNoteAsTxt(currentSnapshot, content);
+                        onNotify('Exported plain text.');
+                      }}
+                      className="w-full px-3.5 py-2 flex items-center gap-2.5 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
+                    >
+                      <FileText className="h-3.5 w-3.5" /> Plain Text (.txt)
+                    </button>
+                    <div className="my-1 border-t border-black/8 dark:border-white/10" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowExportMenu(false);
+                        window.print();
+                      }}
+                      className="w-full px-3.5 py-2 flex items-center gap-2.5 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
+                    >
+                      <Printer className="h-3.5 w-3.5" /> Print
+                    </button>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+
+          {/* Distraction-free Zen mode */}
+          <button
+            type="button"
+            onClick={() => setZenMode((z) => !z)}
+            title={zenMode ? 'Exit Zen Mode' : 'Distraction-free Zen Mode'}
+            className="p-2 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+          >
+            {zenMode ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+          </button>
+        </div>
+      </header>
+
+      {/* Subtle Markdown Toolbar */}
+      {paneMode !== 'preview' && !zenMode && (
+        <div
+          className="relative flex items-center gap-1 px-4 sm:px-6 py-2 border-b shrink-0 no-print"
+          style={{ borderColor: `${border}88`, color: muted }}
+        >
+          <div className="flex items-center gap-1 overflow-x-auto">
+            {[
+              { icon: Heading1, title: 'Heading 1', fn: () => insertSnippet('# ', '', 'Heading') },
+              { icon: Heading2, title: 'Heading 2', fn: () => insertSnippet('## ', '', 'Subheading') },
+              { icon: Bold, title: 'Bold', fn: () => insertSnippet('**', '**', 'bold text') },
+              { icon: Italic, title: 'Italic', fn: () => insertSnippet('*', '*', 'italic text') },
+              { icon: Strikethrough, title: 'Strikethrough', fn: () => insertSnippet('~~', '~~', 'text') },
+              { icon: Quote, title: 'Blockquote', fn: () => insertSnippet('> ', '', 'Quote') },
+              { icon: Code, title: 'Code block', fn: () => insertSnippet('```\n', '\n```', 'code') },
+              { icon: List, title: 'Bullet list', fn: () => insertSnippet('- ', '', 'List item') },
+              { icon: CheckSquare, title: 'Checklist', fn: () => insertSnippet('- [ ] ', '', 'Task item') },
+              { icon: Link2, title: 'Link', fn: () => insertSnippet('[', '](https://)', 'link text') },
+            ].map((btn) => (
+              <button
+                key={btn.title}
+                type="button"
+                onClick={btn.fn}
+                title={btn.title}
+                className="p-1.5 rounded-md hover:bg-black/10 dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+              >
+                <btn.icon className="h-3.5 w-3.5" />
+              </button>
+            ))}
+
+            {/* Visual Table Picker Trigger */}
+            <button
+              type="button"
+              onClick={() => {
+                setShowTablePicker((v) => !v);
+                setShowStyleMenu(false);
+                setShowExportMenu(false);
+                setShowVoiceMenu(false);
+              }}
+              title="Insert Table"
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
+                showTablePicker
+                  ? 'bg-[#E5A235] text-[#171208] font-medium'
+                  : 'hover:bg-black/10 dark:hover:bg-white/10'
+              }`}
+            >
+              <Table className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Table</span>
+            </button>
+
+            {/* Slash Insert Trigger */}
+            <button
+              type="button"
+              onClick={() => {
+                setShowSlashMenu((v) => !v);
+                setShowTablePicker(false);
+              }}
+              title="Insert block (/)"
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
+                showSlashMenu
+                  ? 'bg-[#E5A235] text-[#171208] font-medium'
+                  : 'hover:bg-black/10 dark:hover:bg-white/10'
+              }`}
+            >
+              <Slash className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Blocks</span>
+            </button>
+
+            {/* Freehand Sketch Pad */}
+            <button
+              type="button"
+              onClick={() => setShowSketchModal(true)}
+              title="Open freehand sketch canvas"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs hover:bg-black/10 dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+            >
+              <PenTool className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Sketch</span>
+            </button>
+
+            {/* Typewriter Focus Scroll */}
+            <button
+              type="button"
+              onClick={() => setTypewriterMode((v) => !v)}
+              title="Typewriter scrolling & focus dimming"
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
+                typewriterMode
+                  ? 'bg-[#E5A235]/20 text-[#E5A235] font-medium'
+                  : 'hover:bg-black/10 dark:hover:bg-white/10'
+              }`}
+            >
+              <AlignCenterVertical className="h-3.5 w-3.5" />
+              <span className="hidden md:inline">Typewriter</span>
+            </button>
+
+            <div className="h-4 w-px bg-current opacity-20 mx-1 shrink-0" />
+
+            <button
+              type="button"
+              onClick={() => mediaInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-xs hover:bg-black/10 dark:hover:bg-white/10 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Paperclip className="h-3.5 w-3.5" />
+              Attach
+            </button>
+          </div>
+
+          {/* Slash Command Block Picker */}
+          {showSlashMenu && (
+            <div className="absolute left-4 sm:left-80 top-11 z-40 w-60 rounded-xl border border-black/12 dark:border-white/14 bg-white dark:bg-[#151920] text-[#14161A] dark:text-[#F1F3F5] shadow-2xl py-1.5 text-xs">
+              <div className="px-3 py-1 text-[10px] font-medium opacity-55">
+                Slash Commands (type / on a new line)
+              </div>
+              {[
+                { id: 'table', label: '/table', desc: 'Visual editable 3×3 table' },
+                { id: 'callout', label: '/callout', desc: 'Note callout box' },
+                { id: 'tip', label: '/tip', desc: 'Emerald tip box' },
+                { id: 'warning', label: '/warning', desc: 'Warning callout box' },
+                { id: 'toggle', label: '/toggle', desc: 'Collapsible section' },
+                { id: 'math', label: '/math', desc: 'LaTeX equation block' },
+                { id: 'diagram', label: '/diagram', desc: 'Mermaid flowchart' },
+                { id: 'sketch', label: '/sketch', desc: 'Freehand drawing pad' },
+                { id: 'link', label: '/link', desc: '[[WikiLink]] to another note' },
+                { id: 'checklist', label: '/checklist', desc: 'Interactive tasks' },
+                { id: 'code', label: '/code', desc: 'Fenced code block' },
+                { id: 'divider', label: '/divider', desc: 'Horizontal rule' },
+                { id: 'date', label: '/date', desc: 'Insert today’s date' },
+              ].map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => runSlashCommand(item.id)}
+                  className="w-full px-3 py-1.5 flex items-center justify-between gap-2 hover:bg-black/5 dark:hover:bg-white/8 text-left cursor-pointer"
+                >
+                  <span className="font-mono font-semibold text-[#C8861A] dark:text-[#F0B956]">
+                    {item.label}
+                  </span>
+                  <span className="text-[11px] opacity-65 truncate">{item.desc}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* MS Word-style Table Grid Size Picker Popover */}
+          {showTablePicker && (
+            <div className="absolute left-4 sm:left-64 top-11 z-40">
+              <TableGridPicker
+                onPick={(bodyRows, cols) => insertVisualTable(bodyRows, cols)}
+                onClose={() => setShowTablePicker(false)}
+              />
+            </div>
+          )}
+
+          <input
+            ref={mediaInputRef}
+            type="file"
+            multiple
+            accept="image/*,video/*"
+            className="hidden"
+            onChange={(e) => {
+              void handleAttachFiles(e.target.files);
+              e.target.value = '';
+            }}
+          />
+        </div>
+      )}
+
+      {/* Main Writing Canvas */}
+      <div
+        className="flex-1 overflow-hidden flex divide-x"
+        style={{ borderColor: `${border}99` }}
+      >
+        {/* Optional Split-Note Comparison Reference Pane */}
+        {showComparePane && !zenMode && (
+          <aside
+            className="hidden lg:flex w-80 xl:w-96 shrink-0 flex-col overflow-hidden bg-black/[0.03] dark:bg-black/20"
+            style={{ borderColor: `${border}99` }}
+          >
+            <div
+              className="flex items-center justify-between gap-2 px-4 py-2.5 border-b text-xs"
+              style={{ borderColor: `${border}88`, color: muted }}
+            >
+              <select
+                value={compareNote?.id ?? ''}
+                onChange={(e) => setCompareNoteId(e.target.value)}
+                aria-label="Choose note to compare"
+                className="flex-1 min-w-0 bg-transparent font-medium focus:outline-none cursor-pointer truncate"
+              >
+                {comparableNotes.length === 0 ? (
+                  <option value="">No other notes</option>
+                ) : (
+                  comparableNotes.map((cn) => (
+                    <option
+                      key={cn.id}
+                      value={cn.id}
+                      className="bg-white dark:bg-[#151920] text-[#14161A] dark:text-white"
+                    >
+                      {cn.title || 'Untitled Note'}
+                    </option>
+                  ))
+                )}
+              </select>
+              <button
+                type="button"
+                onClick={() => setShowComparePane(false)}
+                aria-label="Close reference note"
+                className="p-1 rounded hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto px-5 py-5 text-sm">
+              {compareNote ? (
+                <>
+                  <h3
+                    className="text-lg font-semibold mb-3"
+                    style={{ fontFamily: 'var(--font-display)' }}
+                  >
+                    {compareNote.title || 'Untitled Note'}
+                  </h3>
+                  <RichMarkdown
+                    content={compareNote.content}
+                    isDark={isDark}
+                    onNavigateWikiLink={onNavigateWikiLink}
+                  />
+                </>
+              ) : (
+                <p className="text-xs opacity-60">Create another unencrypted note to compare side by side.</p>
+              )}
+            </div>
+          </aside>
+        )}
+
+        {/* Write Pane */}
+        {paneMode !== 'preview' && (
+          <div
+            className={`flex-1 overflow-y-auto px-6 sm:px-12 ${
+              typewriterMode ? 'py-[28vh]' : 'py-8'
+            }`}
+          >
+            <div className={`${paneMode === 'split' ? 'max-w-2xl' : 'max-w-3xl'} mx-auto`}>
+              {/* Title input */}
+              <input
+                type="text"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Untitled Note"
+                className="w-full bg-transparent text-3xl sm:text-4xl font-semibold tracking-tight leading-tight focus:outline-none placeholder:opacity-35 mb-4"
+                style={{ fontFamily: 'var(--font-display)' }}
+              />
+
+              {/* Attached media strip */}
+              {attachments.length > 0 && (
+                <div className="mb-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {attachments.map((att) => (
+                    <div
+                      key={att.id}
+                      className="relative group rounded-xl overflow-hidden border"
+                      style={{ borderColor: border }}
+                    >
+                      {att.type === 'image' ? (
+                        <img
+                          src={att.url}
+                          alt={att.name}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-44 object-cover"
+                        />
+                      ) : (
+                        <video src={att.url} controls className="w-full h-44 bg-black" />
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setAttachments((prev) => prev.filter((a) => a.id !== att.id))
+                        }
+                        title="Remove attachment"
+                        className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/70 text-white opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Hybrid Writing Canvas: seamless text blocks + visual MS Word-style tables */}
+              <div
+                className="space-y-1 pb-24"
+                onClick={() => {
+                  if (showTablePicker) setShowTablePicker(false);
+                  if (showSlashMenu) setShowSlashMenu(false);
+                }}
+              >
+                {segments.map((seg, idx) => {
+                  const dimmed = typewriterMode && segments.length > 1 && focusedSegIdx !== idx;
+                  if (seg.type === 'table') {
+                    return (
+                      <div
+                        key={`tbl-${idx}`}
+                        className={`transition-opacity duration-200 ${dimmed ? 'opacity-40' : 'opacity-100'}`}
+                        onFocus={() => setFocusedSegIdx(idx)}
+                      >
+                        <InteractiveTable
+                          table={seg.table}
+                          isDark={isDark}
+                          border={border}
+                          muted={muted}
+                          fontClassName={fontOption.className}
+                          fontSize={fontSize}
+                          onChange={(nextTable) => updateTableSegment(idx, nextTable)}
+                          onDeleteTable={() => deleteTableSegment(idx)}
+                        />
+                      </div>
+                    );
+                  }
+                  const isOnlyBlock = segments.length === 1;
+                  const isLastBlock = idx === segments.length - 1;
+                  return (
+                    <AutoGrowTextarea
+                      key={`txt-${idx}`}
+                      value={seg.value}
+                      minHeightPx={isOnlyBlock ? 380 : isLastBlock ? 180 : 32}
+                      registerRef={(el) => {
+                        if (el) segmentRefs.current.set(idx, el);
+                        else segmentRefs.current.delete(idx);
+                      }}
+                      onFocus={() => {
+                        activeSegIdxRef.current = idx;
+                        setFocusedSegIdx(idx);
+                      }}
+                      onChange={(val) => updateTextSegment(idx, val)}
+                      placeholder={
+                        isOnlyBlock
+                          ? 'Begin writing in Markdown… type / for blocks (table, callout, toggle, math, diagram, sketch), or link notes with [[Title]].'
+                          : isLastBlock
+                            ? 'Continue writing below…'
+                            : ''
+                      }
+                      className={`w-full resize-none bg-transparent focus:outline-none placeholder:opacity-35 transition-opacity duration-200 ${
+                        dimmed ? 'opacity-40' : 'opacity-100'
+                      } ${fontOption.className}`}
+                      style={{
+                        fontSize: `${fontSize}px`,
+                        lineHeight,
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Live Preview Pane */}
+        {paneMode !== 'write' && (
+          <div className="flex-1 overflow-y-auto px-6 sm:px-12 py-8">
+            <div className={`${paneMode === 'split' ? 'max-w-2xl' : 'max-w-3xl'} mx-auto`}>
+              <h1
+                className="text-3xl sm:text-4xl font-semibold tracking-tight leading-tight mb-5"
+                style={{ fontFamily: 'var(--font-display)' }}
+              >
+                {title || 'Untitled Note'}
+              </h1>
+              {attachments.length > 0 && paneMode === 'preview' && (
+                <div className="mb-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {attachments.map((att) =>
+                    att.type === 'image' ? (
+                      <img
+                        key={att.id}
+                        src={att.url}
+                        alt={att.name}
+                        referrerPolicy="no-referrer"
+                        className="w-full max-h-72 object-cover rounded-xl border"
+                        style={{ borderColor: border }}
+                      />
+                    ) : (
+                      <video
+                        key={att.id}
+                        src={att.url}
+                        controls
+                        className="w-full max-h-72 rounded-xl bg-black border"
+                        style={{ borderColor: border }}
+                      />
+                    )
+                  )}
+                </div>
+              )}
+              <div
+                className={fontOption.className}
+                style={{ fontSize: `${fontSize}px`, lineHeight }}
+              >
+                {content.trim() ? (
+                  <RichMarkdown
+                    content={content}
+                    isDark={isDark}
+                    onNavigateWikiLink={onNavigateWikiLink}
+                  />
+                ) : (
+                  <p className="italic opacity-45">Live Markdown preview appears here…</p>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Document Outline & Backlinks Drawer */}
+        {showOutline && !zenMode && (
+          <aside
+            className="hidden md:flex w-60 shrink-0 flex-col overflow-y-auto px-4 py-5 space-y-6 bg-black/[0.025] dark:bg-black/20 text-xs"
+            style={{ borderColor: `${border}99`, color: muted }}
+          >
+            <div>
+              <div className="flex items-center justify-between mb-2.5 font-semibold" style={{ color: text }}>
+                <span>Outline</span>
+                <button
+                  type="button"
+                  onClick={() => setShowOutline(false)}
+                  aria-label="Close outline"
+                  className="p-0.5 rounded hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              {headings.length === 0 ? (
+                <p className="opacity-65">Add # H1, ## H2, or ### H3 headings to jump across sections.</p>
+              ) : (
+                <div className="space-y-1">
+                  {headings.map((h) => (
+                    <button
+                      key={h.id}
+                      type="button"
+                      onClick={() => {
+                        const el = document.getElementById(h.id);
+                        if (el) {
+                          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        } else {
+                          setPaneMode('split');
+                          window.setTimeout(() => {
+                            document.getElementById(h.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                          }, 80);
+                        }
+                      }}
+                      style={{ paddingLeft: `${(h.level - 1) * 10}px` }}
+                      className="block w-full text-left py-1 rounded hover:opacity-100 opacity-80 truncate cursor-pointer"
+                    >
+                      {h.text}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="pt-4 border-t" style={{ borderColor: `${border}77` }}>
+              <div className="font-semibold mb-2" style={{ color: text }}>
+                Backlinks ({backlinks.length})
+              </div>
+              {backlinks.length === 0 ? (
+                <p className="opacity-65">No other notes link to [[{title || 'Untitled'}]] yet.</p>
+              ) : (
+                <div className="space-y-1">
+                  {backlinks.map((bl) => (
+                    <button
+                      key={bl.id}
+                      type="button"
+                      onClick={() => onSelectNote(bl)}
+                      className="block w-full text-left py-1 rounded text-[#C8861A] dark:text-[#F0B956] hover:underline truncate cursor-pointer"
+                    >
+                      {bl.title || 'Untitled Note'}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </aside>
+        )}
+      </div>
+
+      {/* Quiet Bottom Metadata Footer */}
+      <footer
+        className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-2.5 border-t text-xs shrink-0 no-print"
+        style={{ borderColor: `${border}99`, color: muted }}
+      >
+        <div className="flex items-center gap-3 min-w-0 flex-1 flex-wrap">
+          <div className="inline-flex items-center gap-1.5 shrink-0">
+            <Folder className="h-3.5 w-3.5 opacity-70" />
+            <select
+              value={category}
+              onChange={(e) => {
+                const val = e.target.value;
+                if (val === '__new_folder__') {
+                  onOpenNewFolder();
+                  return;
+                }
+                setCategory(val);
+                const matched = folders.find((f) => f.name === val);
+                if (matched) setColor(matched.color);
+              }}
+              aria-label="Note folder"
+              className="bg-transparent font-medium focus:outline-none cursor-pointer pr-1 max-w-[140px] truncate"
+            >
+              {!folders.some((f) => f.name === category) && (
+                <option value={category} className="bg-white dark:bg-[#151920] text-[#14161A] dark:text-white">
+                  {category}
+                </option>
+              )}
+              {folders.map((f) => (
+                <option
+                  key={f.id}
+                  value={f.name}
+                  className="bg-white dark:bg-[#151920] text-[#14161A] dark:text-white"
+                >
+                  {f.name}
+                </option>
+              ))}
+              <option
+                value="__new_folder__"
+                className="bg-white dark:bg-[#151920] text-[#E5A235]"
+              >
+                + New folder…
+              </option>
+            </select>
+          </div>
+          <span aria-hidden="true">·</span>
+          <input
+            type="text"
+            value={tagsInput}
+            onChange={(e) => setTagsInput(e.target.value)}
+            aria-label="Note tags"
+            placeholder="Add comma-separated tags…"
+            className="min-w-[120px] flex-1 max-w-[200px] bg-transparent border-b border-transparent focus:border-current focus:outline-none"
+          />
+          <span aria-hidden="true" className="hidden sm:inline">·</span>
+          <label
+            className="hidden sm:inline-flex items-center gap-1 cursor-pointer shrink-0"
+            title="Set reminder / due date"
+          >
+            <CalendarClock className={`h-3.5 w-3.5 ${dueAt ? 'text-[#E5A235]' : 'opacity-65'}`} />
+            <input
+              type="date"
+              value={dueAt ? new Date(dueAt).toISOString().slice(0, 10) : ''}
+              onChange={(e) => {
+                const v = e.target.value;
+                setDueAt(v ? new Date(`${v}T12:00:00`).getTime() : undefined);
+              }}
+              className="bg-transparent text-xs focus:outline-none cursor-pointer"
+            />
+          </label>
+        </div>
+
+        <div className="flex items-center gap-2.5 shrink-0 tabular-nums">
+          {/* Per-note Word Goal */}
+          {editingGoal ? (
+            <input
+              type="number"
+              min={0}
+              max={100000}
+              autoFocus
+              defaultValue={wordGoal ?? 500}
+              onBlur={(e) => {
+                const n = Number(e.target.value);
+                setWordGoal(n > 0 ? n : undefined);
+                setEditingGoal(false);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+                if (e.key === 'Escape') setEditingGoal(false);
+              }}
+              className="w-16 px-1.5 py-0.5 rounded border border-current/30 bg-transparent text-xs focus:outline-none"
+              aria-label="Word count goal"
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => setEditingGoal(true)}
+              title="Set per-note word goal"
+              className="inline-flex items-center gap-1.5 hover:opacity-100 opacity-85 cursor-pointer"
+            >
+              <Target className="h-3 w-3" />
+              {wordGoal && wordGoal > 0 ? (
+                <>
+                  <span>
+                    {words}/{wordGoal}w
+                  </span>
+                  <span className="w-12 h-1.5 rounded-full bg-black/15 dark:bg-white/15 overflow-hidden">
+                    <span
+                      className="block h-full bg-[#E5A235] transition-all"
+                      style={{ width: `${Math.min(100, Math.round((words / wordGoal) * 100))}%` }}
+                    />
+                  </span>
+                </>
+              ) : (
+                <span>{words} words</span>
+              )}
+            </button>
+          )}
+          <span aria-hidden="true">·</span>
+          <span className="hidden sm:inline">{chars} chars · </span>
+          <span>{readMins} min read</span>
+        </div>
+      </footer>
+
+      {/* Drag & drop overlay */}
+      {dragOver && (
+        <div className="pointer-events-none absolute inset-3 rounded-2xl border-2 border-dashed border-[#E5A235] bg-black/45 backdrop-blur-xs flex items-center justify-center z-40">
+          <div className="text-center text-white">
+            <Paperclip className="h-7 w-7 mx-auto mb-2 text-[#E5A235]" />
+            <div className="text-sm font-semibold">Drop images or videos to attach offline</div>
+          </div>
+        </div>
+      )}
+
+      {/* Freehand Sketch Pad Modal */}
+      <AnimatePresence>
+        {showSketchModal && (
+          <SketchModal
+            isDark={isDark}
+            onSave={handleSaveSketch}
+            onClose={() => setShowSketchModal(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Version History Modal */}
+      <AnimatePresence>
+        {showHistoryModal && (
+          <VersionHistoryModal
+            currentTitle={title}
+            currentContent={content}
+            snapshots={snapshots}
+            onCreateSnapshot={handleCreateManualSnapshot}
+            onRestore={(snap) => {
+              setTitle(snap.title);
+              setContent(snap.content);
+              onNotify('Restored note to selected snapshot.');
+            }}
+            onClose={() => setShowHistoryModal(false)}
+          />
+        )}
+      </AnimatePresence>
+    </motion.div>
+  );
+}
