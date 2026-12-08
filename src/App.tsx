@@ -25,12 +25,12 @@ import {
   Menu,
   Moon,
   Network,
-  Palette,
   Pencil,
   Pin,
   Plus,
   RotateCcw,
   Search,
+  Settings,
   Sparkles,
   StickyNote,
   Sun,
@@ -75,6 +75,7 @@ import { ScratchpadDrawer } from "./components/ScratchpadDrawer";
 import { CommandPalette } from "./components/CommandPalette";
 import { PWAInstallButton } from "./components/PWAInstallButton";
 import { WelcomeScreen } from "./components/WelcomeScreen";
+import { SettingsModal, type SettingsTab } from "./components/SettingsModal";
 import {
   applyProfileThemeVars,
   getGreeting,
@@ -83,6 +84,9 @@ import {
   saveLocalProfile,
   type LocalProfile,
 } from "./lib/profile";
+
+const APP_VERSION =
+  typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "1.0.0";
 
 type NavFilter =
   | "all"
@@ -135,12 +139,15 @@ export default function App() {
     () => !loadLocalProfile().onboarded,
   );
   const [welcomeEditing, setWelcomeEditing] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<SettingsTab | null>(null);
 
   // Theme & view preferences
   const [theme, setTheme] = useState<"dark" | "light">(
     () => loadLocalProfile().theme,
   );
-  const [viewMode, setViewMode] = useState<ViewMode>("stacked");
+  const [viewMode, setViewMode] = useState<ViewMode>(
+    () => loadLocalProfile().defaultViewMode ?? "stacked",
+  );
   const [navFilter, setNavFilter] = useState<NavFilter>("all");
   const [colorFilter, setColorFilter] = useState<NoteColorKey | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -187,7 +194,9 @@ export default function App() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
 
   // Daily writing goal & streak state
-  const [dailyWordGoal, setDailyWordGoal] = useState(500);
+  const [dailyWordGoal, setDailyWordGoal] = useState(
+    () => loadLocalProfile().dailyWordGoal ?? 500,
+  );
   const [todayWords, setTodayWords] = useState(0);
   const [streakDays, setStreakDays] = useState(1);
   const [lastWriteDate, setLastWriteDate] = useState(todayKey());
@@ -1523,6 +1532,13 @@ export default function App() {
     setAuthModalMode("signup");
   }, []);
 
+  const handleUpdateProfile = useCallback((next: LocalProfile) => {
+    setLocalProfile(next);
+    setTheme(next.theme);
+    saveLocalProfile(next);
+    applyProfileThemeVars(next);
+  }, []);
+
   return (
     <div className="h-screen w-screen overflow-hidden flex bg-[var(--echo-bg-light)] dark:bg-[var(--echo-bg-dark)] text-[#14161A] dark:text-[#F1F3F5]">
       {/* Animated Boot Loader */}
@@ -1548,6 +1564,31 @@ export default function App() {
                   }
                 : undefined
             }
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Full Settings Modal (works offline without login) */}
+      <AnimatePresence>
+        {settingsTab && (
+          <SettingsModal
+            initialTab={settingsTab}
+            profile={localProfile}
+            theme={theme}
+            viewMode={viewMode}
+            dailyWordGoal={dailyWordGoal}
+            authUser={authUser}
+            appVersion={APP_VERSION}
+            onUpdateProfile={handleUpdateProfile}
+            onChangeViewMode={setViewMode}
+            onChangeDailyWordGoal={setDailyWordGoal}
+            onOpenAuth={(mode) => setAuthModalMode(mode)}
+            onSignOut={() => void handleSignOut()}
+            onReopenWelcome={() => {
+              setWelcomeEditing(true);
+              setShowWelcome(true);
+            }}
+            onClose={() => setSettingsTab(null)}
           />
         )}
       </AnimatePresence>
@@ -1617,12 +1658,17 @@ export default function App() {
                 fill="var(--echo-accent)"
               />
             </svg>
-            <span
-              className="text-lg font-bold tracking-tight whitespace-nowrap"
-              style={{ fontFamily: "var(--font-display)" }}
-            >
-              EchoFlow
-            </span>
+            <div className="flex flex-col leading-none">
+              <span
+                className="text-lg font-bold tracking-tight whitespace-nowrap"
+                style={{ fontFamily: "var(--font-display)" }}
+              >
+                EchoFlow
+              </span>
+              <span className="mt-0.5 text-[10px] font-mono tracking-wider text-[#6B7280] dark:text-[#8E96A4]">
+                v{APP_VERSION}
+              </span>
+            </div>
           </button>
           <button
             type="button"
@@ -2040,92 +2086,61 @@ export default function App() {
           </div>
         </div>
 
-        {/* Account Card & Quiet Sidebar Footer */}
-        <div className="px-3 py-3 border-t border-black/8 dark:border-white/8 space-y-2.5 shrink-0">
+        {/* Compact Settings, Cloud Account & Footer */}
+        <div className="px-3 py-3 border-t border-black/8 dark:border-white/8 space-y-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              setSettingsTab("appearance");
+              setMobileMenuOpen(false);
+            }}
+            className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-[#4B5563] dark:text-[#C4CBD6] hover:bg-black/6 dark:hover:bg-white/8 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
+          >
+            <span className="inline-flex items-center gap-2">
+              <Settings className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+              <span>Settings</span>
+            </span>
+            <span className="text-[10px] text-[#6B7280] dark:text-[#8E96A4]">
+              Colors &amp; Name
+            </span>
+          </button>
+
           {authUser ? (
-            <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-black/[0.04] dark:bg-white/[0.05]">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="h-8 w-8 rounded-lg bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] flex items-center justify-center text-xs font-bold shrink-0">
-                  {getInitials(authUser.name)}
+            <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-black/[0.04] dark:bg-white/[0.05]">
+              <div className="min-w-0">
+                <div className="text-[11px] font-medium truncate flex items-center gap-1.5">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" />
+                  Cloud synced
                 </div>
-                <div className="min-w-0">
-                  <div className="text-xs font-semibold truncate">
-                    {authUser.name}
-                  </div>
-                  <div className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] truncate">
-                    {authUser.email}
-                  </div>
+                <div className="text-[10px] text-[#6B7280] dark:text-[#8E96A4] truncate">
+                  {authUser.email}
                 </div>
-              </div>
-              <div className="flex items-center gap-0.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setWelcomeEditing(true);
-                    setShowWelcome(true);
-                    setMobileMenuOpen(false);
-                  }}
-                  title="Customize name & colors"
-                  aria-label="Customize name & colors"
-                  className="p-1.5 rounded-lg text-[#6B7280] dark:text-[#8E96A4] hover:bg-black/8 dark:hover:bg-white/10 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
-                >
-                  <Palette className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleSignOut()}
-                  title="Sign out"
-                  aria-label="Sign out"
-                  className="p-1.5 rounded-lg text-[#6B7280] dark:text-[#8E96A4] hover:bg-black/8 dark:hover:bg-white/10 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="px-2.5 py-2.5 rounded-xl border border-black/8 dark:border-white/10 bg-black/[0.025] dark:bg-white/[0.03] space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="h-8 w-8 rounded-lg bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] flex items-center justify-center text-xs font-bold shrink-0">
-                    {getInitials(activeDisplayName)}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold truncate">
-                      {activeDisplayName || "Guest Writer"}
-                    </div>
-                    <div className="text-[10.5px] text-[#6B7280] dark:text-[#8E96A4] truncate">
-                      Local mode · Not cloud-synced
-                    </div>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setWelcomeEditing(true);
-                    setShowWelcome(true);
-                    setMobileMenuOpen(false);
-                  }}
-                  title="Customize name & colors"
-                  aria-label="Customize name & colors"
-                  className="p-1.5 rounded-lg text-[#6B7280] dark:text-[#8E96A4] hover:bg-black/8 dark:hover:bg-white/10 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer shrink-0"
-                >
-                  <Palette className="h-3.5 w-3.5" />
-                </button>
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  setAuthModalMode("login");
-                  setMobileMenuOpen(false);
-                }}
-                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] hover:opacity-90 transition-opacity cursor-pointer"
+                onClick={() => void handleSignOut()}
+                title="Sign out"
+                aria-label="Sign out"
+                className="p-1.5 rounded-lg text-[#6B7280] dark:text-[#8E96A4] hover:bg-black/8 dark:hover:bg-white/10 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer shrink-0"
               >
-                <LogIn className="h-3.5 w-3.5" />
-                Sign in for cloud save
+                <LogOut className="h-3.5 w-3.5" />
               </button>
             </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setAuthModalMode("login");
+                setMobileMenuOpen(false);
+              }}
+              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] hover:opacity-90 transition-opacity cursor-pointer"
+            >
+              <LogIn className="h-3.5 w-3.5" />
+              Sign in for cloud save
+            </button>
           )}
-          <div className="px-2 text-[11px] text-[#6B7280] dark:text-[#7E8796]">
+
+          <div className="px-2 pt-0.5 text-[11px] text-[#6B7280] dark:text-[#7E8796]">
             Powered by Octesy
           </div>
         </div>
@@ -2166,9 +2181,10 @@ export default function App() {
           />
         ) : (
           <>
-            {/* Clean Single-Row Top Bar */}
-            <header className="h-16 px-4 sm:px-8 flex items-center justify-between gap-4 border-b border-black/8 dark:border-white/8 shrink-0 no-print">
-              <div className="flex items-center gap-3 flex-1 min-w-0">
+            {/* Clean Single-Row Top Bar: Name Left · Search Center · Actions Right */}
+            <header className="h-16 px-4 sm:px-6 lg:px-8 flex md:grid md:grid-cols-[minmax(150px,1fr)_minmax(200px,360px)_auto] 2xl:grid-cols-[minmax(0,1fr)_minmax(260px,440px)_minmax(0,1fr)] items-center gap-3 border-b border-black/8 dark:border-white/8 shrink-0 no-print">
+              {/* Left: Mobile menu + Prominent User Name & Avatar */}
+              <div className="flex items-center gap-2.5 min-w-0">
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(true)}
@@ -2178,21 +2194,41 @@ export default function App() {
                   <Menu className="h-4 w-4" />
                 </button>
 
-                {/* Instant Keyword Search */}
-                <div className="relative flex-1 max-w-md">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6B7280] dark:text-[#7E8796]" />
-                  <input
-                    ref={searchInputRef}
-                    type="search"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search notes, tags, or keywords… (Ctrl+K)"
-                    className="w-full h-9 pl-9 pr-3 rounded-lg border border-black/10 dark:border-white/10 bg-white/80 dark:bg-[#151820] text-sm placeholder:text-[#8E96A4] focus:outline-none focus:ring-2 focus:ring-[#E5A235]"
-                  />
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setSettingsTab("profile")}
+                  title="Edit profile & appearance"
+                  className="group inline-flex items-center gap-2.5 min-w-0 px-2 py-1.5 -ml-2 rounded-xl hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors cursor-pointer text-left"
+                >
+                  <div className="h-8 w-8 rounded-lg bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] flex items-center justify-center text-xs font-bold shrink-0 shadow-xs">
+                    {getInitials(activeDisplayName)}
+                  </div>
+                  <div className="hidden sm:flex flex-col min-w-0 leading-tight">
+                    <span className="text-[10.5px] font-medium text-[var(--echo-accent)] truncate">
+                      {getGreeting()}
+                    </span>
+                    <span className="text-sm font-semibold tracking-tight truncate group-hover:opacity-90">
+                      {activeDisplayName || "Set your name"}
+                    </span>
+                  </div>
+                </button>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
+              {/* Center: Instant Keyword Search */}
+              <div className="relative flex-1 md:flex-none w-full min-w-0">
+                <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6B7280] dark:text-[#7E8796]" />
+                <input
+                  ref={searchInputRef}
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search notes, tags, or keywords… (Ctrl+K)"
+                  className="w-full h-9 pl-9 pr-3 rounded-lg border border-black/10 dark:border-white/10 bg-white/80 dark:bg-[#151820] text-sm placeholder:text-[#8E96A4] focus:outline-none focus:ring-2 focus:ring-[var(--echo-accent)]"
+                />
+              </div>
+
+              {/* Right: Workspace Actions */}
+              <div className="flex items-center justify-end gap-2 shrink-0">
                 {/* Command Palette shortcut */}
                 <button
                   type="button"
@@ -2288,6 +2324,17 @@ export default function App() {
                   ) : (
                     <Moon className="h-4 w-4" />
                   )}
+                </button>
+
+                {/* Settings menu button */}
+                <button
+                  type="button"
+                  onClick={() => setSettingsTab("appearance")}
+                  title="Settings & Appearance"
+                  aria-label="Open Settings"
+                  className="p-2 rounded-lg border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/8 transition-colors cursor-pointer shrink-0"
+                >
+                  <Settings className="h-4 w-4" />
                 </button>
 
                 {/* Primary CTA */}

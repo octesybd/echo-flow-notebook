@@ -1,4 +1,4 @@
-import type { BuiltInColorKey } from "../types";
+import type { BuiltInColorKey, ViewMode } from "../types";
 
 export type SurfaceTintKey = "default" | "warm" | "cool" | "forest";
 
@@ -8,6 +8,8 @@ export interface LocalProfile {
   surfaceTint: SurfaceTintKey;
   theme: "dark" | "light";
   defaultNoteColor: BuiltInColorKey;
+  defaultViewMode?: ViewMode;
+  dailyWordGoal?: number;
   onboarded: boolean;
 }
 
@@ -71,6 +73,7 @@ export const SURFACE_TINTS: SurfaceTintPreset[] = [
 ];
 
 const STORAGE_KEY = "echoflow_profile_v1";
+const VALID_VIEW_MODES: ViewMode[] = ["stacked", "grid", "list", "graph"];
 
 export const DEFAULT_LOCAL_PROFILE: LocalProfile = {
   displayName: "",
@@ -78,6 +81,8 @@ export const DEFAULT_LOCAL_PROFILE: LocalProfile = {
   surfaceTint: "default",
   theme: "dark",
   defaultNoteColor: "amber",
+  defaultViewMode: "stacked",
+  dailyWordGoal: 500,
   onboarded: false,
 };
 
@@ -136,6 +141,18 @@ export function loadLocalProfile(): LocalProfile {
         typeof parsed.defaultNoteColor === "string"
           ? (parsed.defaultNoteColor as BuiltInColorKey)
           : DEFAULT_LOCAL_PROFILE.defaultNoteColor,
+      defaultViewMode:
+        typeof parsed.defaultViewMode === "string" &&
+        VALID_VIEW_MODES.includes(parsed.defaultViewMode as ViewMode)
+          ? (parsed.defaultViewMode as ViewMode)
+          : DEFAULT_LOCAL_PROFILE.defaultViewMode,
+      dailyWordGoal:
+        typeof parsed.dailyWordGoal === "number" &&
+        Number.isFinite(parsed.dailyWordGoal) &&
+        parsed.dailyWordGoal >= 50 &&
+        parsed.dailyWordGoal <= 10000
+          ? Math.round(parsed.dailyWordGoal)
+          : DEFAULT_LOCAL_PROFILE.dailyWordGoal,
       onboarded: Boolean(parsed.onboarded),
     };
   } catch {
