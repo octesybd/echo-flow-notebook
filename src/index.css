@@ -9,6 +9,15 @@
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
+:root {
+  --echo-accent: #e5a235;
+  --echo-accent-fg: #171208;
+  --echo-bg-dark: #0b0d10;
+  --echo-sidebar-dark: #111419;
+  --echo-bg-light: #f6f5f1;
+  --echo-sidebar-light: #efece5;
+}
+
 @layer base {
   html {
     font-family: var(--font-sans);
@@ -37,18 +46,42 @@
 }
 
 /* Note typography families (including handwriting styles) */
-.note-font-sans { font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
-.note-font-serif { font-family: "Lora", Georgia, serif; }
-.note-font-mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
-.note-font-caveat { font-family: "Caveat", cursive; }
-.note-font-kalam { font-family: "Kalam", cursive; }
-.note-font-indie { font-family: "Indie Flower", cursive; }
-.note-font-shadows { font-family: "Shadows Into Light", cursive; }
-.note-font-patrick { font-family: "Patrick Hand", cursive; }
-.note-font-dancing { font-family: "Dancing Script", cursive; }
-.note-font-apple { font-family: "Homemade Apple", cursive; }
-.note-font-reenie { font-family: "Reenie Beanie", cursive; }
-.note-font-architects { font-family: "Architects Daughter", cursive; }
+.note-font-sans {
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+}
+.note-font-serif {
+  font-family: "Lora", Georgia, serif;
+}
+.note-font-mono {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+.note-font-caveat {
+  font-family: "Caveat", cursive;
+}
+.note-font-kalam {
+  font-family: "Kalam", cursive;
+}
+.note-font-indie {
+  font-family: "Indie Flower", cursive;
+}
+.note-font-shadows {
+  font-family: "Shadows Into Light", cursive;
+}
+.note-font-patrick {
+  font-family: "Patrick Hand", cursive;
+}
+.note-font-dancing {
+  font-family: "Dancing Script", cursive;
+}
+.note-font-apple {
+  font-family: "Homemade Apple", cursive;
+}
+.note-font-reenie {
+  font-family: "Reenie Beanie", cursive;
+}
+.note-font-architects {
+  font-family: "Architects Daughter", cursive;
+}
 
 /* Rendered Markdown prose inside note overview & split preview */
 .echo-markdown {
@@ -92,7 +125,7 @@
 }
 .echo-markdown li input[type="checkbox"] {
   margin-right: 0.5em;
-  accent-color: #E8A838;
+  accent-color: var(--echo-accent);
 }
 .echo-markdown blockquote {
   margin: 0.9em 0;
@@ -114,7 +147,7 @@
   padding: 0.9em 1.1em;
   border-radius: 0.65rem;
   background: rgba(10, 12, 16, 0.72);
-  color: #E5E7EB;
+  color: #e5e7eb;
   overflow-x: auto;
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
@@ -157,7 +190,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

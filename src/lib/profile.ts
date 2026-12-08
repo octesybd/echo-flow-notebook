@@ -1,0 +1,169 @@
+import type { BuiltInColorKey } from "../types";
+
+export type SurfaceTintKey = "default" | "warm" | "cool" | "forest";
+
+export interface LocalProfile {
+  displayName: string;
+  accentHex: string;
+  surfaceTint: SurfaceTintKey;
+  theme: "dark" | "light";
+  defaultNoteColor: BuiltInColorKey;
+  onboarded: boolean;
+}
+
+export interface AccentPreset {
+  id: string;
+  label: string;
+  hex: string;
+}
+
+export interface SurfaceTintPreset {
+  id: SurfaceTintKey;
+  label: string;
+  darkBg: string;
+  darkSidebar: string;
+  lightBg: string;
+  lightSidebar: string;
+}
+
+export const ACCENT_PRESETS: AccentPreset[] = [
+  { id: "amber", label: "Amber Gold", hex: "#E5A235" },
+  { id: "cobalt", label: "Cobalt Blue", hex: "#4F86E8" },
+  { id: "sage", label: "Sage Green", hex: "#5EA37A" },
+  { id: "rose", label: "Rose Coral", hex: "#E06D7A" },
+  { id: "violet", label: "Violet Dusk", hex: "#9B7BF7" },
+  { id: "teal", label: "Teal Mist", hex: "#3CA6A6" },
+];
+
+export const SURFACE_TINTS: SurfaceTintPreset[] = [
+  {
+    id: "default",
+    label: "Obsidian",
+    darkBg: "#0B0D10",
+    darkSidebar: "#111419",
+    lightBg: "#F6F5F1",
+    lightSidebar: "#EFECE5",
+  },
+  {
+    id: "warm",
+    label: "Espresso",
+    darkBg: "#120F0D",
+    darkSidebar: "#1A1512",
+    lightBg: "#FAF5EE",
+    lightSidebar: "#F2E9DC",
+  },
+  {
+    id: "cool",
+    label: "Midnight",
+    darkBg: "#0A0E16",
+    darkSidebar: "#101622",
+    lightBg: "#F2F5FA",
+    lightSidebar: "#E6ECF5",
+  },
+  {
+    id: "forest",
+    label: "Pine",
+    darkBg: "#0B120E",
+    darkSidebar: "#111B15",
+    lightBg: "#F1F6F2",
+    lightSidebar: "#E4EDE6",
+  },
+];
+
+const STORAGE_KEY = "echoflow_profile_v1";
+
+export const DEFAULT_LOCAL_PROFILE: LocalProfile = {
+  displayName: "",
+  accentHex: "#E5A235",
+  surfaceTint: "default",
+  theme: "dark",
+  defaultNoteColor: "amber",
+  onboarded: false,
+};
+
+export function isValidHexColor(hex: string): boolean {
+  return /^#[0-9a-fA-F]{6}$/.test(hex);
+}
+
+/** Returns dark ink or pure white depending on perceptual luminance of a hex color. */
+export function getContrastText(hex: string): string {
+  if (!isValidHexColor(hex)) return "#171208";
+  const r = parseInt(hex.slice(1, 3), 16) / 255;
+  const g = parseInt(hex.slice(3, 5), 16) / 255;
+  const b = parseInt(hex.slice(5, 7), 16) / 255;
+  const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+  return lum > 0.57 ? "#171208" : "#FFFFFF";
+}
+
+export function getInitials(name: string): string {
+  const cleaned = name.trim();
+  if (!cleaned) return "EF";
+  return cleaned
+    .split(/\s+/)
+    .map((word) => word[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+}
+
+export function getGreeting(now = new Date()): string {
+  const hour = now.getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
+
+export function loadLocalProfile(): LocalProfile {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_LOCAL_PROFILE };
+    const parsed = JSON.parse(raw) as Partial<LocalProfile>;
+    return {
+      displayName:
+        typeof parsed.displayName === "string"
+          ? parsed.displayName.slice(0, 48)
+          : "",
+      accentHex:
+        typeof parsed.accentHex === "string" &&
+        isValidHexColor(parsed.accentHex)
+          ? parsed.accentHex
+          : DEFAULT_LOCAL_PROFILE.accentHex,
+      surfaceTint: SURFACE_TINTS.some((t) => t.id === parsed.surfaceTint)
+        ? (parsed.surfaceTint as SurfaceTintKey)
+        : DEFAULT_LOCAL_PROFILE.surfaceTint,
+      theme: parsed.theme === "light" ? "light" : "dark",
+      defaultNoteColor:
+        typeof parsed.defaultNoteColor === "string"
+          ? (parsed.defaultNoteColor as BuiltInColorKey)
+          : DEFAULT_LOCAL_PROFILE.defaultNoteColor,
+      onboarded: Boolean(parsed.onboarded),
+    };
+  } catch {
+    return { ...DEFAULT_LOCAL_PROFILE };
+  }
+}
+
+export function saveLocalProfile(profile: LocalProfile): void {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+  } catch {
+    // Ignore storage quota or private-mode errors
+  }
+}
+
+export function applyProfileThemeVars(profile: LocalProfile): void {
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+  const accent = isValidHexColor(profile.accentHex)
+    ? profile.accentHex
+    : DEFAULT_LOCAL_PROFILE.accentHex;
+  const tint =
+    SURFACE_TINTS.find((t) => t.id === profile.surfaceTint) ?? SURFACE_TINTS[0];
+
+  root.style.setProperty("--echo-accent", accent);
+  root.style.setProperty("--echo-accent-fg", getContrastText(accent));
+  root.style.setProperty("--echo-bg-dark", tint.darkBg);
+  root.style.setProperty("--echo-sidebar-dark", tint.darkSidebar);
+  root.style.setProperty("--echo-bg-light", tint.lightBg);
+  root.style.setProperty("--echo-sidebar-light", tint.lightSidebar);
+}
