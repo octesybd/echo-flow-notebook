@@ -6,3 +6,6 @@ coverage/
 *.log
 .env*
 !.env.example
+
+release/
+electron/server.bundle.cjs

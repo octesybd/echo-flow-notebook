@@ -1,15 +1,21 @@
 {
   "name": "echo-flow-notebook",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "description": "EchoFlow — Offline-first, encrypted notebook",
+  "author": "Octesy",
   "type": "module",
+  "main": "electron/main.cjs",
   "scripts": {
     "dev": "tsx server.ts",
     "start": "node server.ts",
     "build": "vite build",
     "preview": "vite preview",
-    "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "clean": "rm -rf dist release electron/server.bundle.cjs",
+    "lint": "tsc --noEmit",
+    "desktop:server": "esbuild server.ts --bundle --platform=node --format=cjs --outfile=electron/server.bundle.cjs --external:vite --log-override:empty-import-meta=silent",
+    "desktop:test": "vite build && npm run desktop:server && electron .",
+    "desktop:exe": "vite build && npm run desktop:server && electron-builder --win"
   },
   "dependencies": {
     "@google/genai": "^3.7.0",
@@ -39,8 +45,46 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.4.21",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
     "typescript": "^7.0.2"
+  },
+  "build": {
+    "appId": "com.octesy.echoflow",
+    "productName": "EchoFlow",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "public/pwa-512x512.png"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "public/pwa-512x512.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
   }
 }

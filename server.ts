@@ -2,15 +2,16 @@ import "dotenv/config";
 import crypto from "crypto";
 import express from "express";
 import fs from "fs";
+import type { Server } from "http";
 import path from "path";
 import { fileURLToPath } from "url";
 import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-const PORT = 3000;
-const isProd = process.env.NODE_ENV === "production";
+// Works in both ESM (`tsx server.ts` / `node server.ts`) and bundled CJS (Electron `.exe`)
+const currentDir =
+  typeof __dirname !== "undefined"
+    ? __dirname
+    : path.dirname(fileURLToPath(import.meta.url));
 
 // Shared Gemini SDK client (server-side only)
 function getGeminiClient(): GoogleGenAI | null {
@@ -28,12 +29,18 @@ function getGeminiClient(): GoogleGenAI | null {
   });
 }
 
-// Persistent server-side storage directories
-const syncDir = path.resolve(__dirname, ".echoflow-sync");
-const vaultsDir = path.resolve(syncDir, "vaults");
-const usersFile = path.resolve(syncDir, "users.json");
+// Persistent server-side storage directories (uses Windows AppData when running inside Electron)
+function getStoragePaths() {
+  const syncDir = process.env.ECHOFLOW_DATA_DIR
+    ? path.resolve(process.env.ECHOFLOW_DATA_DIR, ".echoflow-sync")
+    : path.resolve(currentDir, ".echoflow-sync");
+  const vaultsDir = path.resolve(syncDir, "vaults");
+  const usersFile = path.resolve(syncDir, "users.json");
+  return { syncDir, vaultsDir, usersFile };
+}
 
 function ensureStorageDirs(): void {
+  const { syncDir, vaultsDir } = getStoragePaths();
   if (!fs.existsSync(syncDir)) fs.mkdirSync(syncDir, { recursive: true });
   if (!fs.existsSync(vaultsDir)) fs.mkdirSync(vaultsDir, { recursive: true });
 }
@@ -84,6 +91,7 @@ async function verifyPassword(
 
 function readUsers(): StoredUser[] {
   try {
+    const { usersFile } = getStoragePaths();
     if (!fs.existsSync(usersFile)) return [];
     const parsed = JSON.parse(fs.readFileSync(usersFile, "utf-8")) as unknown;
     return Array.isArray(parsed) ? (parsed as StoredUser[]) : [];
@@ -94,6 +102,7 @@ function readUsers(): StoredUser[] {
 
 function writeUsers(users: StoredUser[]): void {
   ensureStorageDirs();
+  const { usersFile } = getStoragePaths();
   fs.writeFileSync(usersFile, JSON.stringify(users, null, 2), "utf-8");
 }
 
@@ -148,7 +157,7 @@ function toPublicUser(u: StoredUser) {
   };
 }
 
-// Lightweight in-memory rate limiter for auth endpoints (20 req / 5 min per IP)
+// Lightweight in-memory rate limiter for auth endpoints (25 req / 5 min per IP)
 const authRateMap = new Map<string, number[]>();
 const AUTH_WINDOW_MS = 5 * 60 * 1000;
 const AUTH_MAX_ATTEMPTS = 25;
@@ -184,6 +193,7 @@ function resolveUserVaultPath(userId: string): string {
   if (!UUID_RE.test(userId)) {
     throw new Error("Invalid user identifier");
   }
+  const { vaultsDir } = getStoragePaths();
   const resolved = path.resolve(vaultsDir, `${userId}.json`);
   if (!resolved.startsWith(vaultsDir + path.sep)) {
     throw new Error("Resolved vault path outside base directory");
@@ -253,7 +263,11 @@ function formatGeminiError(err: unknown): { status: number; message: string } {
   };
 }
 
-async function startServer() {
+export async function startServer(): Promise<{ server: Server; port: number }> {
+  const preferredPort = Number(process.env.PORT) || 3000;
+  const host = process.env.HOST || "0.0.0.0";
+  const isProd = process.env.NODE_ENV === "production";
+
   const app = express();
   app.use(express.json({ limit: "25mb" }));
 
@@ -574,21 +588,47 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.resolve(__dirname, "dist");
+    const distPath = process.env.ECHOFLOW_DIST_DIR
+      ? path.resolve(process.env.ECHOFLOW_DIST_DIR)
+      : path.resolve(currentDir, "dist");
     app.use(express.static(distPath));
     app.get("*", (_req, res) => {
       res.sendFile(path.join(distPath, "index.html"));
     });
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(
-      `EchoFlow server listening on http://localhost:${PORT} (bound to 0.0.0.0:${PORT})`,
-    );
+  return new Promise((resolve, reject) => {
+    const server = app.listen(preferredPort, host, () => {
+      const addr = server.address();
+      const activePort =
+        addr && typeof addr === "object" ? addr.port : preferredPort;
+      console.log(
+        `EchoFlow server listening on http://localhost:${activePort} (bound to ${host}:${activePort})`,
+      );
+      resolve({ server, port: activePort });
+    });
+
+    server.on("error", (err: NodeJS.ErrnoException) => {
+      // In embedded Electron mode, fall back to any free port if preferredPort is busy
+      if (process.env.ECHOFLOW_EMBEDDED === "1" && err.code === "EADDRINUSE") {
+        const fallback = app.listen(0, host, () => {
+          const addr = fallback.address();
+          const activePort =
+            addr && typeof addr === "object" ? addr.port : preferredPort;
+          resolve({ server: fallback, port: activePort });
+        });
+        fallback.on("error", reject);
+      } else {
+        reject(err);
+      }
+    });
   });
 }
 
-startServer().catch((err) => {
-  console.error("Failed to start server:", err);
-  process.exit(1);
-});
+// Auto-start when run directly (`npm run dev` / `npm start`), skip when imported by Electron
+if (process.env.ECHOFLOW_EMBEDDED !== "1") {
+  startServer().catch((err) => {
+    console.error("Failed to start server:", err);
+    process.exit(1);
+  });
+}
