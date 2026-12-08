@@ -1,10 +1,38 @@
 const { app, BrowserWindow } = require("electron");
 const path = require("path");
 
+let mainWindow = null;
 let serverInstance = null;
 
+// Prevent multiple hidden background instances of EchoFlow
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+  process.exit(0);
+}
+
+app.on("second-instance", () => {
+  if (mainWindow) {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.focus();
+  }
+});
+
+function stopServer() {
+  if (!serverInstance) return;
+  try {
+    // Force-close Express HTTP keep-alive sockets so EchoFlow.exe exits immediately
+    if (typeof serverInstance.closeAllConnections === "function") {
+      serverInstance.closeAllConnections();
+    }
+    serverInstance.close();
+  } catch {
+    // Ignore close errors during shutdown
+  }
+  serverInstance = null;
+}
+
 async function createWindow() {
-  // Configure embedded Express server before requiring the bundle
   process.env.NODE_ENV = "production";
   process.env.ECHOFLOW_EMBEDDED = "1";
   process.env.HOST = "127.0.0.1";
@@ -16,7 +44,7 @@ async function createWindow() {
   const { server, port } = await startServer();
   serverInstance = server;
 
-  const win = new BrowserWindow({
+  mainWindow = new BrowserWindow({
     width: 1280,
     height: 820,
     minWidth: 900,
@@ -31,12 +59,23 @@ async function createWindow() {
     },
   });
 
-  await win.loadURL(`http://127.0.0.1:${port}`);
+  mainWindow.on("closed", () => {
+    mainWindow = null;
+  });
+
+  await mainWindow.loadURL(`http://127.0.0.1:${port}`);
 }
 
 app.whenReady().then(createWindow);
 
+app.on("before-quit", () => {
+  stopServer();
+});
+
 app.on("window-all-closed", () => {
-  if (serverInstance) serverInstance.close();
-  if (process.platform !== "darwin") app.quit();
+  stopServer();
+  if (process.platform !== "darwin") {
+    app.quit();
+    setTimeout(() => app.exit(0), 250).unref();
+  }
 });
