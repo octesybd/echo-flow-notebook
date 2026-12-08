@@ -55,13 +55,15 @@
   "build": {
     "appId": "com.octesy.echoflow",
     "productName": "EchoFlow",
+    "asar": false,
     "directories": {
       "output": "release"
     },
     "files": [
       "dist/**/*",
       "electron/**/*",
-      "public/pwa-512x512.png"
+      "public/pwa-512x512.png",
+      "!node_modules/**/*"
     ],
     "win": {
       "target": [
@@ -81,10 +83,14 @@
       "icon": "public/pwa-512x512.png"
     },
     "nsis": {
+      "artifactName": "EchoFlow-Setup-${version}.${ext}",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true
+    },
+    "portable": {
+      "artifactName": "EchoFlow-Portable-${version}.${ext}"
     }
   }
 }
