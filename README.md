@@ -59,6 +59,13 @@ Start writing immediately in **Guest Mode** (zero setup, in-memory session) or s
       <br />
       <sub><b>03 · Knowledge Graph & Focus Tools</b></sub>
     </td>
+    <td align="center" width="33%">
+      <a href="./public/4.png">
+        <img src="./public/4.png" alt="EchoFlow Slide 4 — Beautiful Sketch Pad" width="100%" />
+      </a>
+      <br />
+      <sub><b>04 · Notebook Skecthpad</b></sub>
+    </td>
   </tr>
 </table>
 
@@ -78,6 +85,10 @@ Start writing immediately in **Guest Mode** (zero setup, in-memory session) or s
   <p align="center">
     <img src="./public/3.png" alt="Slide 3 Full Width" width="96%" />
     <br /><sub><i>Slide 3 / 3</i></sub>
+  </p>
+  <p align="center">
+    <img src="/public/4.png" alt="Slide 4 Full Width" width="96%" />
+    <br /><sub><i>Slide 4 / 4</i></sub>
   </p>
 </details>
 
