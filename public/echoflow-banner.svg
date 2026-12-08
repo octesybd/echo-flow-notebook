@@ -218,9 +218,9 @@
       <text x="570" y="276" text-anchor="middle" fill="#F7F4EE" class="tw-char tw-4">O</text>
 
       <text x="642" y="276" text-anchor="middle" fill="#E5A235" class="tw-char tw-5">F</text>
-      <text x="676" y="276" text-anchor="middle" fill="#E5A235" class="tw-char tw-6">l</text>
-      <text x="711" y="276" text-anchor="middle" fill="#E5A235" class="tw-char tw-7">o</text>
-      <text x="768" y="276" text-anchor="middle" fill="#E5A235" class="tw-char tw-8">w</text>
+      <text x="676" y="276" text-anchor="middle" fill="#E5A235" class="tw-char tw-6">L</text>
+      <text x="711" y="276" text-anchor="middle" fill="#E5A235" class="tw-char tw-7">O</text>
+      <text x="768" y="276" text-anchor="middle" fill="#E5A235" class="tw-char tw-8">W</text>
 
       <!-- Moving blinking typewriter cursor -->
       <g class="tw-cursor-track">
