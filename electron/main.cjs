@@ -117,6 +117,17 @@ async function createWindow() {
     mainWindow = null;
   });
 
+  // Clear old PWA service-worker and HTTP caches so updated builds show immediately
+  // (keeps IndexedDB notes and localStorage profile/colors untouched)
+  try {
+    await mainWindow.webContents.session.clearCache();
+    await mainWindow.webContents.session.clearStorageData({
+      storages: ["serviceworkers", "cachestorage"],
+    });
+  } catch {
+    // Ignore cache clear failures
+  }
+
   await mainWindow.loadURL(`http://127.0.0.1:${port}`);
   if (mainWindow && !mainWindow.isVisible()) {
     mainWindow.show();
