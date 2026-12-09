@@ -72,48 +72,49 @@ Personalize your **name, accent colors, and canvas atmosphere** right on first l
 
 <table>
   <tr>
-    <td align="center" width="20%">
+    <td align="center" width="33%">
       <a href="./public/1.png">
         <img src="./public/1.png" alt="EchoFlow Slide 1 — Workspace & Stacked Decks" width="100%" />
       </a>
       <br />
       <sub><b>01 · Stacked Decks</b></sub>
     </td>
-    <td align="center" width="20%">
+    <td align="center" width="33%">
       <a href="./public/2.png">
         <img src="./public/2.png" alt="EchoFlow Slide 2 — Distraction-Free Editor" width="100%" />
       </a>
       <br />
       <sub><b>02 · Editor &amp; Tables</b></sub>
     </td>
-    <td align="center" width="20%">
+    <td align="center" width="33%">
       <a href="./public/3.png">
         <img src="./public/3.png" alt="EchoFlow Slide 3 — Knowledge Graph & Focus Tools" width="100%" />
       </a>
       <br />
       <sub><b>03 · Graph &amp; Focus</b></sub>
     </td>
-    <td align="center" width="20%">
+  </tr>
+  <tr>
+    <td align="center" width="33%">
       <a href="./public/4.png">
         <img src="./public/4.png" alt="EchoFlow Slide 4 — Notebook Sketchpad" width="100%" />
       </a>
       <br />
       <sub><b>04 · Sketchpad</b></sub>
     </td>
-    <td align="center" width="20%">
+    <td align="center" width="33%">
       <a href="./public/5.png">
         <img src="./public/5.png" alt="EchoFlow Slide 5 — Calendar & Reminders" width="100%" />
       </a>
       <br />
       <sub><b>05 · Calendar &amp; Reminders</b></sub>
     </td>
-    <br />
-    <td align="center" width="20%">
+    <td align="center" width="33%">
       <a href="./public/6.png">
         <img src="./public/6.png" alt="EchoFlow Slide 6 — Kanban Board View" width="100%" />
       </a>
       <br />
-      <sub><b>06 · Kanban &amp; Board</b></sub>
+      <sub><b>06 · Kanban Board</b></sub>
     </td>
   </tr>
 </table>
@@ -147,8 +148,8 @@ Personalize your **name, accent colors, and canvas atmosphere** right on first l
   </p>
   <br />
   <p align="center">
-    <img src="./public/6.png" alt="Slide 5 Full Width" width="96%" />
-    <br /><sub><i>Slide 6 / 6 — Kanban Board &amp; View</i></sub>
+    <img src="./public/6.png" alt="Slide 6 Full Width" width="96%" />
+    <br /><sub><i>Slide 6 / 6 — Kanban Board View</i></sub>
   </p>
 </details>
 
