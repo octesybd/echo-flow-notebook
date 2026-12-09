@@ -70,8 +70,6 @@ Personalize your **name, accent colors, and canvas atmosphere** right on first l
 
 ## 🎞️ Preview Gallery
 
-> **Tip:** Add screenshots named **`1.png`** – **`5.png`** inside **`public/`** (with **`5.png`** showing the Calendar &amp; Reminders view).
-
 <table>
   <tr>
     <td align="center" width="20%">
