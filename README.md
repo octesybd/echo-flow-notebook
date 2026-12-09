@@ -107,6 +107,7 @@ Personalize your **name, accent colors, and canvas atmosphere** right on first l
       <br />
       <sub><b>05 · Calendar &amp; Reminders</b></sub>
     </td>
+    <br />
     <td align="center" width="20%">
       <a href="./public/6.png">
         <img src="./public/6.png" alt="EchoFlow Slide 6 — Kanban Board View" width="100%" />
