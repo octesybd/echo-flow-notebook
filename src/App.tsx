@@ -1,12 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   Archive,
   Brain,
   CalendarClock,
+  CalendarDays,
   CheckSquare,
+  ChevronDown,
+  ChevronRight,
   Cloud,
   CloudOff,
+  Columns3,
   Command,
   FileArchive,
   FilePenLine,
@@ -14,6 +18,8 @@ import {
   Flame,
   FolderInput,
   FolderPlus,
+  GraduationCap,
+  Hash,
   Headphones,
   Image as ImageIcon,
   Layers,
@@ -36,46 +42,48 @@ import {
   Sun,
   Trash2,
   X,
-} from "lucide-react";
+} from 'lucide-react';
 import type {
   AuthUser,
+  BoardStatus,
   CustomColorScheme,
   Note,
   NoteColorKey,
   NoteFolder,
   SoundscapeId,
   ViewMode,
-} from "./types";
-import { echoDB } from "./lib/db";
-import { DEFAULT_FOLDERS, STARTER_NOTES } from "./lib/seed";
-import { decryptText, encryptText } from "./lib/crypto";
-import {
-  BUILT_IN_COLOR_KEYS,
-  BUILT_IN_PALETTES,
-  resolvePalette,
-} from "./lib/palettes";
-import { soundscapeEngine } from "./lib/soundscapes";
-import { exportNotesAsCombinedPdf, exportNotesAsZip } from "./lib/export";
-import type { NoteTemplate } from "./lib/templates";
-import { BootLoader } from "./components/BootLoader";
-import { StackedNoteDecks } from "./components/StackedNoteDecks";
-import { KnowledgeGraph } from "./components/KnowledgeGraph";
-import { NoteOverviewModal } from "./components/NoteOverviewModal";
-import { NoteEditor } from "./components/NoteEditor";
-import { ShareModal } from "./components/ShareModal";
-import { EncryptModal } from "./components/EncryptModal";
-import { SoundscapeTimerDrawer } from "./components/SoundscapeTimerDrawer";
-import { SyncCloudModal } from "./components/SyncCloudModal";
-import { DeepThinkPanel } from "./components/DeepThinkPanel";
-import { AuthModal } from "./components/AuthModal";
-import { FolderModal } from "./components/FolderModal";
-import { TemplatesModal } from "./components/TemplatesModal";
-import { ImportMarkdownModal } from "./components/ImportMarkdownModal";
-import { ScratchpadDrawer } from "./components/ScratchpadDrawer";
-import { CommandPalette } from "./components/CommandPalette";
-import { PWAInstallButton } from "./components/PWAInstallButton";
-import { WelcomeScreen } from "./components/WelcomeScreen";
-import { SettingsModal, type SettingsTab } from "./components/SettingsModal";
+} from './types';
+import { echoDB } from './lib/db';
+import { DEFAULT_FOLDERS, STARTER_NOTES } from './lib/seed';
+import { decryptText, encryptText } from './lib/crypto';
+import { BUILT_IN_COLOR_KEYS, BUILT_IN_PALETTES, resolvePalette } from './lib/palettes';
+import { soundscapeEngine } from './lib/soundscapes';
+import { exportNotesAsCombinedPdf, exportNotesAsZip } from './lib/export';
+import { extractFlashcardsFromNotes, type FlashcardItem } from './lib/flashcards';
+import type { NoteTemplate } from './lib/templates';
+import { BootLoader } from './components/BootLoader';
+import { StackedNoteDecks } from './components/StackedNoteDecks';
+import { KanbanBoard } from './components/KanbanBoard';
+import { CalendarNotesView } from './components/CalendarNotesView';
+import { KnowledgeGraph } from './components/KnowledgeGraph';
+import { NoteOverviewModal } from './components/NoteOverviewModal';
+import { NoteEditor } from './components/NoteEditor';
+import { ShareModal } from './components/ShareModal';
+import { EncryptModal } from './components/EncryptModal';
+import { SoundscapeTimerDrawer } from './components/SoundscapeTimerDrawer';
+import { SyncCloudModal } from './components/SyncCloudModal';
+import { DeepThinkPanel } from './components/DeepThinkPanel';
+import { AuthModal } from './components/AuthModal';
+import { FolderModal } from './components/FolderModal';
+import { TemplatesModal } from './components/TemplatesModal';
+import { ImportMarkdownModal } from './components/ImportMarkdownModal';
+import { ScratchpadDrawer } from './components/ScratchpadDrawer';
+import { CommandPalette } from './components/CommandPalette';
+import { FlashcardModal } from './components/FlashcardModal';
+import { VaultLockScreen } from './components/VaultLockScreen';
+import { PWAInstallButton } from './components/PWAInstallButton';
+import { WelcomeScreen } from './components/WelcomeScreen';
+import { SettingsModal, type SettingsTab } from './components/SettingsModal';
 import {
   applyProfileThemeVars,
   getGreeting,
@@ -83,79 +91,78 @@ import {
   loadLocalProfile,
   saveLocalProfile,
   type LocalProfile,
-} from "./lib/profile";
+} from './lib/profile';
 
 const APP_VERSION =
-  typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "1.0.0";
+  typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.0';
 
 type NavFilter =
-  | "all"
-  | "drafts"
-  | "pinned"
-  | "reminders"
-  | "encrypted"
-  | "media"
-  | "archived"
-  | "trash"
+  | 'all'
+  | 'drafts'
+  | 'pinned'
+  | 'reminders'
+  | 'encrypted'
+  | 'media'
+  | 'archived'
+  | 'trash'
   | `cat:${string}`;
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+const LOCAL_VAULT_ID = 'local_offline_vault';
+const NOTIFIED_REMINDERS_KEY = 'echoflow_notified_reminders_v1';
 const todayKey = () => new Date().toISOString().slice(0, 10);
 
 function formatClock(secs: number): string {
   const m = Math.floor(secs / 60);
   const s = secs % 60;
-  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
 export default function App() {
   const [booting, setBooting] = useState(true);
   const [notes, setNotes] = useState<Note[]>(() =>
-    [...STARTER_NOTES].sort((a, b) => b.updatedAt - a.updatedAt),
+    [...STARTER_NOTES].sort((a, b) => b.updatedAt - a.updatedAt)
   );
-  const [folders, setFolders] = useState<NoteFolder[]>(() => [
-    ...DEFAULT_FOLDERS,
-  ]);
+  const [folders, setFolders] = useState<NoteFolder[]>(() => [...DEFAULT_FOLDERS]);
   const [customPalettes, setCustomPalettes] = useState<CustomColorScheme[]>([]);
   const [decryptedMap, setDecryptedMap] = useState<Record<string, string>>({});
-  const [passphraseCache, setPassphraseCache] = useState<
-    Record<string, string>
-  >({});
+  const [passphraseCache, setPassphraseCache] = useState<Record<string, string>>({});
 
   // Optional auth session (Bearer token kept strictly in React memory)
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [hasGuestEdits, setHasGuestEdits] = useState(false);
-  const [authModalMode, setAuthModalMode] = useState<"login" | "signup" | null>(
-    null,
-  );
+  const [authModalMode, setAuthModalMode] = useState<'login' | 'signup' | null>(null);
   const isAuthenticated = Boolean(authUser && authToken);
 
   // Local personalization profile (display name & custom colors persist without login)
-  const [localProfile, setLocalProfile] = useState<LocalProfile>(() =>
-    loadLocalProfile(),
-  );
-  const [showWelcome, setShowWelcome] = useState<boolean>(
-    () => !loadLocalProfile().onboarded,
-  );
+  const [localProfile, setLocalProfile] = useState<LocalProfile>(() => loadLocalProfile());
+  const [showWelcome, setShowWelcome] = useState<boolean>(() => !loadLocalProfile().onboarded);
   const [welcomeEditing, setWelcomeEditing] = useState(false);
   const [settingsTab, setSettingsTab] = useState<SettingsTab | null>(null);
+  const [vaultLocked, setVaultLocked] = useState<boolean>(() =>
+    Boolean(loadLocalProfile().pinHash)
+  );
+
+  // Active persistence namespace: signed-in user ID OR local offline vault when enabled
+  const persistenceUserId =
+    authUser?.id ?? (localProfile.localAutoSave ? LOCAL_VAULT_ID : null);
 
   // Theme & view preferences
-  const [theme, setTheme] = useState<"dark" | "light">(
-    () => loadLocalProfile().theme,
-  );
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => loadLocalProfile().theme);
   const [viewMode, setViewMode] = useState<ViewMode>(
-    () => loadLocalProfile().defaultViewMode ?? "stacked",
+    () => loadLocalProfile().defaultViewMode ?? 'stacked'
   );
-  const [navFilter, setNavFilter] = useState<NavFilter>("all");
+  const [navFilter, setNavFilter] = useState<NavFilter>('all');
   const [colorFilter, setColorFilter] = useState<NoteColorKey | null>(null);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [tagFilter, setTagFilter] = useState<string | null>(null);
+  const [expandedFolderIds, setExpandedFolderIds] = useState<Set<string>>(() => new Set());
+  const [searchQuery, setSearchQuery] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Sync & connectivity state
   const [browserOnline, setBrowserOnline] = useState(
-    typeof navigator !== "undefined" ? navigator.onLine : true,
+    typeof navigator !== 'undefined' ? navigator.onLine : true
   );
   const [simulatedOffline, setSimulatedOffline] = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
@@ -166,14 +173,12 @@ export default function App() {
   // Active modals / editor
   const [overviewNoteId, setOverviewNoteId] = useState<string | null>(null);
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
-  const [shareTarget, setShareTarget] = useState<{
-    note: Note;
-    content: string;
-  } | null>(null);
+  const [shareTarget, setShareTarget] = useState<{ note: Note; content: string } | null>(null);
   const [encryptTarget, setEncryptTarget] = useState<Note | null>(null);
-  const [thinkTarget, setThinkTarget] = useState<{
-    note: Note | null;
-    content: string;
+  const [thinkTarget, setThinkTarget] = useState<{ note: Note | null; content: string } | null>(null);
+  const [flashcardTarget, setFlashcardTarget] = useState<{
+    cards: FlashcardItem[];
+    title: string;
   } | null>(null);
   const [showSoundscapes, setShowSoundscapes] = useState(false);
   const [showSyncModal, setShowSyncModal] = useState(false);
@@ -185,7 +190,7 @@ export default function App() {
   const [showImportModal, setShowImportModal] = useState(false);
   const [showScratchpad, setShowScratchpad] = useState(false);
   const [showCommandPalette, setShowCommandPalette] = useState(false);
-  const [scratchpad, setScratchpad] = useState("");
+  const [scratchpad, setScratchpad] = useState('');
   const [dropFolderId, setDropFolderId] = useState<string | null>(null);
   const [confirmEmptyTrash, setConfirmEmptyTrash] = useState(false);
 
@@ -195,7 +200,7 @@ export default function App() {
 
   // Daily writing goal & streak state
   const [dailyWordGoal, setDailyWordGoal] = useState(
-    () => loadLocalProfile().dailyWordGoal ?? 500,
+    () => loadLocalProfile().dailyWordGoal ?? 500
   );
   const [todayWords, setTodayWords] = useState(0);
   const [streakDays, setStreakDays] = useState(1);
@@ -211,16 +216,13 @@ export default function App() {
     drone: 0,
   });
   const [masterVolume, setMasterVolume] = useState(0.7);
-  const audioPlaying = useMemo(
-    () => Object.values(volumes).some((v) => v > 0.01),
-    [volumes],
-  );
+  const audioPlaying = useMemo(() => Object.values(volumes).some((v) => v > 0.01), [volumes]);
 
   // Focus timer state
   const [timerTotal, setTimerTotal] = useState(25 * 60);
   const [timerSeconds, setTimerSeconds] = useState(25 * 60);
   const [timerRunning, setTimerRunning] = useState(false);
-  const [timerLabel, setTimerLabel] = useState("Pomodoro");
+  const [timerLabel, setTimerLabel] = useState('Pomodoro');
   const [sessionsCompleted, setSessionsCompleted] = useState(0);
 
   // Toast feedback
@@ -237,22 +239,116 @@ export default function App() {
   // Sync Tailwind .dark class on <html>
   useEffect(() => {
     const root = document.documentElement;
-    if (theme === "dark") {
-      root.classList.add("dark");
+    if (theme === 'dark') {
+      root.classList.add('dark');
     } else {
-      root.classList.remove("dark");
+      root.classList.remove('dark');
     }
   }, [theme]);
 
-  // Boot loader timer (snappy 1.25s)
+  // Boot loader timer (6.5s staged intro transforming into the app)
   useEffect(() => {
-    const t = window.setTimeout(() => setBooting(false), 1250);
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('quick') === '1' || window.location.hash === '#quick-capture') {
+      setBooting(false);
+      setShowScratchpad(true);
+      return;
+    }
+    const t = window.setTimeout(() => setBooting(false), 6500);
     return () => window.clearTimeout(t);
   }, []);
 
+  // Optional desktop quick-capture listener (deep link / Electron hotkey)
+  useEffect(() => {
+    const openCapture = () => {
+      setBooting(false);
+      setShowScratchpad(true);
+    };
+    window.addEventListener('echoflow:quick-capture', openCapture);
+    const bridge = (
+      window as unknown as {
+        echoflowDesktop?: { onQuickCapture?: (cb: () => void) => () => void };
+      }
+    ).echoflowDesktop;
+    const off = bridge?.onQuickCapture?.(openCapture);
+    return () => {
+      window.removeEventListener('echoflow:quick-capture', openCapture);
+      if (typeof off === 'function') off();
+    };
+  }, []);
+
+  // Hydrate offline local vault on mount when localAutoSave is active (no login required)
+  const loadLocalVault = useCallback(async () => {
+    try {
+      const [seeded, savedNotes, savedFolders, savedPalettes, settings] = await Promise.all([
+        echoDB.getSeededFlag(LOCAL_VAULT_ID),
+        echoDB.getAllNotes(LOCAL_VAULT_ID),
+        echoDB.getFolders(LOCAL_VAULT_ID),
+        echoDB.getCustomPalettes(LOCAL_VAULT_ID),
+        echoDB.getSettings(LOCAL_VAULT_ID),
+      ]);
+
+      if (settings) {
+        setTheme(settings.theme);
+        setViewMode(settings.viewMode);
+        setSimulatedOffline(settings.simulatedOffline);
+        if (settings.dailyWordGoal) setDailyWordGoal(settings.dailyWordGoal);
+        if (typeof settings.scratchpad === 'string') setScratchpad(settings.scratchpad);
+        if (settings.streakDays) setStreakDays(settings.streakDays);
+        if (settings.lastWriteDate === todayKey()) {
+          setTodayWords(settings.todayWords ?? 0);
+          setLastWriteDate(settings.lastWriteDate);
+        }
+      }
+
+      const nowMs = Date.now();
+      const keptNotes: Note[] = [];
+      for (const n of savedNotes) {
+        if (n.deletedAt && nowMs - n.deletedAt > THIRTY_DAYS_MS) {
+          await echoDB.deleteNote(LOCAL_VAULT_ID, n.id);
+          continue;
+        }
+        keptNotes.push(n);
+      }
+
+      if (!seeded && savedNotes.length === 0) {
+        await Promise.all([
+          echoDB.saveNotesBulk(LOCAL_VAULT_ID, STARTER_NOTES),
+          echoDB.saveFoldersBulk(LOCAL_VAULT_ID, DEFAULT_FOLDERS),
+          echoDB.setSeededFlag(LOCAL_VAULT_ID),
+        ]);
+        setNotes([...STARTER_NOTES].sort((a, b) => b.updatedAt - a.updatedAt));
+        setFolders([...DEFAULT_FOLDERS]);
+      } else {
+        setNotes(keptNotes.sort((a, b) => b.updatedAt - a.updatedAt));
+        setFolders(
+          savedFolders.length > 0
+            ? [...savedFolders].sort((a, b) => a.createdAt - b.createdAt)
+            : [...DEFAULT_FOLDERS]
+        );
+      }
+      setCustomPalettes(savedPalettes);
+    } catch {
+      // Fallback to in-memory notes
+    }
+  }, []);
+
+  const hydratedLocalRef = useRef(false);
+  useEffect(() => {
+    if (hydratedLocalRef.current) return;
+    hydratedLocalRef.current = true;
+    if (!authUser && localProfile.localAutoSave) {
+      void loadLocalVault();
+    }
+  }, [authUser, localProfile.localAutoSave, loadLocalVault]);
+
   // Perform real offline-to-online delta sync with Express server (authenticated users only)
   const syncWithServer = useCallback(
-    async (silent = false, overrideUserId?: string, overrideToken?: string) => {
+    async (
+      silent = false,
+      overrideUserId?: string,
+      overrideToken?: string
+    ) => {
       const uid = overrideUserId ?? authUser?.id;
       const token = overrideToken ?? authToken;
       if (!uid || !token) return;
@@ -267,7 +363,7 @@ export default function App() {
 
         const noteMap = new Map(localNotes.map((n) => [n.id, n]));
         const changes = queue.map((q) => {
-          if (q.action === "delete") {
+          if (q.action === 'delete') {
             return { id: q.id, updatedAt: q.updatedAt, deleted: true };
           }
           const found = noteMap.get(q.id);
@@ -275,20 +371,15 @@ export default function App() {
             return { id: q.id, updatedAt: q.updatedAt, deleted: true };
           }
           const safeNote: Note = found.isEncrypted
-            ? { ...found, content: "", dirty: false }
+            ? { ...found, content: '', dirty: false }
             : { ...found, dirty: false };
-          return {
-            id: q.id,
-            updatedAt: found.updatedAt,
-            deleted: false,
-            data: safeNote,
-          };
+          return { id: q.id, updatedAt: found.updatedAt, deleted: false, data: safeNote };
         });
 
-        const res = await fetch("/api/sync/push", {
-          method: "POST",
+        const res = await fetch('/api/sync/push', {
+          method: 'POST',
           headers: {
-            "Content-Type": "application/json",
+            'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify({ changes }),
@@ -297,29 +388,19 @@ export default function App() {
         if (res.status === 401) {
           setAuthUser(null);
           setAuthToken(null);
-          if (!silent)
-            notify("Session expired. Sign in again to keep syncing.");
+          if (!silent) notify('Session expired. Sign in again to keep syncing.');
           return;
         }
-        if (!res.ok) throw new Error("Sync server unavailable");
+        if (!res.ok) throw new Error('Sync server unavailable');
 
         const payload = (await res.json()) as {
           lastSyncedAt: number;
-          notes: Array<{
-            id: string;
-            updatedAt: number;
-            deleted?: boolean;
-            data?: Note;
-          }>;
+          notes: Array<{ id: string; updatedAt: number; deleted?: boolean; data?: Note }>;
         };
 
         const mergedMap = new Map<string, Note>();
         for (const n of localNotes) {
-          mergedMap.set(n.id, {
-            ...n,
-            dirty: false,
-            syncedAt: payload.lastSyncedAt,
-          });
+          mergedMap.set(n.id, { ...n, dirty: false, syncedAt: payload.lastSyncedAt });
         }
         for (const remote of payload.notes) {
           const local = mergedMap.get(remote.id);
@@ -340,13 +421,10 @@ export default function App() {
         }
 
         const mergedList = Array.from(mergedMap.values()).sort(
-          (a, b) => b.updatedAt - a.updatedAt,
+          (a, b) => b.updatedAt - a.updatedAt
         );
         await echoDB.saveNotesBulk(uid, mergedList);
-        await echoDB.clearSyncQueue(
-          uid,
-          queue.map((q) => q.id),
-        );
+        await echoDB.clearSyncQueue(uid, queue.map((q) => q.id));
         await echoDB.setLastSyncedAt(uid, payload.lastSyncedAt);
 
         setNotes(mergedList);
@@ -355,56 +433,47 @@ export default function App() {
         if (!silent) {
           notify(
             queue.length > 0
-              ? `Synced ${queue.length} offline ${queue.length === 1 ? "change" : "changes"} to cloud vault.`
-              : "Vault is up to date.",
+              ? `Synced ${queue.length} offline ${queue.length === 1 ? 'change' : 'changes'} to cloud vault.`
+              : 'Vault is up to date.'
           );
         }
       } catch {
-        if (!silent)
-          notify("Offline — changes stay safely queued in your local vault.");
+        if (!silent) notify('Offline — changes stay safely queued in your local vault.');
       } finally {
         setSyncing(false);
       }
     },
-    [authUser?.id, authToken, simulatedOffline, notify],
+    [authUser?.id, authToken, simulatedOffline, notify]
   );
 
   // Hydrate account data after successful login / signup
   const handleAuthSuccess = async (
     user: AuthUser,
     token: string,
-    importGuestEdits: boolean,
+    importGuestEdits: boolean
   ) => {
     setAuthModalMode(null);
     setAuthUser(user);
     setAuthToken(token);
 
     try {
-      const [
-        seeded,
-        savedNotes,
-        savedFolders,
-        savedPalettes,
-        queue,
-        syncedAt,
-        settings,
-      ] = await Promise.all([
-        echoDB.getSeededFlag(user.id),
-        echoDB.getAllNotes(user.id),
-        echoDB.getFolders(user.id),
-        echoDB.getCustomPalettes(user.id),
-        echoDB.getSyncQueue(user.id),
-        echoDB.getLastSyncedAt(user.id),
-        echoDB.getSettings(user.id),
-      ]);
+      const [seeded, savedNotes, savedFolders, savedPalettes, queue, syncedAt, settings] =
+        await Promise.all([
+          echoDB.getSeededFlag(user.id),
+          echoDB.getAllNotes(user.id),
+          echoDB.getFolders(user.id),
+          echoDB.getCustomPalettes(user.id),
+          echoDB.getSyncQueue(user.id),
+          echoDB.getLastSyncedAt(user.id),
+          echoDB.getSettings(user.id),
+        ]);
 
       if (settings) {
         setTheme(settings.theme);
         setViewMode(settings.viewMode);
         setSimulatedOffline(settings.simulatedOffline);
         if (settings.dailyWordGoal) setDailyWordGoal(settings.dailyWordGoal);
-        if (typeof settings.scratchpad === "string")
-          setScratchpad(settings.scratchpad);
+        if (typeof settings.scratchpad === 'string') setScratchpad(settings.scratchpad);
         if (settings.streakDays) setStreakDays(settings.streakDays);
         if (settings.lastWriteDate === todayKey()) {
           setTodayWords(settings.todayWords ?? 0);
@@ -427,10 +496,8 @@ export default function App() {
       }
 
       const mergedFoldersMap = new Map<string, NoteFolder>();
-      const baseFolders =
-        savedFolders.length > 0 ? savedFolders : DEFAULT_FOLDERS;
-      for (const f of baseFolders)
-        mergedFoldersMap.set(f.name.toLowerCase(), f);
+      const baseFolders = savedFolders.length > 0 ? savedFolders : DEFAULT_FOLDERS;
+      for (const f of baseFolders) mergedFoldersMap.set(f.name.toLowerCase(), f);
 
       if (importGuestEdits && hasGuestEdits) {
         for (const gn of notes) {
@@ -439,7 +506,7 @@ export default function App() {
             mergedNotesMap.set(gn.id, { ...gn, dirty: true });
             await echoDB.enqueueSync(user.id, {
               id: gn.id,
-              action: "upsert",
+              action: 'upsert',
               updatedAt: gn.updatedAt,
             });
           }
@@ -457,10 +524,10 @@ export default function App() {
       }
 
       const nextNotes = Array.from(mergedNotesMap.values()).sort(
-        (a, b) => b.updatedAt - a.updatedAt,
+        (a, b) => b.updatedAt - a.updatedAt
       );
       const nextFolders = Array.from(mergedFoldersMap.values()).sort(
-        (a, b) => a.createdAt - b.createdAt,
+        (a, b) => a.createdAt - b.createdAt
       );
       await Promise.all([
         echoDB.saveNotesBulk(user.id, nextNotes),
@@ -498,31 +565,40 @@ export default function App() {
     setOverviewNoteId(null);
     setEditingNoteId(null);
     setHasGuestEdits(false);
-    setCustomPalettes([]);
-    setFolders([...DEFAULT_FOLDERS]);
-    setNotes([...STARTER_NOTES].sort((a, b) => b.updatedAt - a.updatedAt));
+
+    if (localProfile.localAutoSave) {
+      await loadLocalVault();
+    } else {
+      setCustomPalettes([]);
+      setFolders([...DEFAULT_FOLDERS]);
+      setNotes([...STARTER_NOTES].sort((a, b) => b.updatedAt - a.updatedAt));
+    }
 
     if (tokenToRevoke) {
       try {
-        await fetch("/api/auth/logout", {
-          method: "POST",
+        await fetch('/api/auth/logout', {
+          method: 'POST',
           headers: { Authorization: `Bearer ${tokenToRevoke}` },
         });
       } catch {
         // ignore network errors during logout
       }
     }
-    notify("Signed out. Guest mode is active — edits will not be saved.");
+    notify(
+      localProfile.localAutoSave
+        ? 'Signed out. Switched back to your local device vault.'
+        : 'Signed out. Guest mode is active — edits will not be saved.'
+    );
   };
 
-  // Persist user preferences only when signed in
+  // Persist user preferences when signed in OR when local device auto-save is active
   useEffect(() => {
-    if (!authUser) return;
-    void echoDB.saveSettings(authUser.id, {
+    if (!persistenceUserId) return;
+    void echoDB.saveSettings(persistenceUserId, {
       theme,
       viewMode,
-      defaultFont: "sans",
-      defaultColor: "amber",
+      defaultFont: 'sans',
+      defaultColor: 'amber',
       simulatedOffline,
       autoSync: true,
       dailyWordGoal,
@@ -532,7 +608,7 @@ export default function App() {
       todayWords,
     });
   }, [
-    authUser,
+    persistenceUserId,
     theme,
     viewMode,
     simulatedOffline,
@@ -548,21 +624,21 @@ export default function App() {
     const handleOnline = () => {
       setBrowserOnline(true);
       if (authUser && authToken) {
-        notify("Reconnected — syncing queued notes…");
+        notify('Reconnected — syncing queued notes…');
         void syncWithServer(false);
       }
     };
     const handleOffline = () => {
       setBrowserOnline(false);
       if (authUser) {
-        notify("You are offline. Notes continue saving locally.");
+        notify('You are offline. Notes continue saving locally.');
       }
     };
-    window.addEventListener("online", handleOnline);
-    window.addEventListener("offline", handleOffline);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
     return () => {
-      window.removeEventListener("online", handleOnline);
-      window.removeEventListener("offline", handleOffline);
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
     };
   }, [authUser, authToken, syncWithServer, notify]);
 
@@ -596,40 +672,63 @@ export default function App() {
   // Keyboard shortcuts
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (
-        (e.ctrlKey || e.metaKey) &&
-        e.shiftKey &&
-        e.key.toLowerCase() === "p"
-      ) {
+      if (vaultLocked) return;
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'p') {
         e.preventDefault();
         setShowCommandPalette((v) => !v);
-      } else if (
-        (e.ctrlKey || e.metaKey) &&
-        e.shiftKey &&
-        e.key.toLowerCase() === "n"
-      ) {
+      } else if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'n') {
         e.preventDefault();
         setShowScratchpad((v) => !v);
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setEditingNoteId(null);
         setOverviewNoteId(null);
         window.setTimeout(() => searchInputRef.current?.focus(), 40);
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "n") {
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n') {
         e.preventDefault();
         void handleCreateNote(
-          navFilter.startsWith("cat:") ? navFilter.slice(4) : "Ideas",
-          "",
-          "",
-          navFilter === "drafts",
+          navFilter.startsWith('cat:') ? navFilter.slice(4) : 'Ideas',
+          '',
+          '',
+          navFilter === 'drafts'
         );
       }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   });
 
-  // Persist a note mutation only when signed in; otherwise keep in memory only (guest mode)
+  // Inactivity auto-lock timer when Master Vault PIN is enabled
+  useEffect(() => {
+    if (!localProfile.pinHash) {
+      setVaultLocked(false);
+      return;
+    }
+    const mins = localProfile.autoLockMinutes ?? 0;
+    if (mins <= 0 || vaultLocked) return;
+
+    let idleTimer: number | null = null;
+    const resetTimer = () => {
+      if (idleTimer) window.clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(() => setVaultLocked(true), mins * 60_000);
+    };
+
+    resetTimer();
+    const events: Array<keyof WindowEventMap> = [
+      'mousemove',
+      'mousedown',
+      'keydown',
+      'touchstart',
+      'scroll',
+    ];
+    events.forEach((ev) => window.addEventListener(ev, resetTimer, { passive: true }));
+    return () => {
+      if (idleTimer) window.clearTimeout(idleTimer);
+      events.forEach((ev) => window.removeEventListener(ev, resetTimer));
+    };
+  }, [localProfile.pinHash, localProfile.autoLockMinutes, vaultLocked]);
+
+  // Persist a note mutation to local/account IndexedDB; sync to cloud only when signed in
   const commitNote = useCallback(
     async (noteToSave: Note, autoFlush = true) => {
       setNotes((prev) => {
@@ -640,63 +739,136 @@ export default function App() {
         return next.sort((a, b) => b.updatedAt - a.updatedAt);
       });
 
-      if (!authUser) {
+      if (!persistenceUserId) {
         setHasGuestEdits(true);
         return;
       }
 
-      await echoDB.saveNote(authUser.id, noteToSave);
-      await echoDB.enqueueSync(authUser.id, {
-        id: noteToSave.id,
-        action: "upsert",
-        updatedAt: noteToSave.updatedAt,
-      });
-      const q = await echoDB.getSyncQueue(authUser.id);
-      setPendingCount(q.length);
-      if (autoFlush && isOnline) {
-        void syncWithServer(true);
+      await echoDB.saveNote(persistenceUserId, noteToSave);
+      if (authUser) {
+        await echoDB.enqueueSync(authUser.id, {
+          id: noteToSave.id,
+          action: 'upsert',
+          updatedAt: noteToSave.updatedAt,
+        });
+        const q = await echoDB.getSyncQueue(authUser.id);
+        setPendingCount(q.length);
+        if (autoFlush && isOnline) {
+          void syncWithServer(true);
+        }
       }
     },
-    [authUser, isOnline, syncWithServer],
+    [persistenceUserId, authUser, isOnline, syncWithServer]
   );
 
+  // Desktop Notification & Recurring Reminder scheduler (checks every 30s)
+  useEffect(() => {
+    const checkDueReminders = () => {
+      const nowMs = Date.now();
+      let notifiedSet: Set<string>;
+      try {
+        const raw = window.localStorage.getItem(NOTIFIED_REMINDERS_KEY);
+        notifiedSet = new Set(raw ? (JSON.parse(raw) as string[]) : []);
+      } catch {
+        notifiedSet = new Set();
+      }
+      let changed = false;
+
+      for (const n of notes) {
+        if (n.deletedAt || n.archived || !n.dueAt) continue;
+        if (n.dueAt > nowMs) continue;
+
+        const key = `${n.id}:${n.dueAt}`;
+        if (!notifiedSet.has(key)) {
+          notifiedSet.add(key);
+          changed = true;
+
+          if (
+            localProfile.notificationsEnabled &&
+            typeof Notification !== 'undefined' &&
+            Notification.permission === 'granted'
+          ) {
+            try {
+              new Notification('EchoFlow Reminder', {
+                body: n.title || 'Scheduled note reminder',
+                silent: false,
+              });
+            } catch {
+              // Ignore OS notification errors
+            }
+          }
+          notify(`Reminder due: "${n.title}"`);
+        }
+
+        // Advance recurring reminder to its next future occurrence
+        if (n.recurrence === 'daily' || n.recurrence === 'weekly') {
+          const stepMs =
+            n.recurrence === 'daily' ? 24 * 60 * 60 * 1000 : 7 * 24 * 60 * 60 * 1000;
+          let nextDue = n.dueAt;
+          while (nextDue <= nowMs) {
+            nextDue += stepMs;
+          }
+          void commitNote(
+            { ...n, dueAt: nextDue, updatedAt: nowMs, dirty: true },
+            true
+          );
+        }
+      }
+
+      if (changed) {
+        try {
+          const trimmed = Array.from(notifiedSet).slice(-120);
+          window.localStorage.setItem(NOTIFIED_REMINDERS_KEY, JSON.stringify(trimmed));
+        } catch {
+          // Ignore storage failure
+        }
+      }
+    };
+
+    checkDueReminders();
+    const timer = window.setInterval(checkDueReminders, 30_000);
+    return () => window.clearInterval(timer);
+  }, [notes, localProfile.notificationsEnabled, commitNote, notify]);
+
   const handleCreateNote = async (
-    category = "Ideas",
-    title = "",
-    content = "",
+    category = 'Ideas',
+    title = '',
+    content = '',
     asDraft = false,
+    extraFields?: Partial<Pick<Note, 'boardStatus' | 'dueAt' | 'recurrence' | 'tags'>>
   ) => {
     const matchedFolder = folders.find((f) => f.name === category);
     const paletteByCategory: Record<string, NoteColorKey> = {
-      Ideas: "amber",
-      Journal: "sage",
-      Work: "cobalt",
-      Writing: "rose",
-      Research: "violet",
-      Meetings: "teal",
-      Daily: "sand",
-      Private: "graphite",
+      Ideas: 'amber',
+      Journal: 'sage',
+      Work: 'cobalt',
+      Writing: 'rose',
+      Research: 'violet',
+      Meetings: 'teal',
+      Daily: 'sand',
+      Private: 'graphite',
     };
     const now = Date.now();
     const fresh: Note = {
       id: `note-${now}-${Math.random().toString(36).slice(2, 7)}`,
-      title: title || (asDraft ? "Untitled Draft" : "Untitled Note"),
+      title: title || (asDraft ? 'Untitled Draft' : 'Untitled Note'),
       content,
       category,
-      tags: [],
+      tags: extraFields?.tags ?? [],
       color:
         colorFilter ??
         matchedFolder?.color ??
-        (category === "Ideas"
-          ? localProfile.defaultNoteColor
-          : paletteByCategory[category]) ??
+        (category === 'Ideas' ? localProfile.defaultNoteColor : paletteByCategory[category]) ??
         localProfile.defaultNoteColor,
-      font: "sans",
+      font: 'sans',
       fontSize: 16,
       lineHeight: 1.72,
       pinned: false,
       archived: false,
       isDraft: asDraft,
+      boardStatus: extraFields?.boardStatus ?? 'todo',
+      dueAt: extraFields?.dueAt,
+      recurrence: extraFields?.recurrence ?? 'none',
       isEncrypted: false,
       attachments: [],
       createdAt: now,
@@ -709,17 +881,62 @@ export default function App() {
     setMobileMenuOpen(false);
   };
 
+  const handleOpenDailyNote = (date: Date) => {
+    const label = date.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+    const targetTitle = `Daily Note — ${label}`;
+    const existing = notes.find(
+      (n) => !n.deletedAt && n.title.trim().toLowerCase() === targetTitle.toLowerCase()
+    );
+    if (existing) {
+      setOverviewNoteId(null);
+      setEditingNoteId(existing.id);
+      return;
+    }
+    const targetCategory =
+      folders.find((f) => f.name === 'Daily')?.name ??
+      folders.find((f) => f.name === 'Journal')?.name ??
+      folders[0]?.name ??
+      'Ideas';
+    const templateBody = [
+      `## Focus for ${label}`,
+      '- [ ] Top priority',
+      '- [ ] Deep work block',
+      '',
+      '## Notes & Reflections',
+      '',
+    ].join('\n');
+    void handleCreateNote(targetCategory, targetTitle, templateBody, false, {
+      tags: ['daily'],
+    });
+  };
+
+  const handleOpenGlobalFlashcards = () => {
+    const cards = extractFlashcardsFromNotes(
+      notes.filter((n) => !n.deletedAt && !n.archived),
+      decryptedMap
+    );
+    if (cards.length === 0) {
+      notify('Add flashcards to any note using "Question :: Answer" or ":::toggle Question".');
+      return;
+    }
+    setFlashcardTarget({
+      cards,
+      title: 'All Workspace Flashcards',
+    });
+  };
+
   const handleSaveEditorDraft = useCallback(
     async (updated: Note, plainContent: string) => {
       // Track daily word count delta for streak progress
       const prevNote = notes.find((n) => n.id === updated.id);
-      const prevWords =
-        prevNote && !prevNote.isEncrypted && prevNote.content.trim()
-          ? prevNote.content.trim().split(/\s+/).length
-          : 0;
-      const nextWords = plainContent.trim()
-        ? plainContent.trim().split(/\s+/).length
+      const prevWords = prevNote && !prevNote.isEncrypted && prevNote.content.trim()
+        ? prevNote.content.trim().split(/\s+/).length
         : 0;
+      const nextWords = plainContent.trim() ? plainContent.trim().split(/\s+/).length : 0;
       if (nextWords > prevWords) {
         const delta = nextWords - prevWords;
         const today = todayKey();
@@ -735,13 +952,13 @@ export default function App() {
         if (cachedPass) {
           const encryptedData = await encryptText(plainContent, cachedPass);
           setDecryptedMap((prev) => ({ ...prev, [updated.id]: plainContent }));
-          await commitNote({ ...updated, content: "", encryptedData }, true);
+          await commitNote({ ...updated, content: '', encryptedData }, true);
           return;
         }
       }
       await commitNote({ ...updated, content: plainContent }, true);
     },
-    [commitNote, passphraseCache, notes, lastWriteDate],
+    [commitNote, passphraseCache, notes, lastWriteDate]
   );
 
   // Soft-delete into Trash (30-day restore), or permanently erase if already in Trash
@@ -766,20 +983,18 @@ export default function App() {
     if (editingNoteId === note.id) setEditingNoteId(null);
     notify(`Permanently deleted "${note.title}".`);
 
-    if (!authUser) {
+    if (!persistenceUserId) {
       setHasGuestEdits(true);
       return;
     }
 
-    await echoDB.deleteNote(authUser.id, note.id);
-    await echoDB.enqueueSync(authUser.id, {
-      id: note.id,
-      action: "delete",
-      updatedAt: Date.now(),
-    });
-    const q = await echoDB.getSyncQueue(authUser.id);
-    setPendingCount(q.length);
-    if (isOnline) void syncWithServer(true);
+    await echoDB.deleteNote(persistenceUserId, note.id);
+    if (authUser) {
+      await echoDB.enqueueSync(authUser.id, { id: note.id, action: 'delete', updatedAt: Date.now() });
+      const q = await echoDB.getSyncQueue(authUser.id);
+      setPendingCount(q.length);
+      if (isOnline) void syncWithServer(true);
+    }
   };
 
   const handleRestoreNote = async (note: Note) => {
@@ -800,53 +1015,37 @@ export default function App() {
     setNotes((prev) => prev.filter((n) => !n.deletedAt));
     setConfirmEmptyTrash(false);
     setOverviewNoteId(null);
-    notify(
-      `Permanently emptied ${trashed.length} ${trashed.length === 1 ? "note" : "notes"}.`,
-    );
-    if (!authUser) {
+    notify(`Permanently emptied ${trashed.length} ${trashed.length === 1 ? 'note' : 'notes'}.`);
+    if (!persistenceUserId) {
       setHasGuestEdits(true);
       return;
     }
     for (const n of trashed) {
-      await echoDB.deleteNote(authUser.id, n.id);
-      await echoDB.enqueueSync(authUser.id, {
-        id: n.id,
-        action: "delete",
-        updatedAt: Date.now(),
-      });
+      await echoDB.deleteNote(persistenceUserId, n.id);
+      if (authUser) {
+        await echoDB.enqueueSync(authUser.id, { id: n.id, action: 'delete', updatedAt: Date.now() });
+      }
     }
-    const q = await echoDB.getSyncQueue(authUser.id);
-    setPendingCount(q.length);
-    if (isOnline) void syncWithServer(true);
+    if (authUser) {
+      const q = await echoDB.getSyncQueue(authUser.id);
+      setPendingCount(q.length);
+      if (isOnline) void syncWithServer(true);
+    }
   };
 
   const handleToggleArchive = async (note: Note) => {
     const nextArchived = !note.archived;
     await commitNote(
-      {
-        ...note,
-        archived: nextArchived,
-        pinned: nextArchived ? false : note.pinned,
-        updatedAt: Date.now(),
-        dirty: true,
-      },
-      true,
+      { ...note, archived: nextArchived, pinned: nextArchived ? false : note.pinned, updatedAt: Date.now(), dirty: true },
+      true
     );
     setOverviewNoteId(null);
-    notify(
-      nextArchived
-        ? `Archived "${note.title}".`
-        : `Restored "${note.title}" from Archive.`,
-    );
+    notify(nextArchived ? `Archived "${note.title}".` : `Restored "${note.title}" from Archive.`);
   };
 
   const handleReorderNotes = async (sourceId: string, targetId: string) => {
     const ordered = [...notes].sort((a, b) => {
-      if (
-        a.sortOrder !== undefined &&
-        b.sortOrder !== undefined &&
-        a.sortOrder !== b.sortOrder
-      ) {
+      if (a.sortOrder !== undefined && b.sortOrder !== undefined && a.sortOrder !== b.sortOrder) {
         return a.sortOrder - b.sortOrder;
       }
       return b.updatedAt - a.updatedAt;
@@ -858,8 +1057,8 @@ export default function App() {
     ordered.splice(toIdx, 0, moved);
     const reindexed = ordered.map((n, idx) => ({ ...n, sortOrder: idx }));
     setNotes(reindexed);
-    if (authUser) {
-      await echoDB.saveNotesBulk(authUser.id, reindexed);
+    if (persistenceUserId) {
+      await echoDB.saveNotesBulk(persistenceUserId, reindexed);
     } else {
       setHasGuestEdits(true);
     }
@@ -867,9 +1066,7 @@ export default function App() {
 
   const handleNavigateWikiLink = (targetTitle: string) => {
     const found = notes.find(
-      (n) =>
-        !n.deletedAt &&
-        n.title.trim().toLowerCase() === targetTitle.trim().toLowerCase(),
+      (n) => !n.deletedAt && n.title.trim().toLowerCase() === targetTitle.trim().toLowerCase()
     );
     if (found) {
       if (editingNoteId) {
@@ -879,14 +1076,11 @@ export default function App() {
       }
       return;
     }
-    void handleCreateNote("Ideas", targetTitle.trim(), "");
+    void handleCreateNote('Ideas', targetTitle.trim(), '');
     notify(`Created linked note "${targetTitle.trim()}".`);
   };
 
-  const handleCreateFromTemplate = async (
-    tpl: NoteTemplate,
-    asDraft: boolean,
-  ) => {
+  const handleCreateFromTemplate = async (tpl: NoteTemplate, asDraft: boolean) => {
     const matchedFolder = folders.find((f) => f.name === tpl.category);
     const now = Date.now();
     const fresh: Note = {
@@ -912,13 +1106,13 @@ export default function App() {
     await commitNote(fresh, true);
     setOverviewNoteId(null);
     setEditingNoteId(fresh.id);
-    notify(`Created "${tpl.name}"${asDraft ? " as draft" : ""}.`);
+    notify(`Created "${tpl.name}"${asDraft ? ' as draft' : ''}.`);
   };
 
   const handleImportMarkdownFiles = async (
     items: Array<{ title: string; content: string; tags: string[] }>,
     folderName: string,
-    asDrafts: boolean,
+    asDrafts: boolean
   ) => {
     const matchedFolder = folders.find((f) => f.name === folderName);
     const now = Date.now();
@@ -926,12 +1120,12 @@ export default function App() {
       const it = items[i];
       const fresh: Note = {
         id: `note-${now}-${i}-${Math.random().toString(36).slice(2, 6)}`,
-        title: it.title || "Imported Note",
+        title: it.title || 'Imported Note',
         content: it.content,
         category: folderName,
         tags: it.tags,
-        color: matchedFolder?.color ?? "amber",
-        font: "sans",
+        color: matchedFolder?.color ?? 'amber',
+        font: 'sans',
         fontSize: 16,
         lineHeight: 1.72,
         pinned: false,
@@ -946,9 +1140,7 @@ export default function App() {
       await commitNote(fresh, false);
     }
     if (authUser && isOnline) void syncWithServer(true);
-    notify(
-      `Imported ${items.length} ${items.length === 1 ? "note" : "notes"} into "${folderName}".`,
-    );
+    notify(`Imported ${items.length} ${items.length === 1 ? 'note' : 'notes'} into "${folderName}".`);
   };
 
   const toggleSelectNote = (id: string) => {
@@ -967,7 +1159,7 @@ export default function App() {
 
   const selectedNotes = useMemo(
     () => notes.filter((n) => selectedIds.has(n.id)),
-    [notes, selectedIds],
+    [notes, selectedIds]
   );
 
   const handleBulkMoveFolder = async (folderName: string) => {
@@ -975,16 +1167,7 @@ export default function App() {
     if (!folder || selectedNotes.length === 0) return;
     const now = Date.now();
     for (const n of selectedNotes) {
-      await commitNote(
-        {
-          ...n,
-          category: folder.name,
-          color: folder.color,
-          updatedAt: now,
-          dirty: true,
-        },
-        false,
-      );
+      await commitNote({ ...n, category: folder.name, color: folder.color, updatedAt: now, dirty: true }, false);
     }
     if (authUser && isOnline) void syncWithServer(true);
     notify(`Moved ${selectedNotes.length} notes to "${folder.name}".`);
@@ -995,10 +1178,7 @@ export default function App() {
     if (selectedNotes.length === 0) return;
     const now = Date.now();
     for (const n of selectedNotes) {
-      await commitNote(
-        { ...n, color: colorKey, updatedAt: now, dirty: true },
-        false,
-      );
+      await commitNote({ ...n, color: colorKey, updatedAt: now, dirty: true }, false);
     }
     if (authUser && isOnline) void syncWithServer(true);
     notify(`Updated color for ${selectedNotes.length} notes.`);
@@ -1009,17 +1189,10 @@ export default function App() {
     if (selectedNotes.length === 0) return;
     const now = Date.now();
     for (const n of selectedNotes) {
-      await commitNote(
-        { ...n, isDraft: toDraft, updatedAt: now, dirty: true },
-        false,
-      );
+      await commitNote({ ...n, isDraft: toDraft, updatedAt: now, dirty: true }, false);
     }
     if (authUser && isOnline) void syncWithServer(true);
-    notify(
-      toDraft
-        ? `Moved ${selectedNotes.length} notes to Drafts.`
-        : `Published ${selectedNotes.length} notes.`,
-    );
+    notify(toDraft ? `Moved ${selectedNotes.length} notes to Drafts.` : `Published ${selectedNotes.length} notes.`);
     clearSelection();
   };
 
@@ -1027,10 +1200,7 @@ export default function App() {
     if (selectedNotes.length === 0) return;
     const now = Date.now();
     for (const n of selectedNotes) {
-      await commitNote(
-        { ...n, archived: true, pinned: false, updatedAt: now, dirty: true },
-        false,
-      );
+      await commitNote({ ...n, archived: true, pinned: false, updatedAt: now, dirty: true }, false);
     }
     if (authUser && isOnline) void syncWithServer(true);
     notify(`Archived ${selectedNotes.length} notes.`);
@@ -1059,18 +1229,13 @@ export default function App() {
     };
     await commitNote(copy, true);
     setOverviewNoteId(copy.id);
-    notify("Duplicated note.");
+    notify('Duplicated note.');
   };
 
   const handleTogglePin = async (note: Note) => {
-    const updated = {
-      ...note,
-      pinned: !note.pinned,
-      updatedAt: Date.now(),
-      dirty: true,
-    };
+    const updated = { ...note, pinned: !note.pinned, updatedAt: Date.now(), dirty: true };
     await commitNote(updated, true);
-    notify(updated.pinned ? "Pinned to top." : "Unpinned note.");
+    notify(updated.pinned ? 'Pinned to top.' : 'Unpinned note.');
   };
 
   const handleToggleDraft = async (note: Note) => {
@@ -1083,9 +1248,7 @@ export default function App() {
     };
     await commitNote(updated, true);
     setOverviewNoteId(null);
-    notify(
-      nextIsDraft ? "Moved to Drafts." : `Published to "${note.category}".`,
-    );
+    notify(nextIsDraft ? 'Moved to Drafts.' : `Published to "${note.category}".`);
   };
 
   const handleMoveFolder = async (note: Note, folder: NoteFolder) => {
@@ -1105,6 +1268,7 @@ export default function App() {
     name: string;
     color: NoteColorKey;
     customHex?: string;
+    parentId?: string;
     previousName?: string;
   }) => {
     const isEditing = Boolean(data.id);
@@ -1114,25 +1278,31 @@ export default function App() {
           name: data.name,
           color: data.color,
           customHex: data.customHex,
-          createdAt:
-            folders.find((f) => f.id === data.id)?.createdAt ?? Date.now(),
+          parentId: data.parentId || undefined,
+          createdAt: folders.find((f) => f.id === data.id)?.createdAt ?? Date.now(),
         }
       : {
           id: `folder-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           name: data.name,
           color: data.color,
           customHex: data.customHex,
+          parentId: data.parentId || undefined,
           createdAt: Date.now(),
         };
 
     setFolders((prev) =>
-      isEditing
-        ? prev.map((f) => (f.id === folder.id ? folder : f))
-        : [...prev, folder],
+      isEditing ? prev.map((f) => (f.id === folder.id ? folder : f)) : [...prev, folder]
     );
+    if (folder.parentId) {
+      setExpandedFolderIds((prev) => {
+        const next = new Set(prev);
+        next.add(folder.parentId!);
+        return next;
+      });
+    }
 
-    if (authUser) {
-      await echoDB.saveFolder(authUser.id, folder);
+    if (persistenceUserId) {
+      await echoDB.saveFolder(persistenceUserId, folder);
     } else {
       setHasGuestEdits(true);
     }
@@ -1142,10 +1312,7 @@ export default function App() {
       const affected = notes.filter((n) => n.category === data.previousName);
       const now = Date.now();
       for (const n of affected) {
-        await commitNote(
-          { ...n, category: data.name, updatedAt: now, dirty: true },
-          false,
-        );
+        await commitNote({ ...n, category: data.name, updatedAt: now, dirty: true }, false);
       }
       if (authUser && isOnline && affected.length > 0) {
         void syncWithServer(true);
@@ -1155,34 +1322,34 @@ export default function App() {
       }
     }
 
-    notify(
-      isEditing
-        ? `Updated folder "${folder.name}".`
-        : `Created folder "${folder.name}".`,
-    );
+    notify(isEditing ? `Updated folder "${folder.name}".` : `Created folder "${folder.name}".`);
   };
 
   const handleDeleteFolder = async (folder: NoteFolder) => {
-    setFolders((prev) => prev.filter((f) => f.id !== folder.id));
-    if (authUser) {
-      await echoDB.deleteFolder(authUser.id, folder.id);
+    // Reparent direct children to the deleted folder's parent so no sub-folders are orphaned
+    const updatedFolders = folders
+      .filter((f) => f.id !== folder.id)
+      .map((f) =>
+        f.parentId === folder.id ? { ...f, parentId: folder.parentId } : f
+      );
+    setFolders(updatedFolders);
+    if (persistenceUserId) {
+      await echoDB.deleteFolder(persistenceUserId, folder.id);
+      await echoDB.saveFoldersBulk(persistenceUserId, updatedFolders);
     } else {
       setHasGuestEdits(true);
     }
 
     const fallbackName =
-      folders.find((f) => f.id !== folder.id && f.name === "Ideas")?.name ??
-      folders.find((f) => f.id !== folder.id)?.name ??
-      "General";
+      updatedFolders.find((f) => f.name === 'Ideas')?.name ??
+      updatedFolders[0]?.name ??
+      'General';
 
     const affected = notes.filter((n) => n.category === folder.name);
     if (affected.length > 0) {
       const now = Date.now();
       for (const n of affected) {
-        await commitNote(
-          { ...n, category: fallbackName, updatedAt: now, dirty: true },
-          false,
-        );
+        await commitNote({ ...n, category: fallbackName, updatedAt: now, dirty: true }, false);
       }
       if (authUser && isOnline) {
         void syncWithServer(true);
@@ -1190,33 +1357,31 @@ export default function App() {
     }
 
     if (navFilter === `cat:${folder.name}`) {
-      setNavFilter("all");
+      setNavFilter('all');
     }
 
     notify(
       affected.length > 0
-        ? `Removed folder "${folder.name}". Kept ${affected.length} ${affected.length === 1 ? "note" : "notes"} in "${fallbackName}".`
-        : `Removed folder "${folder.name}".`,
+        ? `Removed folder "${folder.name}". Kept ${affected.length} ${affected.length === 1 ? 'note' : 'notes'} in "${fallbackName}".`
+        : `Removed folder "${folder.name}".`
     );
   };
 
   // Encryption handlers
   const handleUnlockNote = async (note: Note, passphrase: string) => {
-    if (!note.encryptedData) throw new Error("Missing encrypted payload.");
+    if (!note.encryptedData) throw new Error('Missing encrypted payload.');
     const plaintext = await decryptText(note.encryptedData, passphrase);
     setDecryptedMap((prev) => ({ ...prev, [note.id]: plaintext }));
     setPassphraseCache((prev) => ({ ...prev, [note.id]: passphrase }));
-    notify("Note decrypted in memory.");
+    notify('Note decrypted in memory.');
   };
 
   const handleEncryptNote = async (note: Note, passphrase: string) => {
-    const sourceText = note.isEncrypted
-      ? (decryptedMap[note.id] ?? "")
-      : note.content;
+    const sourceText = note.isEncrypted ? (decryptedMap[note.id] ?? '') : note.content;
     const encryptedData = await encryptText(sourceText, passphrase);
     const locked: Note = {
       ...note,
-      content: "",
+      content: '',
       isEncrypted: true,
       encryptedData,
       updatedAt: Date.now(),
@@ -1237,7 +1402,7 @@ export default function App() {
       setEditingNoteId(null);
       setOverviewNoteId(note.id);
     }
-    notify("Note encrypted with AES-GCM-256 and locked.");
+    notify('Note encrypted with AES-GCM-256 and locked.');
   };
 
   const handleLockNote = (note: Note) => {
@@ -1255,7 +1420,7 @@ export default function App() {
       setEditingNoteId(null);
       setOverviewNoteId(note.id);
     }
-    notify("Note locked.");
+    notify('Note locked.');
   };
 
   const handleRemoveEncryption = async (note: Note, passphrase: string) => {
@@ -1275,7 +1440,7 @@ export default function App() {
       delete next[note.id];
       return next;
     });
-    notify("Encryption removed permanently.");
+    notify('Encryption removed permanently.');
   };
 
   // Soundscape controls
@@ -1284,9 +1449,7 @@ export default function App() {
     soundscapeEngine.setVolume(id, vol);
   };
 
-  const handleApplySoundPreset = (
-    preset: Partial<Record<SoundscapeId, number>>,
-  ) => {
+  const handleApplySoundPreset = (preset: Partial<Record<SoundscapeId, number>>) => {
     const next: Record<SoundscapeId, number> = {
       rain: preset.rain ?? 0,
       forest: preset.forest ?? 0,
@@ -1296,27 +1459,19 @@ export default function App() {
       drone: preset.drone ?? 0,
     };
     setVolumes(next);
-    (Object.keys(next) as SoundscapeId[]).forEach((k) =>
-      soundscapeEngine.setVolume(k, next[k]),
-    );
+    (Object.keys(next) as SoundscapeId[]).forEach((k) => soundscapeEngine.setVolume(k, next[k]));
   };
 
   const handleStopAllAudio = () => {
     soundscapeEngine.stopAll();
-    setVolumes({
-      rain: 0,
-      forest: 0,
-      fireplace: 0,
-      cafe: 0,
-      brown: 0,
-      drone: 0,
-    });
+    setVolumes({ rain: 0, forest: 0, fireplace: 0, cafe: 0, brown: 0, drone: 0 });
   };
 
   // Vault import & custom palettes
   const handleImportVault = async (
     incomingNotes: Note[],
     incomingPalettes: CustomColorScheme[],
+    incomingFolders: NoteFolder[] = []
   ) => {
     const existingIds = new Set(notes.map((n) => n.id));
     const merged = [...notes];
@@ -1333,7 +1488,7 @@ export default function App() {
       if (authUser) {
         await echoDB.enqueueSync(authUser.id, {
           id: n.id,
-          action: "upsert",
+          action: 'upsert',
           updatedAt: n.updatedAt || Date.now(),
         });
       }
@@ -1342,7 +1497,18 @@ export default function App() {
     const sortedMerged = merged.sort((a, b) => b.updatedAt - a.updatedAt);
     setNotes(sortedMerged);
 
-    if (!authUser) {
+    const nextFolderMap = new Map(folders.map((f) => [f.id, f]));
+    for (const f of incomingFolders) {
+      if (f.id && f.name && !nextFolderMap.has(f.id)) {
+        nextFolderMap.set(f.id, f);
+      }
+    }
+    const mergedFolders = Array.from(nextFolderMap.values()).sort(
+      (a, b) => a.createdAt - b.createdAt
+    );
+    setFolders(mergedFolders);
+
+    if (!persistenceUserId) {
       setCustomPalettes((prev) => {
         const map = new Map(prev.map((p) => [p.id, p]));
         incomingPalettes.forEach((p) => map.set(p.id, p));
@@ -1353,46 +1519,103 @@ export default function App() {
     }
 
     for (const p of incomingPalettes) {
-      await echoDB.saveCustomPalette(authUser.id, p);
+      await echoDB.saveCustomPalette(persistenceUserId, p);
     }
-    await echoDB.saveNotesBulk(authUser.id, sortedMerged);
-    const updatedPalettes = await echoDB.getCustomPalettes(authUser.id);
+    await Promise.all([
+      echoDB.saveNotesBulk(persistenceUserId, sortedMerged),
+      echoDB.saveFoldersBulk(persistenceUserId, mergedFolders),
+    ]);
+    const updatedPalettes = await echoDB.getCustomPalettes(persistenceUserId);
     setCustomPalettes(updatedPalettes);
-    const q = await echoDB.getSyncQueue(authUser.id);
-    setPendingCount(q.length);
-    if (isOnline) void syncWithServer(true);
+    if (authUser) {
+      const q = await echoDB.getSyncQueue(authUser.id);
+      setPendingCount(q.length);
+      if (isOnline) void syncWithServer(true);
+    }
   };
 
-  // Derived folder counts, active/draft/archived/trash splits, and filtered notes
+  // Derived folder counts, nested hierarchy, tags, active/draft/archived/trash splits, and filtered notes
   const liveNotes = useMemo(() => notes.filter((n) => !n.deletedAt), [notes]);
   const activeNotes = useMemo(
     () => liveNotes.filter((n) => !n.isDraft && !n.archived),
-    [liveNotes],
+    [liveNotes]
   );
   const draftCount = useMemo(
     () => liveNotes.filter((n) => Boolean(n.isDraft) && !n.archived).length,
-    [liveNotes],
+    [liveNotes]
   );
   const reminderCount = useMemo(
     () => liveNotes.filter((n) => Boolean(n.dueAt) && !n.archived).length,
-    [liveNotes],
+    [liveNotes]
   );
   const archivedCount = useMemo(
     () => liveNotes.filter((n) => Boolean(n.archived)).length,
-    [liveNotes],
+    [liveNotes]
   );
   const trashCount = useMemo(
     () => notes.filter((n) => Boolean(n.deletedAt)).length,
-    [notes],
+    [notes]
   );
 
   const folderCounts = useMemo(() => {
     const map = new Map<string, number>();
     for (const n of activeNotes) {
-      const c = n.category || "General";
+      const c = n.category || 'General';
       map.set(c, (map.get(c) ?? 0) + 1);
     }
     return map;
+  }, [activeNotes]);
+
+  // Nested sub-folder lookup helpers
+  const { rootFolders, childrenByParent, descendantNamesByFolderName } = useMemo(() => {
+    const byId = new Map(folders.map((f) => [f.id, f]));
+    const roots: NoteFolder[] = [];
+    const childrenMap = new Map<string, NoteFolder[]>();
+
+    for (const f of folders) {
+      if (f.parentId && byId.has(f.parentId) && f.parentId !== f.id) {
+        const list = childrenMap.get(f.parentId) ?? [];
+        list.push(f);
+        childrenMap.set(f.parentId, list);
+      } else {
+        roots.push(f);
+      }
+    }
+
+    const collectNames = (folder: NoteFolder, visited = new Set<string>()): string[] => {
+      if (visited.has(folder.id)) return [];
+      visited.add(folder.id);
+      const out = [folder.name];
+      const kids = childrenMap.get(folder.id) ?? [];
+      for (const kid of kids) {
+        out.push(...collectNames(kid, visited));
+      }
+      return out;
+    };
+
+    const nameSetMap = new Map<string, Set<string>>();
+    for (const f of folders) {
+      nameSetMap.set(f.name, new Set(collectNames(f)));
+    }
+
+    return {
+      rootFolders: roots,
+      childrenByParent: childrenMap,
+      descendantNamesByFolderName: nameSetMap,
+    };
+  }, [folders]);
+
+  // Unique tags extracted across active notes
+  const uniqueTags = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const n of activeNotes) {
+      for (const t of n.tags) {
+        const clean = t.trim();
+        if (!clean) continue;
+        counts.set(clean, (counts.get(clean) ?? 0) + 1);
+      }
+    }
+    return Array.from(counts.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   }, [activeNotes]);
 
   const orphanCategories = useMemo(() => {
@@ -1409,89 +1632,97 @@ export default function App() {
   const filteredNotes = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const list = notes.filter((n) => {
-      if (navFilter === "trash") {
+      if (navFilter === 'trash') {
         if (!n.deletedAt) return false;
       } else {
         if (n.deletedAt) return false;
-        if (navFilter === "archived") {
+        if (navFilter === 'archived') {
           if (!n.archived) return false;
         } else {
           if (n.archived) return false;
-          if (navFilter === "drafts") {
+          if (navFilter === 'drafts') {
             if (!n.isDraft) return false;
-          } else if (navFilter === "reminders") {
+          } else if (navFilter === 'reminders') {
             if (!n.dueAt) return false;
           } else {
             if (n.isDraft) return false;
-            if (navFilter === "pinned" && !n.pinned) return false;
-            if (navFilter === "encrypted" && !n.isEncrypted) return false;
-            if (navFilter === "media" && n.attachments.length === 0)
-              return false;
-            if (
-              navFilter.startsWith("cat:") &&
-              n.category !== navFilter.slice(4)
-            )
-              return false;
+            if (navFilter === 'pinned' && !n.pinned) return false;
+            if (navFilter === 'encrypted' && !n.isEncrypted) return false;
+            if (navFilter === 'media' && n.attachments.length === 0) return false;
+            if (navFilter.startsWith('cat:')) {
+              const targetCat = navFilter.slice(4);
+              const allowed = descendantNamesByFolderName.get(targetCat);
+              if (allowed ? !allowed.has(n.category) : n.category !== targetCat) {
+                return false;
+              }
+            }
           }
         }
       }
       if (colorFilter && n.color !== colorFilter) return false;
+      if (tagFilter && !n.tags.some((t) => t.toLowerCase() === tagFilter.toLowerCase())) {
+        return false;
+      }
       if (q) {
         const hay = [
           n.title,
           n.category,
-          n.tags.join(" "),
-          n.isEncrypted ? (decryptedMap[n.id] ?? "") : n.content,
+          n.tags.join(' '),
+          n.isEncrypted ? (decryptedMap[n.id] ?? '') : n.content,
         ]
-          .join(" ")
+          .join(' ')
           .toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-    if (navFilter === "reminders") {
+    if (navFilter === 'reminders') {
       return [...list].sort((a, b) => (a.dueAt ?? 0) - (b.dueAt ?? 0));
     }
     return [...list].sort((a, b) => {
-      if (
-        a.sortOrder !== undefined &&
-        b.sortOrder !== undefined &&
-        a.sortOrder !== b.sortOrder
-      ) {
+      if (a.sortOrder !== undefined && b.sortOrder !== undefined && a.sortOrder !== b.sortOrder) {
         return a.sortOrder - b.sortOrder;
       }
       return b.updatedAt - a.updatedAt;
     });
-  }, [notes, navFilter, colorFilter, searchQuery, decryptedMap]);
+  }, [
+    notes,
+    navFilter,
+    descendantNamesByFolderName,
+    colorFilter,
+    tagFilter,
+    searchQuery,
+    decryptedMap,
+  ]);
 
   const overviewNote = useMemo(
     () => notes.find((n) => n.id === overviewNoteId) ?? null,
-    [notes, overviewNoteId],
+    [notes, overviewNoteId]
   );
   const editingNote = useMemo(
     () => notes.find((n) => n.id === editingNoteId) ?? null,
-    [notes, editingNoteId],
+    [notes, editingNoteId]
   );
 
   const activeFolder = useMemo(() => {
-    if (!navFilter.startsWith("cat:")) return null;
+    if (!navFilter.startsWith('cat:')) return null;
     const catName = navFilter.slice(4);
     return folders.find((f) => f.name === catName) ?? null;
   }, [navFilter, folders]);
 
   const activeHeading = useMemo(() => {
-    if (navFilter === "all") return "All Notes";
-    if (navFilter === "drafts") return "Drafts";
-    if (navFilter === "pinned") return "Pinned";
-    if (navFilter === "reminders") return "Reminders";
-    if (navFilter === "encrypted") return "Encrypted Vault";
-    if (navFilter === "media") return "Media & Clips";
-    if (navFilter === "archived") return "Archive";
-    if (navFilter === "trash") return "Trash";
+    if (navFilter === 'all') return 'All Notes';
+    if (navFilter === 'drafts') return 'Drafts';
+    if (navFilter === 'pinned') return 'Pinned';
+    if (navFilter === 'reminders') return 'Reminders';
+    if (navFilter === 'encrypted') return 'Encrypted Vault';
+    if (navFilter === 'media') return 'Media & Clips';
+    if (navFilter === 'archived') return 'Archive';
+    if (navFilter === 'trash') return 'Trash';
     return navFilter.slice(4);
   }, [navFilter]);
 
-  const isDark = theme === "dark";
+  const isDark = theme === 'dark';
   const activeDisplayName = authUser?.name || localProfile.displayName.trim();
 
   // Keep CSS accent & surface tint custom properties synced with localProfile
@@ -1499,26 +1730,36 @@ export default function App() {
     applyProfileThemeVars(localProfile);
   }, [localProfile]);
 
+  const flushLocalVaultSnapshot = useCallback(async () => {
+    if (authUser) return;
+    await Promise.all([
+      echoDB.saveNotesBulk(LOCAL_VAULT_ID, notes),
+      echoDB.saveFoldersBulk(LOCAL_VAULT_ID, folders),
+      echoDB.setSeededFlag(LOCAL_VAULT_ID),
+      ...customPalettes.map((p) => echoDB.saveCustomPalette(LOCAL_VAULT_ID, p)),
+    ]);
+  }, [authUser, notes, folders, customPalettes]);
+
   const handleCompleteWelcome = useCallback(
     (next: LocalProfile) => {
+      const wasLocal = Boolean(localProfile.localAutoSave);
       const saved: LocalProfile = { ...next, onboarded: true };
       setLocalProfile(saved);
       setTheme(saved.theme);
       saveLocalProfile(saved);
       applyProfileThemeVars(saved);
+      if (!wasLocal && saved.localAutoSave) {
+        void flushLocalVaultSnapshot();
+      }
       setShowWelcome(false);
       setWelcomeEditing(false);
       if (saved.displayName) {
-        notify(
-          welcomeEditing
-            ? "Appearance updated."
-            : `Welcome to EchoFlow, ${saved.displayName}!`,
-        );
+        notify(welcomeEditing ? 'Appearance updated.' : `Welcome to EchoFlow, ${saved.displayName}!`);
       } else if (welcomeEditing) {
-        notify("Appearance updated.");
+        notify('Appearance updated.');
       }
     },
-    [notify, welcomeEditing],
+    [notify, welcomeEditing, localProfile.localAutoSave, flushLocalVaultSnapshot]
   );
 
   const handleWelcomeOpenAuth = useCallback((next: LocalProfile) => {
@@ -1529,26 +1770,52 @@ export default function App() {
     applyProfileThemeVars(saved);
     setShowWelcome(false);
     setWelcomeEditing(false);
-    setAuthModalMode("signup");
+    setAuthModalMode('signup');
   }, []);
 
-  const handleUpdateProfile = useCallback((next: LocalProfile) => {
-    setLocalProfile(next);
-    setTheme(next.theme);
-    saveLocalProfile(next);
-    applyProfileThemeVars(next);
-  }, []);
+  const handleUpdateProfile = useCallback(
+    (next: LocalProfile) => {
+      const enablingLocal = !localProfile.localAutoSave && Boolean(next.localAutoSave);
+      setLocalProfile(next);
+      setTheme(next.theme);
+      saveLocalProfile(next);
+      applyProfileThemeVars(next);
+      if (enablingLocal) {
+        void flushLocalVaultSnapshot();
+      }
+    },
+    [localProfile.localAutoSave, flushLocalVaultSnapshot]
+  );
 
   return (
-    <div className="h-screen w-screen overflow-hidden flex bg-[var(--echo-bg-light)] dark:bg-[var(--echo-bg-dark)] text-[#14161A] dark:text-[#F1F3F5]">
+    <motion.div
+      animate={booting ? { scale: 0.985, opacity: 0.92 } : { scale: 1, opacity: 1 }}
+      transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+      className="h-screen w-screen overflow-hidden flex bg-[var(--echo-bg-light)] dark:bg-[var(--echo-bg-dark)] text-[#14161A] dark:text-[#F1F3F5]"
+    >
       {/* Animated Boot Loader */}
       <AnimatePresence>
         {booting && <BootLoader onSkip={() => setBooting(false)} />}
       </AnimatePresence>
 
+      {/* Master Vault PIN Lock Overlay */}
+      <AnimatePresence>
+        {!booting && vaultLocked && localProfile.pinHash && (
+          <VaultLockScreen
+            displayName={activeDisplayName}
+            pinSalt={localProfile.pinSalt}
+            pinHash={localProfile.pinHash}
+            onUnlock={() => {
+              setVaultLocked(false);
+              notify('Vault unlocked.');
+            }}
+          />
+        )}
+      </AnimatePresence>
+
       {/* First-Launch Welcome & Color Customizer */}
       <AnimatePresence>
-        {!booting && showWelcome && (
+        {!booting && !vaultLocked && showWelcome && (
           <WelcomeScreen
             initialProfile={{ ...localProfile, theme }}
             isEditing={welcomeEditing}
@@ -1579,11 +1846,17 @@ export default function App() {
             dailyWordGoal={dailyWordGoal}
             authUser={authUser}
             appVersion={APP_VERSION}
+            notes={notes}
+            folders={folders}
+            customPalettes={customPalettes}
             onUpdateProfile={handleUpdateProfile}
             onChangeViewMode={setViewMode}
             onChangeDailyWordGoal={setDailyWordGoal}
             onOpenAuth={(mode) => setAuthModalMode(mode)}
             onSignOut={() => void handleSignOut()}
+            onLockNow={() => setVaultLocked(true)}
+            onImportVault={handleImportVault}
+            onNotify={notify}
             onReopenWelcome={() => {
               setWelcomeEditing(true);
               setShowWelcome(true);
@@ -1604,9 +1877,7 @@ export default function App() {
       {/* Left Windows-Style Navigation Rail */}
       <aside
         className={`fixed lg:static inset-y-0 left-0 z-30 w-64 shrink-0 flex flex-col border-r border-black/8 dark:border-white/8 bg-[var(--echo-sidebar-light)] dark:bg-[var(--echo-sidebar-dark)] transition-transform duration-200 ease-out no-print ${
-          mobileMenuOpen
-            ? "translate-x-0"
-            : "-translate-x-full lg:translate-x-0"
+          mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
         {/* Brand lockup */}
@@ -1615,53 +1886,22 @@ export default function App() {
             type="button"
             onClick={() => {
               setEditingNoteId(null);
-              setNavFilter("all");
+              setNavFilter('all');
               setColorFilter(null);
-              setSearchQuery("");
+              setSearchQuery('');
             }}
             className="flex items-center gap-2.5 text-left cursor-pointer"
           >
             {/* Geometric stacked-cards icon */}
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              aria-hidden="true"
-            >
-              <rect
-                x="2"
-                y="7"
-                width="14"
-                height="14"
-                rx="3"
-                fill="#4F86E8"
-                opacity="0.7"
-                transform="rotate(-10 9 14)"
-              />
-              <rect
-                x="6"
-                y="5"
-                width="14"
-                height="14"
-                rx="3"
-                fill="#5EA37A"
-                opacity="0.85"
-                transform="rotate(6 13 12)"
-              />
-              <rect
-                x="5"
-                y="4"
-                width="14"
-                height="14"
-                rx="3"
-                fill="var(--echo-accent)"
-              />
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="2" y="7" width="14" height="14" rx="3" fill="#4F86E8" opacity="0.7" transform="rotate(-10 9 14)" />
+              <rect x="6" y="5" width="14" height="14" rx="3" fill="#5EA37A" opacity="0.85" transform="rotate(6 13 12)" />
+              <rect x="5" y="4" width="14" height="14" rx="3" fill="var(--echo-accent)" />
             </svg>
             <div className="flex flex-col leading-none">
               <span
                 className="text-lg font-bold tracking-tight whitespace-nowrap"
-                style={{ fontFamily: "var(--font-display)" }}
+                style={{ fontFamily: 'var(--font-display)' }}
               >
                 EchoFlow
               </span>
@@ -1685,52 +1925,46 @@ export default function App() {
           {/* Primary views */}
           <nav className="space-y-0.5" aria-label="Library views">
             {[
+              { id: 'all' as NavFilter, label: 'All Notes', icon: Layers, count: activeNotes.length },
               {
-                id: "all" as NavFilter,
-                label: "All Notes",
-                icon: Layers,
-                count: activeNotes.length,
-              },
-              {
-                id: "drafts" as NavFilter,
-                label: "Drafts",
+                id: 'drafts' as NavFilter,
+                label: 'Drafts',
                 icon: FilePenLine,
                 count: draftCount,
               },
               {
-                id: "pinned" as NavFilter,
-                label: "Pinned",
+                id: 'pinned' as NavFilter,
+                label: 'Pinned',
                 icon: Pin,
                 count: activeNotes.filter((n) => n.pinned).length,
               },
               {
-                id: "reminders" as NavFilter,
-                label: "Reminders",
+                id: 'reminders' as NavFilter,
+                label: 'Reminders',
                 icon: CalendarClock,
                 count: reminderCount,
               },
               {
-                id: "encrypted" as NavFilter,
-                label: "Encrypted Vault",
+                id: 'encrypted' as NavFilter,
+                label: 'Encrypted Vault',
                 icon: Lock,
                 count: activeNotes.filter((n) => n.isEncrypted).length,
               },
               {
-                id: "media" as NavFilter,
-                label: "Media & Clips",
+                id: 'media' as NavFilter,
+                label: 'Media & Clips',
                 icon: ImageIcon,
-                count: activeNotes.filter((n) => n.attachments.length > 0)
-                  .length,
+                count: activeNotes.filter((n) => n.attachments.length > 0).length,
               },
               {
-                id: "archived" as NavFilter,
-                label: "Archive",
+                id: 'archived' as NavFilter,
+                label: 'Archive',
                 icon: Archive,
                 count: archivedCount,
               },
               {
-                id: "trash" as NavFilter,
-                label: "Trash",
+                id: 'trash' as NavFilter,
+                label: 'Trash',
                 icon: Trash2,
                 count: trashCount,
               },
@@ -1747,23 +1981,23 @@ export default function App() {
                   }}
                   className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors cursor-pointer ${
                     active
-                      ? "bg-black/8 dark:bg-white/10 font-semibold text-[#14161A] dark:text-white"
-                      : "text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white"
+                      ? 'bg-black/8 dark:bg-white/10 font-semibold text-[#14161A] dark:text-white'
+                      : 'text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white'
                   }`}
                 >
                   <span className="flex items-center gap-2.5 truncate">
                     <item.icon className="h-4 w-4 shrink-0 opacity-80" />
                     <span className="truncate">{item.label}</span>
                   </span>
-                  <span className="text-xs opacity-65 tabular-nums">
-                    {item.count}
-                  </span>
+                  {item.count > 0 && (
+                    <span className="text-xs opacity-65 tabular-nums">{item.count}</span>
+                  )}
                 </button>
               );
             })}
           </nav>
 
-          {/* Custom Colored Folders */}
+          {/* Custom Colored Folders (Nested Tree) */}
           <div>
             <div className="flex items-center justify-between px-3 mb-2">
               <span className="text-xs font-medium text-[#6B7280] dark:text-[#7E8796]">
@@ -1783,90 +2017,127 @@ export default function App() {
               </button>
             </div>
             <div className="space-y-0.5">
-              {folders.map((folder) => {
-                const key: NavFilter = `cat:${folder.name}`;
-                const active = !editingNoteId && navFilter === key;
-                const count = folderCounts.get(folder.name) ?? 0;
-                const swatch =
-                  folder.customHex ??
-                  resolvePalette(folder.color, customPalettes).swatch;
-                const isDropTarget = dropFolderId === folder.id;
-                return (
-                  <div
-                    key={folder.id}
-                    className="group relative flex items-center"
-                    onDragOver={(e) => {
-                      if (
-                        e.dataTransfer.types.includes("text/echoflow-note-id")
-                      ) {
-                        e.preventDefault();
-                        setDropFolderId(folder.id);
-                      }
-                    }}
-                    onDragLeave={() => {
-                      if (dropFolderId === folder.id) setDropFolderId(null);
-                    }}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      setDropFolderId(null);
-                      const noteId = e.dataTransfer.getData(
-                        "text/echoflow-note-id",
-                      );
-                      const target = notes.find((n) => n.id === noteId);
-                      if (target) void handleMoveFolder(target, folder);
-                    }}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingNoteId(null);
-                        setNavFilter(key);
-                        setMobileMenuOpen(false);
-                      }}
-                      className={`w-full flex items-center justify-between pl-3 pr-2 py-1.5 rounded-lg text-sm transition-colors cursor-pointer ${
-                        isDropTarget
-                          ? "ring-2 ring-[#E5A235] bg-[#E5A235]/15 font-medium text-[#14161A] dark:text-white"
-                          : active
-                            ? "bg-black/8 dark:bg-white/10 font-medium text-[#14161A] dark:text-white"
-                            : "text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5"
-                      }`}
-                    >
-                      <span className="flex items-center gap-2.5 truncate pr-5">
-                        <span
-                          className="h-2.5 w-2.5 rounded-sm shrink-0"
-                          style={{ backgroundColor: swatch }}
-                        />
-                        <span className="truncate">{folder.name}</span>
-                      </span>
-                      <span className="text-xs opacity-60 tabular-nums group-hover:opacity-0 transition-opacity">
-                        {count}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setFolderModalState({ open: true, editing: folder });
-                        setMobileMenuOpen(false);
-                      }}
-                      title={`Edit "${folder.name}" folder`}
-                      aria-label={`Edit ${folder.name} folder`}
-                      className="absolute right-1.5 p-1 rounded-md opacity-0 group-hover:opacity-100 focus:opacity-100 text-[#6B7280] dark:text-[#9BA3B0] hover:bg-black/8 dark:hover:bg-white/12 hover:text-[#14161A] dark:hover:text-white transition-opacity cursor-pointer"
-                    >
-                      <Pencil className="h-3 w-3" />
-                    </button>
-                  </div>
-                );
-              })}
+              {(() => {
+                const renderFolderTree = (folder: NoteFolder, depth = 0): React.ReactNode => {
+                  const key: NavFilter = `cat:${folder.name}`;
+                  const active = !editingNoteId && navFilter === key;
+                  const descNames = descendantNamesByFolderName.get(folder.name);
+                  let count = folderCounts.get(folder.name) ?? 0;
+                  if (descNames && descNames.size > 1) {
+                    count = 0;
+                    descNames.forEach((n) => {
+                      count += folderCounts.get(n) ?? 0;
+                    });
+                  }
+                  const kids = childrenByParent.get(folder.id) ?? [];
+                  const expanded = expandedFolderIds.has(folder.id);
+                  const swatch =
+                    folder.customHex ?? resolvePalette(folder.color, customPalettes).swatch;
+                  const isDropTarget = dropFolderId === folder.id;
+
+                  return (
+                    <div key={folder.id}>
+                      <div
+                        className="group relative flex items-center"
+                        style={{ paddingLeft: `${depth * 14}px` }}
+                        onDragOver={(e) => {
+                          if (e.dataTransfer.types.includes('text/echoflow-note-id')) {
+                            e.preventDefault();
+                            setDropFolderId(folder.id);
+                          }
+                        }}
+                        onDragLeave={() => {
+                          if (dropFolderId === folder.id) setDropFolderId(null);
+                        }}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          setDropFolderId(null);
+                          const noteId = e.dataTransfer.getData('text/echoflow-note-id');
+                          const target = notes.find((n) => n.id === noteId);
+                          if (target) void handleMoveFolder(target, folder);
+                        }}
+                      >
+                        {kids.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setExpandedFolderIds((prev) => {
+                                const next = new Set(prev);
+                                if (next.has(folder.id)) next.delete(folder.id);
+                                else next.add(folder.id);
+                                return next;
+                              });
+                            }}
+                            aria-label={expanded ? 'Collapse sub-folders' : 'Expand sub-folders'}
+                            className="p-0.5 mr-0.5 rounded hover:bg-black/8 dark:hover:bg-white/10 text-[#6B7280] dark:text-[#9BA3B0] cursor-pointer shrink-0"
+                          >
+                            {expanded ? (
+                              <ChevronDown className="h-3 w-3" />
+                            ) : (
+                              <ChevronRight className="h-3 w-3" />
+                            )}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingNoteId(null);
+                            setNavFilter(key);
+                            setMobileMenuOpen(false);
+                          }}
+                          className={`flex-1 min-w-0 flex items-center justify-between pl-2.5 pr-2 py-1.5 rounded-lg text-sm transition-colors cursor-pointer ${
+                            isDropTarget
+                              ? 'ring-2 ring-[#E5A235] bg-[#E5A235]/15 font-medium text-[#14161A] dark:text-white'
+                              : active
+                                ? 'bg-black/8 dark:bg-white/10 font-medium text-[#14161A] dark:text-white'
+                                : 'text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2.5 truncate pr-5">
+                            <span
+                              className="h-2.5 w-2.5 rounded-sm shrink-0"
+                              style={{ backgroundColor: swatch }}
+                            />
+                            <span className="truncate">{folder.name}</span>
+                          </span>
+                          {count > 0 && (
+                            <span className="text-xs opacity-60 tabular-nums group-hover:opacity-0 transition-opacity">
+                              {count}
+                            </span>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setFolderModalState({ open: true, editing: folder });
+                            setMobileMenuOpen(false);
+                          }}
+                          title={`Edit "${folder.name}" folder`}
+                          aria-label={`Edit ${folder.name} folder`}
+                          className="absolute right-1.5 p-1 rounded-md opacity-0 group-hover:opacity-100 focus:opacity-100 text-[#6B7280] dark:text-[#9BA3B0] hover:bg-black/8 dark:hover:bg-white/12 hover:text-[#14161A] dark:hover:text-white transition-opacity cursor-pointer"
+                        >
+                          <Pencil className="h-3 w-3" />
+                        </button>
+                      </div>
+                      {kids.length > 0 && expanded && (
+                        <div className="space-y-0.5 mt-0.5">
+                          {kids.map((kid) => renderFolderTree(kid, depth + 1))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                };
+
+                return rootFolders.map((rf) => renderFolderTree(rf, 0));
+              })()}
 
               {orphanCategories.map(([cat, count]) => {
                 const key: NavFilter = `cat:${cat}`;
                 const active = !editingNoteId && navFilter === key;
                 const leadNote = activeNotes.find((n) => n.category === cat);
-                const swatch = resolvePalette(
-                  leadNote?.color ?? "amber",
-                  customPalettes,
-                ).swatch;
+                const swatch = resolvePalette(leadNote?.color ?? 'amber', customPalettes).swatch;
                 return (
                   <button
                     key={cat}
@@ -1878,8 +2149,8 @@ export default function App() {
                     }}
                     className={`w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-sm transition-colors cursor-pointer ${
                       active
-                        ? "bg-black/8 dark:bg-white/10 font-medium text-[#14161A] dark:text-white"
-                        : "text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5"
+                        ? 'bg-black/8 dark:bg-white/10 font-medium text-[#14161A] dark:text-white'
+                        : 'text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5'
                     }`}
                   >
                     <span className="flex items-center gap-2.5 truncate">
@@ -1889,14 +2160,59 @@ export default function App() {
                       />
                       <span className="truncate">{cat}</span>
                     </span>
-                    <span className="text-xs opacity-60 tabular-nums">
-                      {count}
-                    </span>
+                    {count > 0 && (
+                      <span className="text-xs opacity-60 tabular-nums">{count}</span>
+                    )}
                   </button>
                 );
               })}
             </div>
           </div>
+
+          {/* Clickable Tag Browser */}
+          {uniqueTags.length > 0 && (
+            <div className="px-3">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-medium text-[#6B7280] dark:text-[#7E8796]">
+                  Tags
+                </span>
+                {tagFilter && (
+                  <button
+                    type="button"
+                    onClick={() => setTagFilter(null)}
+                    className="text-[11px] text-[#E5A235] hover:underline cursor-pointer"
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {uniqueTags.slice(0, 14).map(([tag, count]) => {
+                  const selected = tagFilter?.toLowerCase() === tag.toLowerCase();
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => {
+                        setEditingNoteId(null);
+                        setTagFilter(selected ? null : tag);
+                        setMobileMenuOpen(false);
+                      }}
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] transition-colors cursor-pointer ${
+                        selected
+                          ? 'bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] font-semibold'
+                          : 'bg-black/[0.05] dark:bg-white/[0.07] text-[#525866] dark:text-[#9BA3B0] hover:text-[#14161A] dark:hover:text-white'
+                      }`}
+                    >
+                      <Hash className="h-2.5 w-2.5 opacity-70" />
+                      <span>{tag}</span>
+                      <span className="opacity-60 tabular-nums">{count}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {/* Color Palette Filter */}
           <div className="px-3">
@@ -1929,8 +2245,8 @@ export default function App() {
                     }}
                     className={`h-5 w-5 rounded-md cursor-pointer transition-transform ${
                       selected
-                        ? "ring-2 ring-[#E5A235] ring-offset-2 ring-offset-[#EFECE5] dark:ring-offset-[#111419] scale-110"
-                        : "hover:scale-110 opacity-85 hover:opacity-100"
+                        ? 'ring-2 ring-[#E5A235] ring-offset-2 ring-offset-[#EFECE5] dark:ring-offset-[#111419] scale-110'
+                        : 'hover:scale-110 opacity-85 hover:opacity-100'
                     }`}
                     style={{ backgroundColor: p.swatch }}
                   />
@@ -1950,8 +2266,8 @@ export default function App() {
                     }}
                     className={`h-5 w-5 rounded-md cursor-pointer transition-transform ${
                       selected
-                        ? "ring-2 ring-[#E5A235] ring-offset-2 scale-110"
-                        : "hover:scale-110 opacity-85 hover:opacity-100"
+                        ? 'ring-2 ring-[#E5A235] ring-offset-2 scale-110'
+                        : 'hover:scale-110 opacity-85 hover:opacity-100'
                     }`}
                     style={{ backgroundColor: cp.accent }}
                   />
@@ -1972,6 +2288,18 @@ export default function App() {
             >
               <Sparkles className="h-4 w-4 shrink-0 text-[#E5A235]" />
               <span className="truncate">Templates</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                handleOpenGlobalFlashcards();
+                setMobileMenuOpen(false);
+              }}
+              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
+            >
+              <GraduationCap className="h-4 w-4 shrink-0 opacity-80" />
+              <span className="truncate">Study Flashcards</span>
             </button>
 
             <button
@@ -2012,9 +2340,7 @@ export default function App() {
               className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
             >
               <span className="flex items-center gap-2.5 truncate">
-                <Headphones
-                  className={`h-4 w-4 shrink-0 ${audioPlaying ? "text-[#E5A235]" : ""}`}
-                />
+                <Headphones className={`h-4 w-4 shrink-0 ${audioPlaying ? 'text-[#E5A235]' : ''}`} />
                 <span className="truncate">Focus & Audio</span>
               </span>
               {timerRunning && (
@@ -2027,7 +2353,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => {
-                setThinkTarget({ note: null, content: "" });
+                setThinkTarget({ note: null, content: '' });
                 setMobileMenuOpen(false);
               }}
               className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
@@ -2050,9 +2376,7 @@ export default function App() {
                 ) : (
                   <CloudOff className="h-4 w-4 shrink-0 text-amber-500" />
                 )}
-                <span className="truncate">
-                  {isOnline ? "Cloud Sync" : "Offline Mode"}
-                </span>
+                <span className="truncate">{isOnline ? 'Cloud Sync' : 'Offline Mode'}</span>
               </span>
               {pendingCount > 0 && (
                 <span className="text-xs font-mono tabular-nums text-amber-500">
@@ -2091,7 +2415,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => {
-              setSettingsTab("appearance");
+              setSettingsTab('appearance');
               setMobileMenuOpen(false);
             }}
             className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-[#4B5563] dark:text-[#C4CBD6] hover:bg-black/6 dark:hover:bg-white/8 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
@@ -2100,9 +2424,7 @@ export default function App() {
               <Settings className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
               <span>Settings</span>
             </span>
-            <span className="text-[10px] text-[#6B7280] dark:text-[#8E96A4]">
-              Colors &amp; Name
-            </span>
+            <span className="text-[10px] text-[#6B7280] dark:text-[#8E96A4]">Colors &amp; Name</span>
           </button>
 
           {authUser ? (
@@ -2130,7 +2452,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => {
-                setAuthModalMode("login");
+                setAuthModalMode('login');
                 setMobileMenuOpen(false);
               }}
               className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] hover:opacity-90 transition-opacity cursor-pointer"
@@ -2155,12 +2477,13 @@ export default function App() {
             allNotes={notes}
             initialContent={
               editingNote.isEncrypted
-                ? (decryptedMap[editingNote.id] ?? "")
+                ? (decryptedMap[editingNote.id] ?? '')
                 : editingNote.content
             }
             isDark={isDark}
             isOnline={isOnline}
             isAuthenticated={isAuthenticated}
+            localAutoSave={Boolean(localProfile.localAutoSave)}
             customPalettes={customPalettes}
             folders={folders}
             timerRunning={timerRunning}
@@ -2168,14 +2491,13 @@ export default function App() {
             audioPlaying={audioPlaying}
             onSaveDraft={(u, plain) => void handleSaveEditorDraft(u, plain)}
             onBack={() => setEditingNoteId(null)}
-            onOpenNewFolder={() =>
-              setFolderModalState({ open: true, editing: null })
-            }
+            onOpenNewFolder={() => setFolderModalState({ open: true, editing: null })}
             onNavigateWikiLink={handleNavigateWikiLink}
             onSelectNote={(n) => setEditingNoteId(n.id)}
             onOpenEncrypt={(n) => setEncryptTarget(n)}
             onOpenShare={(n, c) => setShareTarget({ note: n, content: c })}
             onOpenThink={(n, c) => setThinkTarget({ note: n, content: c })}
+            onStudyFlashcards={(cards, title) => setFlashcardTarget({ cards, title })}
             onOpenSoundscapes={() => setShowSoundscapes(true)}
             onNotify={notify}
           />
@@ -2196,7 +2518,7 @@ export default function App() {
 
                 <button
                   type="button"
-                  onClick={() => setSettingsTab("profile")}
+                  onClick={() => setSettingsTab('profile')}
                   title="Edit profile & appearance"
                   className="group inline-flex items-center gap-2.5 min-w-0 px-2 py-1.5 -ml-2 rounded-xl hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors cursor-pointer text-left"
                 >
@@ -2208,7 +2530,7 @@ export default function App() {
                       {getGreeting()}
                     </span>
                     <span className="text-sm font-semibold tracking-tight truncate group-hover:opacity-90">
-                      {activeDisplayName || "Set your name"}
+                      {activeDisplayName || 'Set your name'}
                     </span>
                   </div>
                 </button>
@@ -2241,7 +2563,7 @@ export default function App() {
                 </button>
 
                 {/* Bulk select toggle */}
-                {viewMode !== "graph" && filteredNotes.length > 0 && (
+                {viewMode !== 'graph' && viewMode !== 'calendar' && filteredNotes.length > 0 && (
                   <button
                     type="button"
                     onClick={() => {
@@ -2252,8 +2574,8 @@ export default function App() {
                     aria-label="Bulk select notes"
                     className={`hidden md:inline-flex p-2 rounded-lg border transition-colors cursor-pointer shrink-0 ${
                       selectionMode
-                        ? "border-[#E5A235] bg-[#E5A235]/15 text-[#E5A235]"
-                        : "border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/8"
+                        ? 'border-[#E5A235] bg-[#E5A235]/15 text-[#E5A235]'
+                        : 'border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/8'
                     }`}
                   >
                     <CheckSquare className="h-4 w-4" />
@@ -2264,22 +2586,12 @@ export default function App() {
                 <div className="hidden sm:flex items-center gap-0.5 p-0.5 rounded-lg border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.04]">
                   {(
                     [
-                      {
-                        id: "stacked" as ViewMode,
-                        icon: Layers,
-                        label: "Stacked",
-                      },
-                      {
-                        id: "grid" as ViewMode,
-                        icon: LayoutGrid,
-                        label: "Grid",
-                      },
-                      { id: "list" as ViewMode, icon: List, label: "List" },
-                      {
-                        id: "graph" as ViewMode,
-                        icon: Network,
-                        label: "Graph",
-                      },
+                      { id: 'stacked' as ViewMode, icon: Layers, label: 'Stacked' },
+                      { id: 'grid' as ViewMode, icon: LayoutGrid, label: 'Grid' },
+                      { id: 'list' as ViewMode, icon: List, label: 'List' },
+                      { id: 'board' as ViewMode, icon: Columns3, label: 'Board' },
+                      { id: 'calendar' as ViewMode, icon: CalendarDays, label: 'Calendar' },
+                      { id: 'graph' as ViewMode, icon: Network, label: 'Graph' },
                     ] as const
                   ).map((m) => (
                     <button
@@ -2287,25 +2599,37 @@ export default function App() {
                       type="button"
                       onClick={() => setViewMode(m.id)}
                       title={`${m.label} view`}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                      className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                         viewMode === m.id
-                          ? "bg-white dark:bg-[#222732] text-[#14161A] dark:text-white shadow-xs"
-                          : "text-[#6B7280] dark:text-[#8E96A4] hover:text-[#14161A] dark:hover:text-white"
+                          ? 'bg-white dark:bg-[#222732] text-[#14161A] dark:text-white shadow-xs'
+                          : 'text-[#6B7280] dark:text-[#8E96A4] hover:text-[#14161A] dark:hover:text-white'
                       }`}
                     >
                       <m.icon className="h-3.5 w-3.5" />
-                      <span className="hidden xl:inline">{m.label}</span>
+                      <span className="hidden 2xl:inline">{m.label}</span>
                     </button>
                   ))}
                 </div>
+
+                {/* Quick Lock Vault button (when PIN active) */}
+                {localProfile.pinHash && (
+                  <button
+                    type="button"
+                    onClick={() => setVaultLocked(true)}
+                    title="Lock Vault Now"
+                    aria-label="Lock Vault"
+                    className="p-2 rounded-lg border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/8 transition-colors cursor-pointer shrink-0"
+                  >
+                    <Lock className="h-4 w-4" />
+                  </button>
+                )}
 
                 {/* Dark / Light theme toggle */}
                 <button
                   type="button"
                   onClick={() =>
                     setTheme((t) => {
-                      const next: "dark" | "light" =
-                        t === "dark" ? "light" : "dark";
+                      const next: 'dark' | 'light' = t === 'dark' ? 'light' : 'dark';
                       setLocalProfile((prev) => {
                         const updated: LocalProfile = { ...prev, theme: next };
                         saveLocalProfile(updated);
@@ -2314,22 +2638,16 @@ export default function App() {
                       return next;
                     })
                   }
-                  aria-label={
-                    isDark ? "Switch to light mode" : "Switch to dark mode"
-                  }
+                  aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
                   className="p-2 rounded-lg border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/8 transition-colors cursor-pointer shrink-0"
                 >
-                  {isDark ? (
-                    <Sun className="h-4 w-4" />
-                  ) : (
-                    <Moon className="h-4 w-4" />
-                  )}
+                  {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
                 </button>
 
                 {/* Settings menu button */}
                 <button
                   type="button"
-                  onClick={() => setSettingsTab("appearance")}
+                  onClick={() => setSettingsTab('appearance')}
                   title="Settings & Appearance"
                   aria-label="Open Settings"
                   className="p-2 rounded-lg border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/8 transition-colors cursor-pointer shrink-0"
@@ -2342,20 +2660,16 @@ export default function App() {
                   type="button"
                   onClick={() =>
                     void handleCreateNote(
-                      navFilter.startsWith("cat:")
-                        ? navFilter.slice(4)
-                        : "Ideas",
-                      "",
-                      "",
-                      navFilter === "drafts",
+                      navFilter.startsWith('cat:') ? navFilter.slice(4) : 'Ideas',
+                      '',
+                      '',
+                      navFilter === 'drafts'
                     )
                   }
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] hover:opacity-90 transition-opacity cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Plus className="h-4 w-4" />
-                  <span>
-                    {navFilter === "drafts" ? "New Draft" : "New Note"}
-                  </span>
+                  <span>{navFilter === 'drafts' ? 'New Draft' : 'New Note'}</span>
                 </button>
               </div>
             </header>
@@ -2366,7 +2680,7 @@ export default function App() {
                 {/* Quiet Editorial Section Header */}
                 <div className="flex flex-wrap items-baseline justify-between gap-4 mb-8">
                   <div>
-                    {navFilter === "all" && activeDisplayName && (
+                    {navFilter === 'all' && activeDisplayName && (
                       <p className="text-xs font-medium text-[var(--echo-accent)] mb-1">
                         {getGreeting()}, {activeDisplayName}
                       </p>
@@ -2378,27 +2692,26 @@ export default function App() {
                           style={{
                             backgroundColor:
                               activeFolder.customHex ??
-                              resolvePalette(activeFolder.color, customPalettes)
-                                .swatch,
+                              resolvePalette(activeFolder.color, customPalettes).swatch,
                           }}
                         />
                       )}
                       <h1
                         className="text-2xl sm:text-3xl font-semibold tracking-tight"
-                        style={{ fontFamily: "var(--font-display)" }}
+                        style={{ fontFamily: 'var(--font-display)' }}
                       >
                         {activeHeading}
                       </h1>
                     </div>
                     <p className="mt-1 text-xs text-[#6B7280] dark:text-[#8E96A4] tabular-nums">
-                      {filteredNotes.length}{" "}
-                      {navFilter === "drafts"
+                      {filteredNotes.length}{' '}
+                      {navFilter === 'drafts'
                         ? filteredNotes.length === 1
-                          ? "draft"
-                          : "drafts"
+                          ? 'draft'
+                          : 'drafts'
                         : filteredNotes.length === 1
-                          ? "note"
-                          : "notes"}
+                          ? 'note'
+                          : 'notes'}
                       {colorFilter && (
                         <>
                           <span aria-hidden="true"> · </span>
@@ -2407,43 +2720,50 @@ export default function App() {
                           </span>
                         </>
                       )}
+                      {tagFilter && (
+                        <>
+                          <span aria-hidden="true"> · </span>
+                          <span>#{tagFilter}</span>
+                        </>
+                      )}
                       {searchQuery.trim() && (
                         <>
                           <span aria-hidden="true"> · </span>
-                          <span>
-                            matching &ldquo;{searchQuery.trim()}&rdquo;
-                          </span>
+                          <span>matching &ldquo;{searchQuery.trim()}&rdquo;</span>
                         </>
                       )}
                       {!isAuthenticated ? (
                         <>
                           <span aria-hidden="true"> · </span>
                           <span>
-                            Local session ·{" "}
-                            <button
-                              type="button"
-                              onClick={() => setAuthModalMode("signup")}
-                              className="text-[var(--echo-accent)] hover:underline underline-offset-2 cursor-pointer font-medium"
-                            >
-                              Sign in for cloud save
-                            </button>
+                            {localProfile.localAutoSave ? (
+                              'Saved on this device'
+                            ) : (
+                              <>
+                                Local session ·{' '}
+                                <button
+                                  type="button"
+                                  onClick={() => setAuthModalMode('signup')}
+                                  className="text-[var(--echo-accent)] hover:underline underline-offset-2 cursor-pointer font-medium"
+                                >
+                                  Sign in for cloud save
+                                </button>
+                              </>
+                            )}
                           </span>
                         </>
                       ) : !isOnline ? (
                         <>
                           <span aria-hidden="true"> · </span>
-                          <span className="text-amber-500">
-                            Offline (syncs on reconnect)
-                          </span>
+                          <span className="text-amber-500">Offline (syncs on reconnect)</span>
                         </>
                       ) : null}
                     </p>
                   </div>
 
                   <div className="flex items-center gap-4">
-                    {navFilter === "trash" &&
-                      trashCount > 0 &&
-                      (!confirmEmptyTrash ? (
+                    {navFilter === 'trash' && trashCount > 0 && (
+                      !confirmEmptyTrash ? (
                         <button
                           type="button"
                           onClick={() => setConfirmEmptyTrash(true)}
@@ -2460,31 +2780,26 @@ export default function App() {
                         >
                           Confirm empty ({trashCount})
                         </button>
-                      ))}
+                      )
+                    )}
                     {activeFolder && (
                       <button
                         type="button"
-                        onClick={() =>
-                          setFolderModalState({
-                            open: true,
-                            editing: activeFolder,
-                          })
-                        }
+                        onClick={() => setFolderModalState({ open: true, editing: activeFolder })}
                         className="inline-flex items-center gap-1.5 text-xs text-[#6B7280] dark:text-[#98A0AE] hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer whitespace-nowrap"
                       >
                         <Pencil className="h-3 w-3" />
                         Edit folder
                       </button>
                     )}
-                    {(colorFilter ||
-                      searchQuery.trim() ||
-                      navFilter !== "all") && (
+                    {(colorFilter || tagFilter || searchQuery.trim() || navFilter !== 'all') && (
                       <button
                         type="button"
                         onClick={() => {
                           setColorFilter(null);
-                          setSearchQuery("");
-                          setNavFilter("all");
+                          setTagFilter(null);
+                          setSearchQuery('');
+                          setNavFilter('all');
                           setConfirmEmptyTrash(false);
                         }}
                         className="text-xs text-[#6B7280] dark:text-[#98A0AE] hover:text-[#14161A] dark:hover:text-white underline underline-offset-4 cursor-pointer whitespace-nowrap"
@@ -2496,11 +2811,9 @@ export default function App() {
                 </div>
 
                 {/* Trash 30-day notice */}
-                {navFilter === "trash" && trashCount > 0 && (
+                {navFilter === 'trash' && trashCount > 0 && (
                   <p className="mb-6 text-xs text-[#6B7280] dark:text-[#8E96A4]">
-                    Deleted notes remain here for 30 days before permanent
-                    removal. Open a note&apos;s menu to restore or erase
-                    immediately.
+                    Deleted notes remain here for 30 days before permanent removal. Open a note&apos;s menu to restore or erase immediately.
                   </p>
                 )}
 
@@ -2513,11 +2826,7 @@ export default function App() {
                       </span>
                       <button
                         type="button"
-                        onClick={() =>
-                          setSelectedIds(
-                            new Set(filteredNotes.map((n) => n.id)),
-                          )
-                        }
+                        onClick={() => setSelectedIds(new Set(filteredNotes.map((n) => n.id)))}
                         className="underline underline-offset-2 opacity-80 hover:opacity-100 cursor-pointer"
                       >
                         Select all ({filteredNotes.length})
@@ -2528,9 +2837,8 @@ export default function App() {
                         defaultValue=""
                         disabled={selectedIds.size === 0}
                         onChange={(e) => {
-                          if (e.target.value)
-                            void handleBulkMoveFolder(e.target.value);
-                          e.target.value = "";
+                          if (e.target.value) void handleBulkMoveFolder(e.target.value);
+                          e.target.value = '';
                         }}
                         className="rounded-lg border border-black/15 dark:border-white/15 bg-white dark:bg-[#161A22] px-2 py-1 text-xs cursor-pointer disabled:opacity-40"
                         aria-label="Bulk move to folder"
@@ -2546,11 +2854,8 @@ export default function App() {
                         defaultValue=""
                         disabled={selectedIds.size === 0}
                         onChange={(e) => {
-                          if (e.target.value)
-                            void handleBulkColor(
-                              e.target.value as NoteColorKey,
-                            );
-                          e.target.value = "";
+                          if (e.target.value) void handleBulkColor(e.target.value as NoteColorKey);
+                          e.target.value = '';
                         }}
                         className="rounded-lg border border-black/15 dark:border-white/15 bg-white dark:bg-[#161A22] px-2 py-1 text-xs cursor-pointer disabled:opacity-40"
                         aria-label="Bulk change color"
@@ -2565,12 +2870,10 @@ export default function App() {
                       <button
                         type="button"
                         disabled={selectedIds.size === 0}
-                        onClick={() =>
-                          void handleBulkDraft(navFilter !== "drafts")
-                        }
+                        onClick={() => void handleBulkDraft(navFilter !== 'drafts')}
                         className="px-2.5 py-1 rounded-lg border border-black/15 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-40 cursor-pointer whitespace-nowrap"
                       >
-                        {navFilter === "drafts" ? "Publish" : "To Drafts"}
+                        {navFilter === 'drafts' ? 'Publish' : 'To Drafts'}
                       </button>
                       <button
                         type="button"
@@ -2585,9 +2888,7 @@ export default function App() {
                         disabled={selectedIds.size === 0}
                         onClick={() => {
                           void exportNotesAsZip(selectedNotes).then(() =>
-                            notify(
-                              `Exported ${selectedNotes.length} notes as ZIP.`,
-                            ),
+                            notify(`Exported ${selectedNotes.length} notes as ZIP.`)
                           );
                         }}
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-black/15 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-40 cursor-pointer whitespace-nowrap"
@@ -2600,22 +2901,19 @@ export default function App() {
                         disabled={selectedIds.size === 0}
                         onClick={() => {
                           exportNotesAsCombinedPdf(selectedNotes);
-                          notify(
-                            `Exported ${selectedNotes.length} notes as combined PDF.`,
-                          );
+                          notify(`Exported ${selectedNotes.length} notes as combined PDF.`);
                         }}
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-black/15 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-40 cursor-pointer whitespace-nowrap"
                       >
                         <FileText className="h-3.5 w-3.5" />
                         PDF
                       </button>
-                      {navFilter === "trash" ? (
+                      {navFilter === 'trash' ? (
                         <button
                           type="button"
                           disabled={selectedIds.size === 0}
                           onClick={async () => {
-                            for (const n of selectedNotes)
-                              await handleRestoreNote(n);
+                            for (const n of selectedNotes) await handleRestoreNote(n);
                             clearSelection();
                           }}
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#E5A235] text-[#171208] font-medium disabled:opacity-40 cursor-pointer whitespace-nowrap"
@@ -2631,7 +2929,7 @@ export default function App() {
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600 text-white font-medium hover:bg-rose-700 disabled:opacity-40 cursor-pointer whitespace-nowrap"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
-                        {navFilter === "trash" ? "Erase" : "Trash"}
+                        {navFilter === 'trash' ? 'Erase' : 'Trash'}
                       </button>
                       <button
                         type="button"
@@ -2645,13 +2943,51 @@ export default function App() {
                   </div>
                 )}
 
-                {/* Knowledge Graph OR Stacked / Grid / List Notes */}
-                {viewMode === "graph" ? (
+                {/* Graph / Kanban Board / Calendar / Stacked Decks */}
+                {viewMode === 'graph' ? (
                   <KnowledgeGraph
                     notes={filteredNotes}
                     folders={folders}
                     customPalettes={customPalettes}
                     onSelectNote={(n) => setOverviewNoteId(n.id)}
+                  />
+                ) : viewMode === 'board' ? (
+                  <KanbanBoard
+                    notes={filteredNotes}
+                    isDark={isDark}
+                    customPalettes={customPalettes}
+                    onSelectNote={(n) => setOverviewNoteId(n.id)}
+                    onEditNote={(n) => {
+                      if (n.isEncrypted && decryptedMap[n.id] === undefined) {
+                        setOverviewNoteId(n.id);
+                        notify('Unlock this encrypted note to edit it.');
+                        return;
+                      }
+                      setOverviewNoteId(null);
+                      setEditingNoteId(n.id);
+                    }}
+                    onChangeStatus={(n, nextStatus: BoardStatus) => {
+                      void commitNote(
+                        { ...n, boardStatus: nextStatus, updatedAt: Date.now(), dirty: true },
+                        true
+                      );
+                    }}
+                    onCreateInStatus={(status: BoardStatus) =>
+                      void handleCreateNote(
+                        navFilter.startsWith('cat:') ? navFilter.slice(4) : 'Work',
+                        '',
+                        '',
+                        false,
+                        { boardStatus: status }
+                      )
+                    }
+                  />
+                ) : viewMode === 'calendar' ? (
+                  <CalendarNotesView
+                    notes={liveNotes.filter((n) => !n.archived)}
+                    customPalettes={customPalettes}
+                    onSelectNote={(n) => setOverviewNoteId(n.id)}
+                    onOpenDailyNote={handleOpenDailyNote}
                   />
                 ) : (
                   <StackedNoteDecks
@@ -2666,7 +3002,7 @@ export default function App() {
                     onEditNote={(n) => {
                       if (n.isEncrypted && decryptedMap[n.id] === undefined) {
                         setOverviewNoteId(n.id);
-                        notify("Unlock this encrypted note to edit it.");
+                        notify('Unlock this encrypted note to edit it.');
                         return;
                       }
                       setOverviewNoteId(null);
@@ -2675,15 +3011,13 @@ export default function App() {
                     onToggleArchive={(n) => void handleToggleArchive(n)}
                     onRestoreNote={(n) => void handleRestoreNote(n)}
                     onDeleteNote={(n) => void handleDeleteNote(n)}
-                    onReorderNotes={(src, tgt) =>
-                      void handleReorderNotes(src, tgt)
-                    }
+                    onReorderNotes={(src, tgt) => void handleReorderNotes(src, tgt)}
                     onCreateInCategory={(cat) =>
                       void handleCreateNote(
-                        navFilter.startsWith("cat:") ? navFilter.slice(4) : cat,
-                        "",
-                        "",
-                        navFilter === "drafts",
+                        navFilter.startsWith('cat:') ? navFilter.slice(4) : cat,
+                        '',
+                        '',
+                        navFilter === 'drafts'
                       )
                     }
                   />
@@ -2714,15 +3048,16 @@ export default function App() {
             onOpenShare={(n) =>
               setShareTarget({
                 note: n,
-                content: n.isEncrypted ? (decryptedMap[n.id] ?? "") : n.content,
+                content: n.isEncrypted ? (decryptedMap[n.id] ?? '') : n.content,
               })
             }
             onOpenThink={(n) =>
               setThinkTarget({
                 note: n,
-                content: n.isEncrypted ? (decryptedMap[n.id] ?? "") : n.content,
+                content: n.isEncrypted ? (decryptedMap[n.id] ?? '') : n.content,
               })
             }
+            onStudyFlashcards={(cards, title) => setFlashcardTarget({ cards, title })}
             onTogglePin={(n) => void handleTogglePin(n)}
             onToggleDraft={(n) => void handleToggleDraft(n)}
             onToggleArchive={(n) => void handleToggleArchive(n)}
@@ -2741,9 +3076,7 @@ export default function App() {
       <AnimatePresence>
         {showTemplates && (
           <TemplatesModal
-            onSelect={(tpl, asDraft) =>
-              void handleCreateFromTemplate(tpl, asDraft)
-            }
+            onSelect={(tpl, asDraft) => void handleCreateFromTemplate(tpl, asDraft)}
             onClose={() => setShowTemplates(false)}
           />
         )}
@@ -2768,32 +3101,51 @@ export default function App() {
           <CommandPalette
             notes={notes}
             isDark={isDark}
-            onNewNote={() => void handleCreateNote("Ideas", "", "", false)}
-            onNewDraft={() => void handleCreateNote("Ideas", "", "", true)}
+            hasVaultPin={Boolean(localProfile.pinHash)}
+            onNewNote={() => void handleCreateNote('Ideas', '', '', false)}
+            onNewDraft={() => void handleCreateNote('Ideas', '', '', true)}
             onOpenTemplates={() => setShowTemplates(true)}
-            onOpenNewFolder={() =>
-              setFolderModalState({ open: true, editing: null })
-            }
+            onOpenNewFolder={() => setFolderModalState({ open: true, editing: null })}
             onOpenScratchpad={() => setShowScratchpad((v) => !v)}
             onOpenImport={() => setShowImportModal(true)}
             onOpenGraph={() => {
               setEditingNoteId(null);
-              setViewMode("graph");
+              setViewMode('graph');
+            }}
+            onOpenBoard={() => {
+              setEditingNoteId(null);
+              setViewMode('board');
+            }}
+            onOpenCalendar={() => {
+              setEditingNoteId(null);
+              setViewMode('calendar');
             }}
             onOpenStacks={() => {
               setEditingNoteId(null);
-              setViewMode("stacked");
+              setViewMode('stacked');
             }}
+            onOpenFlashcards={handleOpenGlobalFlashcards}
             onOpenSoundscapes={() => setShowSoundscapes(true)}
-            onOpenThink={() => setThinkTarget({ note: null, content: "" })}
-            onToggleTheme={() =>
-              setTheme((t) => (t === "dark" ? "light" : "dark"))
-            }
+            onOpenThink={() => setThinkTarget({ note: null, content: '' })}
+            onLockVault={() => setVaultLocked(true)}
+            onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
             onSelectNote={(n) => {
               setEditingNoteId(null);
               setOverviewNoteId(n.id);
             }}
             onClose={() => setShowCommandPalette(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Flashcard Study Modal */}
+      <AnimatePresence>
+        {flashcardTarget && (
+          <FlashcardModal
+            cards={flashcardTarget.cards}
+            title={flashcardTarget.title}
+            isDark={isDark}
+            onClose={() => setFlashcardTarget(null)}
           />
         )}
       </AnimatePresence>
@@ -2805,16 +3157,14 @@ export default function App() {
             value={scratchpad}
             onChange={(next) => {
               setScratchpad(next);
-              if (!authUser) setHasGuestEdits(true);
+              if (!persistenceUserId) setHasGuestEdits(true);
             }}
             onPromote={(asDraft) => {
-              const firstLine =
-                scratchpad.trim().split("\n")[0]?.slice(0, 60) ||
-                "Quick Capture";
+              const firstLine = scratchpad.trim().split('\n')[0]?.slice(0, 60) || 'Quick Capture';
               const body = scratchpad.trim();
-              setScratchpad("");
+              setScratchpad('');
               setShowScratchpad(false);
-              void handleCreateNote("Ideas", firstLine, body, asDraft);
+              void handleCreateNote('Ideas', firstLine, body, asDraft);
             }}
             onClose={() => setShowScratchpad(false)}
           />
@@ -2826,15 +3176,12 @@ export default function App() {
         {folderModalState.open && (
           <FolderModal
             editingFolder={folderModalState.editing}
+            allFolders={folders}
             existingNames={folders.map((f) => f.name)}
             customPalettes={customPalettes}
             noteCount={
               folderModalState.editing
-                ? notes.filter(
-                    (n) =>
-                      !n.deletedAt &&
-                      n.category === folderModalState.editing?.name,
-                  ).length
+                ? notes.filter((n) => !n.deletedAt && n.category === folderModalState.editing?.name).length
                 : 0
             }
             onSave={(data) => void handleSaveFolder(data)}
@@ -2909,6 +3256,7 @@ export default function App() {
         {showSyncModal && (
           <SyncCloudModal
             isAuthenticated={isAuthenticated}
+            localAutoSave={Boolean(localProfile.localAutoSave)}
             userEmail={authUser?.email}
             isOnline={isOnline}
             simulatedOffline={simulatedOffline}
@@ -2916,6 +3264,7 @@ export default function App() {
             lastSyncedAt={lastSyncedAt}
             syncing={syncing}
             notes={notes}
+            folders={folders}
             customPalettes={customPalettes}
             onOpenAuth={(mode) => setAuthModalMode(mode)}
             onToggleSimulatedOffline={() => {
@@ -2923,8 +3272,8 @@ export default function App() {
                 const next = !prev;
                 notify(
                   next
-                    ? "Offline mode enabled. Changes will queue locally."
-                    : "Back online — flushing queued changes…",
+                    ? 'Offline mode enabled. Changes will queue locally.'
+                    : 'Back online — flushing queued changes…'
                 );
                 return next;
               });
@@ -2933,8 +3282,8 @@ export default function App() {
             onImportVault={handleImportVault}
             onAddCustomPalette={async (p) => {
               setCustomPalettes((prev) => [...prev, p]);
-              if (authUser) {
-                await echoDB.saveCustomPalette(authUser.id, p);
+              if (persistenceUserId) {
+                await echoDB.saveCustomPalette(persistenceUserId, p);
               } else {
                 setHasGuestEdits(true);
               }
@@ -2942,8 +3291,8 @@ export default function App() {
             onDeleteCustomPalette={async (id) => {
               setCustomPalettes((prev) => prev.filter((p) => p.id !== id));
               if (colorFilter === `custom:${id}`) setColorFilter(null);
-              if (authUser) {
-                await echoDB.deleteCustomPalette(authUser.id, id);
+              if (persistenceUserId) {
+                await echoDB.deleteCustomPalette(persistenceUserId, id);
               } else {
                 setHasGuestEdits(true);
               }
@@ -2960,9 +3309,7 @@ export default function App() {
           <AuthModal
             initialMode={authModalMode}
             hasGuestEdits={hasGuestEdits}
-            onSuccess={(user, token, keepEdits) =>
-              void handleAuthSuccess(user, token, keepEdits)
-            }
+            onSuccess={(user, token, keepEdits) => void handleAuthSuccess(user, token, keepEdits)}
             onClose={() => setAuthModalMode(null)}
           />
         )}
@@ -2982,12 +3329,12 @@ export default function App() {
                     const target = notes.find((n) => n.id === editingNoteId);
                     if (!target) return;
                     const current = target.isEncrypted
-                      ? (decryptedMap[target.id] ?? "")
+                      ? (decryptedMap[target.id] ?? '')
                       : target.content;
-                    const appended = `${current}${current.trim() ? "\n\n---\n\n" : ""}${md}`;
+                    const appended = `${current}${current.trim() ? '\n\n---\n\n' : ''}${md}`;
                     void handleSaveEditorDraft(
                       { ...target, updatedAt: Date.now(), dirty: true },
-                      appended,
+                      appended
                     );
                     setThinkTarget(null);
                   }
@@ -2995,7 +3342,7 @@ export default function App() {
             }
             onCreateNoteFromResult={(newTitle, md) => {
               setThinkTarget(null);
-              void handleCreateNote("Research", newTitle, md);
+              void handleCreateNote('Research', newTitle, md);
             }}
             onClose={() => setThinkTarget(null)}
             onNotify={notify}
@@ -3018,6 +3365,6 @@ export default function App() {
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </motion.div>
   );
 }

@@ -6,6 +6,7 @@ import { BUILT_IN_COLOR_KEYS, BUILT_IN_PALETTES, resolvePalette } from '../lib/p
 
 interface FolderModalProps {
   editingFolder: NoteFolder | null;
+  allFolders?: NoteFolder[];
   existingNames: string[];
   customPalettes: CustomColorScheme[];
   noteCount?: number;
@@ -14,6 +15,7 @@ interface FolderModalProps {
     name: string;
     color: NoteColorKey;
     customHex?: string;
+    parentId?: string;
     previousName?: string;
   }) => void;
   onDelete?: (folder: NoteFolder) => void;
@@ -22,6 +24,7 @@ interface FolderModalProps {
 
 export function FolderModal({
   editingFolder,
+  allFolders = [],
   existingNames,
   customPalettes,
   noteCount = 0,
@@ -31,12 +34,27 @@ export function FolderModal({
 }: FolderModalProps) {
   const [name, setName] = useState(editingFolder?.name ?? '');
   const [color, setColor] = useState<NoteColorKey>(editingFolder?.color ?? 'amber');
+  const [parentId, setParentId] = useState<string>(editingFolder?.parentId ?? '');
   const [useCustomHex, setUseCustomHex] = useState(Boolean(editingFolder?.customHex));
   const [customHex, setCustomHex] = useState(
     editingFolder?.customHex ?? resolvePalette(editingFolder?.color ?? 'amber', customPalettes).swatch
   );
   const [error, setError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
+
+  // Exclude self and descendants from parent options to avoid circular trees
+  const validParents = allFolders.filter((candidate) => {
+    if (!editingFolder) return true;
+    if (candidate.id === editingFolder.id) return false;
+    let cur: NoteFolder | undefined = candidate;
+    const seen = new Set<string>();
+    while (cur?.parentId && !seen.has(cur.id)) {
+      if (cur.parentId === editingFolder.id) return false;
+      seen.add(cur.id);
+      cur = allFolders.find((f) => f.id === cur?.parentId);
+    }
+    return true;
+  });
 
   const previewSwatch = useCustomHex
     ? customHex
@@ -69,6 +87,7 @@ export function FolderModal({
       name: trimmed,
       color,
       customHex: useCustomHex ? customHex : undefined,
+      parentId: parentId || undefined,
       previousName: editingFolder?.name,
     });
     onClose();
@@ -138,6 +157,30 @@ export function FolderModal({
             </div>
             {error && <p className="mt-1.5 text-xs text-rose-500">{error}</p>}
           </div>
+
+          {validParents.length > 0 && (
+            <div>
+              <label
+                htmlFor="folder-parent-select"
+                className="block text-xs font-medium text-[#374151] dark:text-[#C4CBD6] mb-1.5"
+              >
+                Parent folder (optional sub-folder)
+              </label>
+              <select
+                id="folder-parent-select"
+                value={parentId}
+                onChange={(e) => setParentId(e.target.value)}
+                className="w-full rounded-xl border border-black/12 dark:border-white/14 bg-[#F7F6F2] dark:bg-[#0D1015] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#E5A235]"
+              >
+                <option value="">None (Top-level folder)</option>
+                {validParents.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div>
             <div className="text-xs font-medium text-[#374151] dark:text-[#C4CBD6] mb-2">

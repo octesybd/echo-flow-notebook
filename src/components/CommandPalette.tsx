@@ -2,12 +2,16 @@ import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   Brain,
+  CalendarDays,
+  Columns3,
   FilePenLine,
   FileText,
   FolderInput,
   FolderPlus,
+  GraduationCap,
   Headphones,
   Layers,
+  Lock,
   Moon,
   Network,
   Plus,
@@ -30,6 +34,7 @@ export interface PaletteAction {
 interface CommandPaletteProps {
   notes: Note[];
   isDark: boolean;
+  hasVaultPin?: boolean;
   onNewNote: () => void;
   onNewDraft: () => void;
   onOpenTemplates: () => void;
@@ -37,9 +42,13 @@ interface CommandPaletteProps {
   onOpenScratchpad: () => void;
   onOpenImport: () => void;
   onOpenGraph: () => void;
+  onOpenBoard: () => void;
+  onOpenCalendar: () => void;
   onOpenStacks: () => void;
+  onOpenFlashcards: () => void;
   onOpenSoundscapes: () => void;
   onOpenThink: () => void;
+  onLockVault?: () => void;
   onToggleTheme: () => void;
   onSelectNote: (note: Note) => void;
   onClose: () => void;
@@ -48,6 +57,7 @@ interface CommandPaletteProps {
 export function CommandPalette({
   notes,
   isDark,
+  hasVaultPin,
   onNewNote,
   onNewDraft,
   onOpenTemplates,
@@ -55,9 +65,13 @@ export function CommandPalette({
   onOpenScratchpad,
   onOpenImport,
   onOpenGraph,
+  onOpenBoard,
+  onOpenCalendar,
   onOpenStacks,
+  onOpenFlashcards,
   onOpenSoundscapes,
   onOpenThink,
+  onLockVault,
   onToggleTheme,
   onSelectNote,
   onClose,
@@ -73,10 +87,16 @@ export function CommandPalette({
       { id: 'new-folder', label: 'Create Colored Folder…', group: 'Actions', icon: FolderPlus, run: onOpenNewFolder },
       { id: 'scratchpad', label: 'Toggle Quick Scratchpad', hint: 'Ctrl+Shift+N', group: 'Actions', icon: StickyNote, run: onOpenScratchpad },
       { id: 'import', label: 'Import Markdown / Obsidian / Notion…', group: 'Actions', icon: FolderInput, run: onOpenImport },
-      { id: 'graph', label: 'Switch to Knowledge Graph view', group: 'Actions', icon: Network, run: onOpenGraph },
       { id: 'stacks', label: 'Switch to Stacked Decks view', group: 'Actions', icon: Layers, run: onOpenStacks },
+      { id: 'board', label: 'Switch to Kanban Board view', group: 'Actions', icon: Columns3, run: onOpenBoard },
+      { id: 'calendar', label: 'Switch to Calendar & Daily Notes', group: 'Actions', icon: CalendarDays, run: onOpenCalendar },
+      { id: 'graph', label: 'Switch to Knowledge Graph view', group: 'Actions', icon: Network, run: onOpenGraph },
+      { id: 'flashcards', label: 'Study Flashcards Deck', group: 'Actions', icon: GraduationCap, run: onOpenFlashcards },
       { id: 'audio', label: 'Open Focus Timer & Soundscapes', group: 'Actions', icon: Headphones, run: onOpenSoundscapes },
       { id: 'think', label: 'Open Deep Think', group: 'Actions', icon: Brain, run: onOpenThink },
+      ...(hasVaultPin && onLockVault
+        ? [{ id: 'lock', label: 'Lock EchoFlow Vault', group: 'Actions' as const, icon: Lock, run: onLockVault }]
+        : []),
       {
         id: 'theme',
         label: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
@@ -113,6 +133,7 @@ export function CommandPalette({
     query,
     notes,
     isDark,
+    hasVaultPin,
     onNewNote,
     onNewDraft,
     onOpenTemplates,
@@ -120,9 +141,13 @@ export function CommandPalette({
     onOpenScratchpad,
     onOpenImport,
     onOpenGraph,
+    onOpenBoard,
+    onOpenCalendar,
     onOpenStacks,
+    onOpenFlashcards,
     onOpenSoundscapes,
     onOpenThink,
+    onLockVault,
     onToggleTheme,
     onSelectNote,
   ]);

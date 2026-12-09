@@ -17,6 +17,7 @@ import {
   FilePenLine,
   FileText,
   Folder,
+  GraduationCap,
   Heading1,
   Heading2,
   Headphones,
@@ -52,6 +53,7 @@ import {
   X,
 } from 'lucide-react';
 import type {
+  BoardStatus,
   CustomColorScheme,
   Note,
   NoteAttachment,
@@ -59,6 +61,7 @@ import type {
   NoteFolder,
   NoteFontKey,
   NoteSnapshot,
+  RecurrenceRule,
 } from '../types';
 import {
   BUILT_IN_COLOR_KEYS,
@@ -80,6 +83,7 @@ import {
   splitMarkdownIntoSegments,
 } from '../lib/markdownTables';
 import type { MarkdownSegment, ParsedTable } from '../lib/markdownTables';
+import { extractFlashcardsFromText, type FlashcardItem } from '../lib/flashcards';
 import { extractHeadings, findBacklinks } from '../lib/wikiLinks';
 import { InteractiveTable, TableGridPicker } from './InteractiveTable';
 import { RichMarkdown } from './RichMarkdown';
@@ -141,6 +145,7 @@ interface NoteEditorProps {
   isDark: boolean;
   isOnline: boolean;
   isAuthenticated: boolean;
+  localAutoSave?: boolean;
   customPalettes: CustomColorScheme[];
   folders: NoteFolder[];
   timerRunning: boolean;
@@ -154,6 +159,7 @@ interface NoteEditorProps {
   onOpenEncrypt: (note: Note) => void;
   onOpenShare: (note: Note, content: string) => void;
   onOpenThink: (note: Note, content: string) => void;
+  onStudyFlashcards?: (cards: FlashcardItem[], title: string) => void;
   onOpenSoundscapes: () => void;
   onNotify: (msg: string) => void;
 }
@@ -201,6 +207,15 @@ function blobToBase64(blob: Blob): Promise<string> {
   });
 }
 
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
 export function NoteEditor({
   note,
   allNotes,
@@ -208,6 +223,7 @@ export function NoteEditor({
   isDark,
   isOnline,
   isAuthenticated,
+  localAutoSave = false,
   customPalettes,
   folders,
   timerRunning,
@@ -221,6 +237,7 @@ export function NoteEditor({
   onOpenEncrypt,
   onOpenShare,
   onOpenThink,
+  onStudyFlashcards,
   onOpenSoundscapes,
   onNotify,
 }: NoteEditorProps) {
@@ -234,7 +251,9 @@ export function NoteEditor({
   const [lineHeight, setLineHeight] = useState(note.lineHeight);
   const [pinned, setPinned] = useState(note.pinned);
   const [isDraft, setIsDraft] = useState(Boolean(note.isDraft));
+  const [boardStatus, setBoardStatus] = useState<BoardStatus>(note.boardStatus ?? 'todo');
   const [dueAt, setDueAt] = useState<number | undefined>(note.dueAt);
+  const [recurrence, setRecurrence] = useState<RecurrenceRule>(note.recurrence ?? 'none');
   const [wordGoal, setWordGoal] = useState<number | undefined>(note.wordGoal);
   const [snapshots, setSnapshots] = useState<NoteSnapshot[]>(note.snapshots ?? []);
   const [attachments, setAttachments] = useState<NoteAttachment[]>(note.attachments);
@@ -256,13 +275,16 @@ export function NoteEditor({
   const [showTablePicker, setShowTablePicker] = useState(false);
   const [dragOver, setDragOver] = useState(false);
 
-  // Voice-to-text state
+  // Voice-to-text & offline Voice Memo state
   const [dictating, setDictating] = useState(false);
   const [recordingAudio, setRecordingAudio] = useState(false);
+  const [recordingMemo, setRecordingMemo] = useState(false);
+  const [memoSeconds, setMemoSeconds] = useState(0);
   const [transcribing, setTranscribing] = useState(false);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
+  const memoTimerRef = useRef<number | null>(null);
 
   const segmentRefs = useRef<Map<number, HTMLTextAreaElement>>(new Map());
   const activeSegIdxRef = useRef<number>(0);
@@ -297,7 +319,9 @@ export function NoteEditor({
         lineHeight !== note.lineHeight ||
         pinned !== note.pinned ||
         isDraft !== Boolean(note.isDraft) ||
+        boardStatus !== (note.boardStatus ?? 'todo') ||
         dueAt !== note.dueAt ||
+        recurrence !== (note.recurrence ?? 'none') ||
         wordGoal !== note.wordGoal ||
         snapshots.length !== (note.snapshots?.length ?? 0) ||
         attachments.length !== note.attachments.length;
@@ -340,7 +364,9 @@ export function NoteEditor({
           lineHeight,
           pinned,
           isDraft,
+          boardStatus,
           dueAt,
+          recurrence,
           wordGoal,
           snapshots: nextSnapshots,
           attachments,
@@ -365,16 +391,19 @@ export function NoteEditor({
     lineHeight,
     pinned,
     isDraft,
+    boardStatus,
     dueAt,
+    recurrence,
     wordGoal,
     snapshots,
     attachments,
   ]);
 
-  // Clean up mic on unmount
+  // Clean up mic & timers on unmount
   useEffect(() => {
     return () => {
       try {
+        if (memoTimerRef.current) window.clearInterval(memoTimerRef.current);
         recognitionRef.current?.stop();
         if (mediaRecorderRef.current?.state === 'recording') {
           mediaRecorderRef.current.stop();
@@ -396,6 +425,10 @@ export function NoteEditor({
   const chars = content.length;
   const readMins = Math.max(1, Math.ceil(words / 200));
   const headings = useMemo(() => extractHeadings(content), [content]);
+  const flashcards = useMemo(
+    () => extractFlashcardsFromText(content, title, category),
+    [content, title, category]
+  );
   const backlinks = useMemo(() => findBacklinks(note, allNotes), [note, allNotes]);
   const comparableNotes = useMemo(
     () => allNotes.filter((n) => n.id !== note.id && !n.deletedAt && !n.isEncrypted),
@@ -587,8 +620,9 @@ export function NoteEditor({
     for (const file of Array.from(fileList)) {
       const isImg = file.type.startsWith('image/');
       const isVid = file.type.startsWith('video/');
-      if (!isImg && !isVid) {
-        onNotify(`Skipped "${file.name}" — only image and video files are supported.`);
+      const isAud = file.type.startsWith('audio/');
+      if (!isImg && !isVid && !isAud) {
+        onNotify(`Skipped "${file.name}" — attach image, video, or audio files.`);
         continue;
       }
       if (file.size > 18 * 1024 * 1024) {
@@ -599,7 +633,7 @@ export function NoteEditor({
       added.push({
         id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         name: file.name,
-        type: isImg ? 'image' : 'video',
+        type: isImg ? 'image' : isAud ? 'audio' : 'video',
         mimeType: file.type,
         url,
         size: file.size,
@@ -715,6 +749,66 @@ export function NoteEditor({
     }
   };
 
+  const toggleOfflineVoiceMemo = async () => {
+    setShowVoiceMenu(false);
+    if (recordingMemo && mediaRecorderRef.current) {
+      mediaRecorderRef.current.stop();
+      setRecordingMemo(false);
+      if (memoTimerRef.current) {
+        window.clearInterval(memoTimerRef.current);
+        memoTimerRef.current = null;
+      }
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/mp4';
+      const mr = new MediaRecorder(stream, { mimeType });
+      audioChunksRef.current = [];
+      const startedAt = Date.now();
+      setMemoSeconds(0);
+      memoTimerRef.current = window.setInterval(() => {
+        setMemoSeconds(Math.round((Date.now() - startedAt) / 1000));
+      }, 500);
+      mr.ondataavailable = (ev) => {
+        if (ev.data.size > 0) audioChunksRef.current.push(ev.data);
+      };
+      mr.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        if (memoTimerRef.current) {
+          window.clearInterval(memoTimerRef.current);
+          memoTimerRef.current = null;
+        }
+        const durationSec = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
+        const blob = new Blob(audioChunksRef.current, { type: mimeType });
+        void blobToDataUrl(blob).then((url) => {
+          const stamp = new Date().toLocaleTimeString([], {
+            hour: 'numeric',
+            minute: '2-digit',
+          });
+          const att: NoteAttachment = {
+            id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            name: `Voice Memo (${stamp})`,
+            type: 'audio',
+            mimeType,
+            url,
+            size: blob.size,
+            durationSec,
+            addedAt: Date.now(),
+          };
+          setAttachments((prev) => [...prev, att]);
+          onNotify('Voice memo saved inside note.');
+        });
+      };
+      mediaRecorderRef.current = mr;
+      mr.start();
+      setRecordingMemo(true);
+      onNotify('Recording offline voice memo…');
+    } catch {
+      onNotify('Microphone permission denied or unavailable.');
+    }
+  };
+
   const handleAudioFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     setShowVoiceMenu(false);
@@ -734,6 +828,10 @@ export function NoteEditor({
     lineHeight,
     pinned,
     isDraft,
+    boardStatus,
+    dueAt,
+    recurrence,
+    wordGoal,
     attachments,
   };
 
@@ -793,11 +891,13 @@ export function NoteEditor({
           {!zenMode && (
             <span className="hidden md:inline text-xs truncate" style={{ color: muted }}>
               {isDraft ? 'Draft · ' : ''}
-              {!isAuthenticated
-                ? 'Guest session · Not saved'
-                : isOnline
+              {isAuthenticated
+                ? isOnline
                   ? 'Saved · Synced'
-                  : 'Saved offline'}
+                  : 'Saved offline'
+                : localAutoSave
+                  ? 'Saved on this PC'
+                  : 'Guest session · Not saved'}
             </span>
           )}
 
@@ -973,9 +1073,18 @@ export function NoteEditor({
             )}
           </div>
 
-          {/* Voice-to-text */}
+          {/* Voice-to-text & Offline Voice Memo */}
           <div className="relative">
-            {recordingAudio ? (
+            {recordingMemo ? (
+              <button
+                type="button"
+                onClick={() => void toggleOfflineVoiceMemo()}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-600 text-white hover:bg-rose-700 cursor-pointer whitespace-nowrap tabular-nums"
+              >
+                <Square className="h-3 w-3 fill-white" />
+                Save Memo ({Math.floor(memoSeconds / 60)}:{String(memoSeconds % 60).padStart(2, '0')})
+              </button>
+            ) : recordingAudio ? (
               <button
                 type="button"
                 onClick={() => void toggleGeminiAudioRecord()}
@@ -1005,14 +1114,27 @@ export function NoteEditor({
                   setShowStyleMenu(false);
                   setShowExportMenu(false);
                 }}
-                title="Voice-to-text transcription"
+                title="Voice memo & speech-to-text"
                 className="p-2 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
               >
                 <Mic className="h-4 w-4" />
               </button>
             )}
             {showVoiceMenu && (
-              <div className="absolute right-0 top-10 w-60 rounded-xl border border-black/12 dark:border-white/12 bg-white dark:bg-[#151920] text-[#14161A] dark:text-[#F1F3F5] shadow-2xl py-1.5 z-30 text-xs">
+              <div className="absolute right-0 top-10 w-64 rounded-xl border border-black/12 dark:border-white/12 bg-white dark:bg-[#151920] text-[#14161A] dark:text-[#F1F3F5] shadow-2xl py-1.5 z-30 text-xs">
+                <button
+                  type="button"
+                  onClick={() => void toggleOfflineVoiceMemo()}
+                  className="w-full px-3.5 py-2.5 text-left hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
+                >
+                  <div className="font-medium flex items-center gap-2">
+                    <Mic className="h-3.5 w-3.5 text-rose-500" />
+                    Record Voice Memo (Offline)
+                  </div>
+                  <div className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] mt-0.5">
+                    Saves an audio clip directly in this note
+                  </div>
+                </button>
                 <button
                   type="button"
                   onClick={toggleLiveDictation}
@@ -1082,6 +1204,19 @@ export function NoteEditor({
             <Headphones className="h-4 w-4" />
             {timerRunning && <span className="font-mono tabular-nums">{timerClock}</span>}
           </button>
+
+          {/* Study Flashcards if note contains :::toggle or Q :: A pairs */}
+          {flashcards.length > 0 && onStudyFlashcards && (
+            <button
+              type="button"
+              onClick={() => onStudyFlashcards(flashcards, title.trim() || 'Untitled Note')}
+              title={`Study ${flashcards.length} flashcards`}
+              className="hidden sm:inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer whitespace-nowrap"
+            >
+              <GraduationCap className="h-4 w-4 text-[var(--echo-accent)]" />
+              <span className="tabular-nums">{flashcards.length}</span>
+            </button>
+          )}
 
           {/* Deep Think */}
           <button
@@ -1414,7 +1549,7 @@ export function NoteEditor({
             ref={mediaInputRef}
             type="file"
             multiple
-            accept="image/*,video/*"
+            accept="image/*,video/*,audio/*"
             className="hidden"
             onChange={(e) => {
               void handleAttachFiles(e.target.files);
@@ -1514,7 +1649,9 @@ export function NoteEditor({
                   {attachments.map((att) => (
                     <div
                       key={att.id}
-                      className="relative group rounded-xl overflow-hidden border"
+                      className={`relative group rounded-xl overflow-hidden border ${
+                        att.type === 'audio' ? 'sm:col-span-2 px-3.5 py-2.5 bg-black/[0.04] dark:bg-white/[0.04]' : ''
+                      }`}
                       style={{ borderColor: border }}
                     >
                       {att.type === 'image' ? (
@@ -1524,6 +1661,22 @@ export function NoteEditor({
                           referrerPolicy="no-referrer"
                           className="w-full h-44 object-cover"
                         />
+                      ) : att.type === 'audio' ? (
+                        <div className="space-y-1.5 pr-7">
+                          <div className="flex items-center justify-between text-xs font-medium">
+                            <span className="inline-flex items-center gap-1.5 truncate">
+                              <Mic className="h-3.5 w-3.5 text-[var(--echo-accent)] shrink-0" />
+                              <span className="truncate">{att.name}</span>
+                            </span>
+                            {att.durationSec !== undefined && (
+                              <span className="text-[11px] font-mono opacity-65 tabular-nums">
+                                {Math.floor(att.durationSec / 60)}:
+                                {String(att.durationSec % 60).padStart(2, '0')}
+                              </span>
+                            )}
+                          </div>
+                          <audio src={att.url} controls className="w-full h-8" />
+                        </div>
                       ) : (
                         <video src={att.url} controls className="w-full h-44 bg-black" />
                       )}
@@ -1632,6 +1785,18 @@ export function NoteEditor({
                         className="w-full max-h-72 object-cover rounded-xl border"
                         style={{ borderColor: border }}
                       />
+                    ) : att.type === 'audio' ? (
+                      <div
+                        key={att.id}
+                        className="sm:col-span-2 rounded-xl border px-3.5 py-2.5 bg-black/[0.04] dark:bg-white/[0.04] space-y-1.5"
+                        style={{ borderColor: border }}
+                      >
+                        <div className="flex items-center gap-1.5 text-xs font-medium">
+                          <Mic className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                          <span>{att.name}</span>
+                        </div>
+                        <audio src={att.url} controls className="w-full h-8" />
+                      </div>
                     ) : (
                       <video
                         key={att.id}
@@ -1799,11 +1964,47 @@ export function NoteEditor({
               value={dueAt ? new Date(dueAt).toISOString().slice(0, 10) : ''}
               onChange={(e) => {
                 const v = e.target.value;
-                setDueAt(v ? new Date(`${v}T12:00:00`).getTime() : undefined);
+                setDueAt(v ? new Date(`${v}T09:00:00`).getTime() : undefined);
               }}
               className="bg-transparent text-xs focus:outline-none cursor-pointer"
             />
           </label>
+          {dueAt && (
+            <select
+              value={recurrence}
+              onChange={(e) => setRecurrence(e.target.value as RecurrenceRule)}
+              aria-label="Reminder recurrence"
+              className="hidden sm:inline bg-transparent text-xs focus:outline-none cursor-pointer"
+            >
+              <option value="none" className="bg-white dark:bg-[#151920] text-[#14161A] dark:text-white">
+                Once
+              </option>
+              <option value="daily" className="bg-white dark:bg-[#151920] text-[#14161A] dark:text-white">
+                Daily
+              </option>
+              <option value="weekly" className="bg-white dark:bg-[#151920] text-[#14161A] dark:text-white">
+                Weekly
+              </option>
+            </select>
+          )}
+          <span aria-hidden="true" className="hidden md:inline">·</span>
+          <select
+            value={boardStatus}
+            onChange={(e) => setBoardStatus(e.target.value as BoardStatus)}
+            aria-label="Board status"
+            title="Kanban board column"
+            className="hidden md:inline bg-transparent text-xs focus:outline-none cursor-pointer"
+          >
+            <option value="todo" className="bg-white dark:bg-[#151920] text-[#14161A] dark:text-white">
+              To Do
+            </option>
+            <option value="in_progress" className="bg-white dark:bg-[#151920] text-[#14161A] dark:text-white">
+              In Progress
+            </option>
+            <option value="done" className="bg-white dark:bg-[#151920] text-[#14161A] dark:text-white">
+              Done
+            </option>
+          </select>
         </div>
 
         <div className="flex items-center gap-2.5 shrink-0 tabular-nums">

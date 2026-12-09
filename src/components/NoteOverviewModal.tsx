@@ -11,9 +11,11 @@ import {
   FileCode2,
   FilePenLine,
   FileText,
+  GraduationCap,
   BookOpen,
   Link2,
   Lock,
+  Mic,
   Pin,
   Printer,
   RotateCcw,
@@ -33,6 +35,7 @@ import {
   exportNoteAsTxt,
 } from '../lib/export';
 import { findBacklinks } from '../lib/wikiLinks';
+import { extractFlashcardsFromText, type FlashcardItem } from '../lib/flashcards';
 import { RichMarkdown } from './RichMarkdown';
 import { ReadAloudButton } from './ReadAloudButton';
 
@@ -49,6 +52,7 @@ interface NoteOverviewModalProps {
   onOpenEncrypt: (note: Note) => void;
   onOpenShare: (note: Note) => void;
   onOpenThink: (note: Note) => void;
+  onStudyFlashcards?: (cards: FlashcardItem[], title: string) => void;
   onTogglePin: (note: Note) => void;
   onToggleDraft: (note: Note) => void;
   onToggleArchive: (note: Note) => void;
@@ -74,6 +78,7 @@ export function NoteOverviewModal({
   onOpenEncrypt,
   onOpenShare,
   onOpenThink,
+  onStudyFlashcards,
   onTogglePin,
   onToggleDraft,
   onToggleArchive,
@@ -105,6 +110,13 @@ export function NoteOverviewModal({
   const words = displayContent.trim() ? displayContent.trim().split(/\s+/).length : 0;
   const readMins = Math.max(1, Math.ceil(words / 200));
   const backlinks = useMemo(() => findBacklinks(note, allNotes), [note, allNotes]);
+  const flashcards = useMemo(
+    () =>
+      isLocked
+        ? []
+        : extractFlashcardsFromText(displayContent, note.title, note.category),
+    [isLocked, displayContent, note.title, note.category]
+  );
   const isTrashed = Boolean(note.deletedAt);
 
   useEffect(() => {
@@ -347,6 +359,28 @@ export function NoteOverviewModal({
                           className="w-full max-h-72 object-cover"
                         />
                       </button>
+                    ) : att.type === 'audio' ? (
+                      <div
+                        key={att.id}
+                        className={`rounded-xl border px-3.5 py-2.5 flex flex-col gap-1.5 bg-black/[0.04] dark:bg-white/[0.04] ${
+                          note.attachments.length === 1 ? 'sm:col-span-2' : ''
+                        }`}
+                        style={{ borderColor: border }}
+                      >
+                        <div className="flex items-center justify-between text-xs font-medium">
+                          <span className="inline-flex items-center gap-1.5 truncate">
+                            <Mic className="h-3.5 w-3.5 text-[var(--echo-accent)] shrink-0" />
+                            <span className="truncate">{att.name}</span>
+                          </span>
+                          {att.durationSec !== undefined && (
+                            <span className="text-[11px] font-mono opacity-65 tabular-nums">
+                              {Math.floor(att.durationSec / 60)}:
+                              {String(att.durationSec % 60).padStart(2, '0')}
+                            </span>
+                          )}
+                        </div>
+                        <audio src={att.url} controls className="w-full h-8" />
+                      </div>
                     ) : (
                       <div
                         key={att.id}
@@ -589,6 +623,17 @@ export function NoteOverviewModal({
               </button>
             ) : (
               <>
+                {!isLocked && flashcards.length > 0 && onStudyFlashcards && (
+                  <button
+                    type="button"
+                    onClick={() => onStudyFlashcards(flashcards, note.title || 'Untitled Note')}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border hover:bg-black/8 dark:hover:bg-white/8 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    style={{ borderColor: border }}
+                  >
+                    <GraduationCap className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                    Study ({flashcards.length})
+                  </button>
+                )}
                 {!isLocked && (
                   <button
                     type="button"

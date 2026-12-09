@@ -1,8 +1,16 @@
-import { useEffect, useState } from "react";
-import { motion } from "motion/react";
-import { ArrowRight, Check, Cloud, Moon, Palette, Sun, X } from "lucide-react";
-import type { BuiltInColorKey } from "../types";
-import { BUILT_IN_COLOR_KEYS, BUILT_IN_PALETTES } from "../lib/palettes";
+import { useEffect, useState } from 'react';
+import { motion } from 'motion/react';
+import {
+  ArrowRight,
+  Check,
+  Cloud,
+  Moon,
+  Palette,
+  Sun,
+  X,
+} from 'lucide-react';
+import type { BuiltInColorKey } from '../types';
+import { BUILT_IN_COLOR_KEYS, BUILT_IN_PALETTES } from '../lib/palettes';
 import {
   ACCENT_PRESETS,
   SURFACE_TINTS,
@@ -12,7 +20,7 @@ import {
   getInitials,
   type LocalProfile,
   type SurfaceTintKey,
-} from "../lib/profile";
+} from '../lib/profile';
 
 interface WelcomeScreenProps {
   initialProfile: LocalProfile;
@@ -34,57 +42,55 @@ export function WelcomeScreen({
   onCancel,
 }: WelcomeScreenProps) {
   const [displayName, setDisplayName] = useState(
-    initialProfile.displayName || authUserName || "",
+    initialProfile.displayName || authUserName || ''
   );
-  const [theme, setTheme] = useState<"dark" | "light">(initialProfile.theme);
+  const [theme, setTheme] = useState<'dark' | 'light'>(initialProfile.theme);
   const [accentHex, setAccentHex] = useState(initialProfile.accentHex);
   const [surfaceTint, setSurfaceTint] = useState<SurfaceTintKey>(
-    initialProfile.surfaceTint,
+    initialProfile.surfaceTint
   );
   const [defaultNoteColor, setDefaultNoteColor] = useState<BuiltInColorKey>(
-    initialProfile.defaultNoteColor,
+    initialProfile.defaultNoteColor
+  );
+  const [localAutoSave, setLocalAutoSave] = useState<boolean>(
+    Boolean(initialProfile.localAutoSave)
   );
 
-  const isDark = theme === "dark";
+  const isDark = theme === 'dark';
   const accentFg = getContrastText(accentHex);
   const activeTint =
     SURFACE_TINTS.find((t) => t.id === surfaceTint) ?? SURFACE_TINTS[0];
   const previewBg = isDark ? activeTint.darkBg : activeTint.lightBg;
-  const previewSidebar = isDark
-    ? activeTint.darkSidebar
-    : activeTint.lightSidebar;
+  const previewSidebar = isDark ? activeTint.darkSidebar : activeTint.lightSidebar;
   const trimmedName = displayName.trim();
   const isCustomAccent = !ACCENT_PRESETS.some(
-    (p) => p.hex.toLowerCase() === accentHex.toLowerCase(),
+    (p) => p.hex.toLowerCase() === accentHex.toLowerCase()
   );
 
   // Live preview CSS variables on the underlying document while customizing
   useEffect(() => {
     const draft: LocalProfile = {
+      ...initialProfile,
       displayName: trimmedName,
       accentHex,
       surfaceTint,
       theme,
       defaultNoteColor,
+      localAutoSave,
       onboarded: initialProfile.onboarded,
     };
     applyProfileThemeVars(draft);
-    document.documentElement.classList.toggle("dark", theme === "dark");
-  }, [
-    accentHex,
-    surfaceTint,
-    theme,
-    defaultNoteColor,
-    trimmedName,
-    initialProfile.onboarded,
-  ]);
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+  }, [accentHex, surfaceTint, theme, defaultNoteColor, trimmedName, localAutoSave, initialProfile]);
 
   const buildProfile = (): LocalProfile => ({
+    ...initialProfile,
     displayName: trimmedName,
     accentHex,
     surfaceTint,
     theme,
     defaultNoteColor,
+    localAutoSave,
     onboarded: true,
   });
 
@@ -96,10 +102,7 @@ export function WelcomeScreen({
   const handleCancel = () => {
     // Restore original profile variables when dismissing edits
     applyProfileThemeVars(initialProfile);
-    document.documentElement.classList.toggle(
-      "dark",
-      initialProfile.theme === "dark",
-    );
+    document.documentElement.classList.toggle('dark', initialProfile.theme === 'dark');
     onCancel?.();
   };
 
@@ -123,8 +126,8 @@ export function WelcomeScreen({
         transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
         className={`relative w-full max-w-4xl rounded-3xl overflow-hidden border shadow-2xl grid grid-cols-1 lg:grid-cols-12 ${
           isDark
-            ? "border-white/10 text-[#F1F3F5]"
-            : "border-black/10 text-[#14161A]"
+            ? 'border-white/10 text-[#F1F3F5]'
+            : 'border-black/10 text-[#14161A]'
         }`}
         style={{ backgroundColor: previewBg }}
       >
@@ -142,7 +145,7 @@ export function WelcomeScreen({
         {/* Left Column — Live Interactive Studio Preview */}
         <div
           className={`lg:col-span-5 p-7 sm:p-9 flex flex-col justify-between border-b lg:border-b-0 lg:border-r ${
-            isDark ? "border-white/8" : "border-black/8"
+            isDark ? 'border-white/8' : 'border-black/8'
           }`}
           style={{ backgroundColor: previewSidebar }}
         >
@@ -209,13 +212,13 @@ export function WelcomeScreen({
               <div>
                 <div
                   className="text-xl font-bold tracking-tight leading-none"
-                  style={{ fontFamily: "var(--font-display)" }}
+                  style={{ fontFamily: 'var(--font-display)' }}
                 >
                   EchoFlow
                 </div>
                 <div
                   className={`text-[10px] tracking-[0.18em] uppercase mt-1 font-medium ${
-                    isDark ? "text-white/45" : "text-black/45"
+                    isDark ? 'text-white/45' : 'text-black/45'
                   }`}
                 >
                   Powered by Octesy
@@ -225,34 +228,34 @@ export function WelcomeScreen({
 
             <h1
               className="text-2xl sm:text-3xl font-semibold tracking-tight leading-tight"
-              style={{ fontFamily: "var(--font-display)" }}
+              style={{ fontFamily: 'var(--font-display)' }}
             >
               {trimmedName ? (
                 <>
-                  {getGreeting()},{" "}
+                  {getGreeting()},{' '}
                   <span style={{ color: accentHex }}>{trimmedName}</span>.
                 </>
               ) : (
                 <>
-                  Make this notebook{" "}
+                  Make this notebook{' '}
                   <span style={{ color: accentHex }}>yours</span>.
                 </>
               )}
             </h1>
             <p
               className={`mt-2.5 text-sm leading-relaxed ${
-                isDark ? "text-[#9BA3B0]" : "text-[#5A6270]"
+                isDark ? 'text-[#9BA3B0]' : 'text-[#5A6270]'
               }`}
             >
-              Start writing offline right away. Your name and colors stay saved
-              on this device—sign in only when you want cloud backup.
+              Start writing offline right away. Your name and colors stay saved on
+              this device—sign in only when you want cloud backup.
             </p>
           </div>
 
           {/* Miniature Live Workspace Preview Card */}
           <div
             className={`mt-8 rounded-2xl p-4 border shadow-lg ${
-              isDark ? "border-white/10" : "border-black/10"
+              isDark ? 'border-white/10' : 'border-black/10'
             }`}
             style={{ backgroundColor: previewBg }}
           >
@@ -266,14 +269,14 @@ export function WelcomeScreen({
                 </div>
                 <div className="min-w-0">
                   <div className="text-xs font-semibold truncate">
-                    {trimmedName || "Your Workspace"}
+                    {trimmedName || 'Your Workspace'}
                   </div>
                   <div
                     className={`text-[10px] truncate ${
-                      isDark ? "text-white/45" : "text-black/45"
+                      isDark ? 'text-white/45' : 'text-black/45'
                     }`}
                   >
-                    {isAuthenticated ? "Cloud synced" : "Local mode · Offline"}
+                    {isAuthenticated ? 'Cloud synced' : 'Local mode · Offline'}
                   </div>
                 </div>
               </div>
@@ -289,11 +292,11 @@ export function WelcomeScreen({
             <div className="relative pt-5">
               <div
                 className="h-10 rounded-t-xl mx-3 opacity-60 transition-colors"
-                style={{ backgroundColor: "#4F86E8" }}
+                style={{ backgroundColor: '#4F86E8' }}
               />
               <div
                 className="h-10 rounded-t-xl mx-1.5 -mt-6 opacity-80 transition-colors"
-                style={{ backgroundColor: "#5EA37A" }}
+                style={{ backgroundColor: '#5EA37A' }}
               />
               <div
                 className="rounded-xl p-3.5 -mt-6 shadow-md transition-colors"
@@ -303,13 +306,10 @@ export function WelcomeScreen({
                 }}
               >
                 <div className="text-xs font-bold tracking-tight">
-                  {trimmedName
-                    ? `${trimmedName}’s First Note`
-                    : "Daily Reflections"}
+                  {trimmedName ? `${trimmedName}’s First Note` : 'Daily Reflections'}
                 </div>
                 <div className="text-[11px] opacity-75 mt-1 leading-snug">
-                  Live preview of your default note deck, canvas tone, and
-                  accent color.
+                  Live preview of your default note deck, canvas tone, and accent color.
                 </div>
               </div>
             </div>
@@ -340,13 +340,13 @@ export function WelcomeScreen({
                 placeholder="Enter your name (e.g. Mustaquim)"
                 className={`w-full px-4 py-3 rounded-xl text-sm border outline-none transition-colors ${
                   isDark
-                    ? "bg-white/[0.04] border-white/12 placeholder:text-white/30 focus:border-white/40"
-                    : "bg-black/[0.03] border-black/12 placeholder:text-black/35 focus:border-black/40"
+                    ? 'bg-white/[0.04] border-white/12 placeholder:text-white/30 focus:border-white/40'
+                    : 'bg-black/[0.03] border-black/12 placeholder:text-black/35 focus:border-black/40'
                 }`}
               />
               <p
                 className={`mt-1.5 text-[11px] ${
-                  isDark ? "text-white/45" : "text-black/50"
+                  isDark ? 'text-white/45' : 'text-black/50'
                 }`}
               >
                 Displayed inside your workspace even without logging in.
@@ -361,11 +361,11 @@ export function WelcomeScreen({
               <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
-                  onClick={() => setTheme("dark")}
+                  onClick={() => setTheme('dark')}
                   className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
                     isDark
-                      ? "border-transparent shadow-sm"
-                      : "border-black/12 hover:bg-black/5"
+                      ? 'border-transparent shadow-sm'
+                      : 'border-black/12 hover:bg-black/5'
                   }`}
                   style={
                     isDark
@@ -378,11 +378,11 @@ export function WelcomeScreen({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setTheme("light")}
+                  onClick={() => setTheme('light')}
                   className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
                     !isDark
-                      ? "border-transparent shadow-sm"
-                      : "border-white/12 hover:bg-white/5"
+                      ? 'border-transparent shadow-sm'
+                      : 'border-white/12 hover:bg-white/5'
                   }`}
                   style={
                     !isDark
@@ -419,8 +419,8 @@ export function WelcomeScreen({
                       onClick={() => setAccentHex(preset.hex)}
                       className={`h-9 w-9 rounded-xl flex items-center justify-center transition-transform cursor-pointer ${
                         selected
-                          ? "scale-110 ring-2 ring-offset-2 ring-current"
-                          : "hover:scale-105"
+                          ? 'scale-110 ring-2 ring-offset-2 ring-current'
+                          : 'hover:scale-105'
                       }`}
                       style={{
                         backgroundColor: preset.hex,
@@ -437,9 +437,9 @@ export function WelcomeScreen({
                   title="Pick any custom color"
                   className={`relative h-9 px-3 rounded-xl border inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer transition-colors ${
                     isDark
-                      ? "border-white/15 hover:bg-white/8"
-                      : "border-black/15 hover:bg-black/5"
-                  } ${isCustomAccent ? "ring-2 ring-current" : ""}`}
+                      ? 'border-white/15 hover:bg-white/8'
+                      : 'border-black/15 hover:bg-black/5'
+                  } ${isCustomAccent ? 'ring-2 ring-current' : ''}`}
                 >
                   <Palette className="h-3.5 w-3.5" />
                   <span>Custom</span>
@@ -463,9 +463,7 @@ export function WelcomeScreen({
                 {SURFACE_TINTS.map((tint) => {
                   const selected = tint.id === surfaceTint;
                   const swatchBg = isDark ? tint.darkBg : tint.lightBg;
-                  const swatchSide = isDark
-                    ? tint.darkSidebar
-                    : tint.lightSidebar;
+                  const swatchSide = isDark ? tint.darkSidebar : tint.lightSidebar;
                   return (
                     <button
                       key={tint.id}
@@ -474,25 +472,19 @@ export function WelcomeScreen({
                       className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-medium transition-all cursor-pointer ${
                         selected
                           ? isDark
-                            ? "border-white/60 bg-white/8"
-                            : "border-black/60 bg-black/5"
+                            ? 'border-white/60 bg-white/8'
+                            : 'border-black/60 bg-black/5'
                           : isDark
-                            ? "border-white/10 hover:border-white/25"
-                            : "border-black/10 hover:border-black/25"
+                            ? 'border-white/10 hover:border-white/25'
+                            : 'border-black/10 hover:border-black/25'
                       }`}
                     >
                       <span
                         className="h-4 w-4 rounded-md border border-black/20 dark:border-white/20 overflow-hidden flex shrink-0"
                         aria-hidden="true"
                       >
-                        <span
-                          className="w-1/2 h-full"
-                          style={{ backgroundColor: swatchSide }}
-                        />
-                        <span
-                          className="w-1/2 h-full"
-                          style={{ backgroundColor: swatchBg }}
-                        />
+                        <span className="w-1/2 h-full" style={{ backgroundColor: swatchSide }} />
+                        <span className="w-1/2 h-full" style={{ backgroundColor: swatchBg }} />
                       </span>
                       <span className="truncate">{tint.label}</span>
                     </button>
@@ -518,23 +510,47 @@ export function WelcomeScreen({
                       aria-label={`Default note color: ${palette.label}`}
                       onClick={() => setDefaultNoteColor(key)}
                       className={`h-7 w-7 rounded-lg flex items-center justify-center transition-transform cursor-pointer ${
-                        selected
-                          ? "scale-110 ring-2 ring-current"
-                          : "opacity-80 hover:opacity-100"
+                        selected ? 'scale-110 ring-2 ring-current' : 'opacity-80 hover:opacity-100'
                       }`}
                       style={{
                         backgroundColor: palette.swatch,
                         color: getContrastText(palette.swatch),
                       }}
                     >
-                      {selected && (
-                        <Check className="h-3.5 w-3.5 stroke-[2.6]" />
-                      )}
+                      {selected && <Check className="h-3.5 w-3.5 stroke-[2.6]" />}
                     </button>
                   );
                 })}
               </div>
             </div>
+
+            {/* Optional Local Device Auto-Save Toggle */}
+            <label
+              className={`flex items-start justify-between gap-3 p-3.5 rounded-xl border cursor-pointer transition-colors ${
+                isDark
+                  ? 'border-white/10 bg-white/[0.03] hover:border-white/20'
+                  : 'border-black/10 bg-black/[0.025] hover:border-black/20'
+              }`}
+            >
+              <div>
+                <div className="text-xs font-semibold">
+                  Auto-save notes on this device (no account required)
+                </div>
+                <div
+                  className={`text-[11px] mt-0.5 ${
+                    isDark ? 'text-white/55' : 'text-black/55'
+                  }`}
+                >
+                  Turn on to keep notes locally across restarts, or leave off for ephemeral Guest Mode.
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={localAutoSave}
+                onChange={(e) => setLocalAutoSave(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded accent-[var(--echo-accent)] shrink-0 cursor-pointer"
+              />
+            </label>
           </div>
 
           {/* Actions */}
@@ -544,13 +560,13 @@ export function WelcomeScreen({
               className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl text-sm font-semibold shadow-md transition-opacity hover:opacity-92 cursor-pointer"
               style={{ backgroundColor: accentHex, color: accentFg }}
             >
-              <span>{isEditing ? "Save Appearance" : "Enter EchoFlow"}</span>
+              <span>{isEditing ? 'Save Appearance' : 'Enter EchoFlow'}</span>
               <ArrowRight className="h-4 w-4" />
             </button>
 
             {!isAuthenticated && (
               <div className="flex items-center justify-center gap-2 text-xs">
-                <span className={isDark ? "text-white/50" : "text-black/55"}>
+                <span className={isDark ? 'text-white/50' : 'text-black/55'}>
                   Want cloud save &amp; sync?
                 </span>
                 <button

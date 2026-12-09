@@ -5,13 +5,141 @@ import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import {
   AlertTriangle,
+  Check,
   ChevronDown,
   ChevronRight,
+  Copy,
   Info,
   Lightbulb,
   StickyNote,
 } from 'lucide-react';
 import { slugifyHeading } from '../lib/wikiLinks';
+
+const CODE_KEYWORDS = new Set([
+  'import', 'export', 'from', 'default', 'const', 'let', 'var', 'function',
+  'return', 'if', 'else', 'for', 'while', 'switch', 'case', 'break',
+  'continue', 'try', 'catch', 'finally', 'throw', 'async', 'await', 'new',
+  'class', 'extends', 'implements', 'interface', 'type', 'enum', 'public',
+  'private', 'protected', 'true', 'false', 'null', 'undefined', 'void',
+  'def', 'elif', 'lambda', 'with', 'as', 'in', 'not', 'and', 'or', 'None',
+  'True', 'False', 'SELECT', 'FROM', 'WHERE', 'INSERT', 'INTO', 'UPDATE',
+  'DELETE', 'CREATE', 'TABLE', 'JOIN', 'ON', 'ORDER', 'BY', 'GROUP', 'AS',
+]);
+
+function highlightCodeLine(line: string, keyPrefix: string): ReactNode[] {
+  const tokenRegex =
+    /(\/\/.*$|#.*$|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\b\d+(?:\.\d+)?\b|\b[A-Za-z_][A-Za-z0-9_]*\b)/gm;
+  const parts: ReactNode[] = [];
+  let lastIdx = 0;
+  let match: RegExpExecArray | null;
+  let k = 0;
+
+  while ((match = tokenRegex.exec(line)) !== null) {
+    if (match.index > lastIdx) {
+      parts.push(line.slice(lastIdx, match.index));
+    }
+    const token = match[0];
+    if (token.startsWith('//') || token.startsWith('#')) {
+      parts.push(
+        <span key={`${keyPrefix}-${k++}`} className="text-[#7D8590] italic">
+          {token}
+        </span>
+      );
+    } else if (
+      token.startsWith('"') ||
+      token.startsWith("'") ||
+      token.startsWith('`')
+    ) {
+      parts.push(
+        <span key={`${keyPrefix}-${k++}`} className="text-[#A5D6FF]">
+          {token}
+        </span>
+      );
+    } else if (/^\d/.test(token)) {
+      parts.push(
+        <span key={`${keyPrefix}-${k++}`} className="text-[#F2CC60]">
+          {token}
+        </span>
+      );
+    } else if (CODE_KEYWORDS.has(token)) {
+      parts.push(
+        <span key={`${keyPrefix}-${k++}`} className="text-[#FF7B72] font-medium">
+          {token}
+        </span>
+      );
+    } else if (/^[A-Z][A-Za-z0-9_]*$/.test(token)) {
+      parts.push(
+        <span key={`${keyPrefix}-${k++}`} className="text-[#FFA657]">
+          {token}
+        </span>
+      );
+    } else {
+      parts.push(token);
+    }
+    lastIdx = match.index + token.length;
+  }
+
+  if (lastIdx < line.length) {
+    parts.push(line.slice(lastIdx));
+  }
+  return parts.length > 0 ? parts : [''];
+}
+
+function CodeBlock({
+  code,
+  language,
+}: {
+  code: string;
+  language: string;
+}) {
+  const [copied, setCopied] = useState(false);
+  const cleanCode = code.replace(/\n$/, '');
+  const lines = cleanCode.split('\n');
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(cleanCode);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
+
+  return (
+    <div className="my-3.5 rounded-xl border border-white/10 bg-[#0D1117] text-[#E6EDF3] overflow-hidden not-prose">
+      <div className="flex items-center justify-between px-3.5 py-2 border-b border-white/8 bg-white/[0.03] text-[11px] font-mono text-[#8B949E]">
+        <span className="uppercase tracking-wider">{language || 'code'}</span>
+        <button
+          type="button"
+          onClick={() => void handleCopy()}
+          className="inline-flex items-center gap-1 px-2 py-0.5 rounded hover:bg-white/10 text-[#C9D1D9] transition-colors cursor-pointer"
+        >
+          {copied ? (
+            <>
+              <Check className="h-3 w-3 text-emerald-400" />
+              <span className="text-emerald-400">Copied</span>
+            </>
+          ) : (
+            <>
+              <Copy className="h-3 w-3" />
+              <span>Copy</span>
+            </>
+          )}
+        </button>
+      </div>
+      <pre className="!my-0 !p-3.5 !bg-transparent !border-0 overflow-x-auto text-[12.5px] leading-relaxed font-mono">
+        <code className="!bg-transparent !p-0">
+          {lines.map((line, i) => (
+            <div key={i} className="whitespace-pre">
+              {highlightCodeLine(line, `l${i}`)}
+            </div>
+          ))}
+        </code>
+      </pre>
+    </div>
+  );
+}
 
 interface RichMarkdownProps {
   content: string;
@@ -212,7 +340,7 @@ function MarkdownChunk({
       rehypePlugins={[rehypeKatex]}
       urlTransform={(url) => {
         if (url.startsWith('wikilink://')) return url;
-        if (/^(https?:|mailto:|data:image\/|\/)/i.test(url)) return url;
+        if (/^(https?:|mailto:|data:(?:image|audio)\/|\/)/i.test(url)) return url;
         return '';
       }}
       components={{
@@ -265,10 +393,20 @@ function MarkdownChunk({
           }
           return <blockquote>{children}</blockquote>;
         },
+        pre: ({ children }) => <>{children}</>,
         code: ({ className, children, ...props }) => {
-          const isMermaid = className?.includes('language-mermaid');
-          if (isMermaid) {
-            return <MermaidBlock code={String(children)} isDark={isDark} />;
+          const langMatch = className?.match(/language-([a-zA-Z0-9_-]+)/);
+          const codeStr = String(children);
+          if (langMatch?.[1] === 'mermaid') {
+            return <MermaidBlock code={codeStr} isDark={isDark} />;
+          }
+          if (langMatch || codeStr.includes('\n')) {
+            return (
+              <CodeBlock
+                code={codeStr}
+                language={langMatch?.[1] ?? 'text'}
+              />
+            );
           }
           return (
             <code className={className} {...props}>

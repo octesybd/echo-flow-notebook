@@ -10,6 +10,7 @@ import {
   Film,
   Image as ImageIcon,
   Lock,
+  Mic,
   MoreHorizontal,
   Pencil,
   Pin,
@@ -314,6 +315,7 @@ function NoteCardSurface({
   const firstImage = note.attachments.find((a) => a.type === 'image');
   const videoCount = note.attachments.filter((a) => a.type === 'video').length;
   const imageCount = note.attachments.filter((a) => a.type === 'image').length;
+  const audioCount = note.attachments.filter((a) => a.type === 'audio').length;
   const preview = note.isEncrypted
     ? 'Encrypted with AES-GCM-256. Click to enter passphrase and unlock.'
     : stripMarkdownPreview(note.content);
@@ -485,6 +487,12 @@ function NoteCardSurface({
               <span className="inline-flex items-center gap-0.5">
                 <Film className="h-3 w-3" />
                 {videoCount}
+              </span>
+            )}
+            {audioCount > 0 && (
+              <span className="inline-flex items-center gap-0.5">
+                <Mic className="h-3 w-3" />
+                {audioCount}
               </span>
             )}
             {!note.isEncrypted && (

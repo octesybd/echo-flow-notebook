@@ -1,38 +1,49 @@
 export type BuiltInColorKey =
-  | 'amber'
-  | 'sage'
-  | 'cobalt'
-  | 'rose'
-  | 'violet'
-  | 'teal'
-  | 'sand'
-  | 'graphite';
+  | "amber"
+  | "sage"
+  | "cobalt"
+  | "rose"
+  | "violet"
+  | "teal"
+  | "sand"
+  | "graphite";
 
 export type NoteColorKey = BuiltInColorKey | `custom:${string}`;
 
 export type NoteFontKey =
-  | 'sans'
-  | 'serif'
-  | 'mono'
-  | 'caveat'
-  | 'kalam'
-  | 'indie'
-  | 'shadows'
-  | 'patrick'
-  | 'dancing'
-  | 'apple'
-  | 'reenie'
-  | 'architects';
+  | "sans"
+  | "serif"
+  | "mono"
+  | "caveat"
+  | "kalam"
+  | "indie"
+  | "shadows"
+  | "patrick"
+  | "dancing"
+  | "apple"
+  | "reenie"
+  | "architects";
 
-export type ViewMode = 'stacked' | 'grid' | 'list' | 'graph';
+export type ViewMode =
+  | "stacked"
+  | "grid"
+  | "list"
+  | "board"
+  | "calendar"
+  | "graph";
+
+export type BoardStatus = "todo" | "in_progress" | "done";
+
+export type RecurrenceRule = "none" | "daily" | "weekly";
 
 export interface NoteAttachment {
   id: string;
   name: string;
-  type: 'image' | 'video';
+  type: "image" | "video" | "audio";
   mimeType: string;
   url: string; // Either generated asset path or base64 data URL stored offline in IndexedDB
   size?: number;
+  durationSec?: number;
   addedAt: number;
 }
 
@@ -49,7 +60,7 @@ export interface EncryptedPayload {
   ciphertext: string; // base64
   iv: string; // base64
   salt: string; // base64
-  algorithm: 'AES-GCM-256';
+  algorithm: "AES-GCM-256";
   iterations: number;
 }
 
@@ -67,8 +78,10 @@ export interface Note {
   pinned: boolean;
   archived: boolean;
   isDraft?: boolean;
+  boardStatus?: BoardStatus; // Kanban column status
   deletedAt?: number; // Soft-delete timestamp (30-day Trash retention)
   dueAt?: number; // Optional reminder / deadline timestamp
+  recurrence?: RecurrenceRule; // Optional repeating reminder cadence
   wordGoal?: number; // Optional per-note writing goal
   sortOrder?: number; // Manual drag-and-drop ordering
   snapshots?: NoteSnapshot[]; // Version history snapshots
@@ -93,20 +106,20 @@ export interface CustomColorScheme {
 
 export interface SyncQueueItem {
   id: string; // note id
-  action: 'upsert' | 'delete';
+  action: "upsert" | "delete";
   updatedAt: number;
 }
 
 export type SoundscapeId =
-  | 'rain'
-  | 'forest'
-  | 'fireplace'
-  | 'cafe'
-  | 'brown'
-  | 'drone';
+  | "rain"
+  | "forest"
+  | "fireplace"
+  | "cafe"
+  | "brown"
+  | "drone";
 
 export interface AppSettings {
-  theme: 'dark' | 'light';
+  theme: "dark" | "light";
   viewMode: ViewMode;
   defaultFont: NoteFontKey;
   defaultColor: NoteColorKey;
@@ -131,5 +144,6 @@ export interface NoteFolder {
   name: string;
   color: NoteColorKey;
   customHex?: string;
+  parentId?: string;
   createdAt: number;
 }

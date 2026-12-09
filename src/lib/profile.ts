@@ -1,15 +1,21 @@
-import type { BuiltInColorKey, ViewMode } from "../types";
+import type { BuiltInColorKey, ViewMode } from '../types';
 
-export type SurfaceTintKey = "default" | "warm" | "cool" | "forest";
+export type SurfaceTintKey = 'default' | 'warm' | 'cool' | 'forest';
 
 export interface LocalProfile {
   displayName: string;
   accentHex: string;
   surfaceTint: SurfaceTintKey;
-  theme: "dark" | "light";
+  theme: 'dark' | 'light';
   defaultNoteColor: BuiltInColorKey;
   defaultViewMode?: ViewMode;
   dailyWordGoal?: number;
+  localAutoSave?: boolean;
+  notificationsEnabled?: boolean;
+  pinHash?: string;
+  pinSalt?: string;
+  autoLockMinutes?: number;
+  githubRepo?: string;
   onboarded: boolean;
 }
 
@@ -29,60 +35,71 @@ export interface SurfaceTintPreset {
 }
 
 export const ACCENT_PRESETS: AccentPreset[] = [
-  { id: "amber", label: "Amber Gold", hex: "#E5A235" },
-  { id: "cobalt", label: "Cobalt Blue", hex: "#4F86E8" },
-  { id: "sage", label: "Sage Green", hex: "#5EA37A" },
-  { id: "rose", label: "Rose Coral", hex: "#E06D7A" },
-  { id: "violet", label: "Violet Dusk", hex: "#9B7BF7" },
-  { id: "teal", label: "Teal Mist", hex: "#3CA6A6" },
+  { id: 'amber', label: 'Amber Gold', hex: '#E5A235' },
+  { id: 'cobalt', label: 'Cobalt Blue', hex: '#4F86E8' },
+  { id: 'sage', label: 'Sage Green', hex: '#5EA37A' },
+  { id: 'rose', label: 'Rose Coral', hex: '#E06D7A' },
+  { id: 'violet', label: 'Violet Dusk', hex: '#9B7BF7' },
+  { id: 'teal', label: 'Teal Mist', hex: '#3CA6A6' },
 ];
 
 export const SURFACE_TINTS: SurfaceTintPreset[] = [
   {
-    id: "default",
-    label: "Obsidian",
-    darkBg: "#0B0D10",
-    darkSidebar: "#111419",
-    lightBg: "#F6F5F1",
-    lightSidebar: "#EFECE5",
+    id: 'default',
+    label: 'Obsidian',
+    darkBg: '#0B0D10',
+    darkSidebar: '#111419',
+    lightBg: '#F6F5F1',
+    lightSidebar: '#EFECE5',
   },
   {
-    id: "warm",
-    label: "Espresso",
-    darkBg: "#120F0D",
-    darkSidebar: "#1A1512",
-    lightBg: "#FAF5EE",
-    lightSidebar: "#F2E9DC",
+    id: 'warm',
+    label: 'Espresso',
+    darkBg: '#120F0D',
+    darkSidebar: '#1A1512',
+    lightBg: '#FAF5EE',
+    lightSidebar: '#F2E9DC',
   },
   {
-    id: "cool",
-    label: "Midnight",
-    darkBg: "#0A0E16",
-    darkSidebar: "#101622",
-    lightBg: "#F2F5FA",
-    lightSidebar: "#E6ECF5",
+    id: 'cool',
+    label: 'Midnight',
+    darkBg: '#0A0E16',
+    darkSidebar: '#101622',
+    lightBg: '#F2F5FA',
+    lightSidebar: '#E6ECF5',
   },
   {
-    id: "forest",
-    label: "Pine",
-    darkBg: "#0B120E",
-    darkSidebar: "#111B15",
-    lightBg: "#F1F6F2",
-    lightSidebar: "#E4EDE6",
+    id: 'forest',
+    label: 'Pine',
+    darkBg: '#0B120E',
+    darkSidebar: '#111B15',
+    lightBg: '#F1F6F2',
+    lightSidebar: '#E4EDE6',
   },
 ];
 
-const STORAGE_KEY = "echoflow_profile_v1";
-const VALID_VIEW_MODES: ViewMode[] = ["stacked", "grid", "list", "graph"];
+const STORAGE_KEY = 'echoflow_profile_v1';
+const VALID_VIEW_MODES: ViewMode[] = [
+  'stacked',
+  'grid',
+  'list',
+  'board',
+  'calendar',
+  'graph',
+];
 
 export const DEFAULT_LOCAL_PROFILE: LocalProfile = {
-  displayName: "",
-  accentHex: "#E5A235",
-  surfaceTint: "default",
-  theme: "dark",
-  defaultNoteColor: "amber",
-  defaultViewMode: "stacked",
+  displayName: '',
+  accentHex: '#E5A235',
+  surfaceTint: 'default',
+  theme: 'dark',
+  defaultNoteColor: 'amber',
+  defaultViewMode: 'stacked',
   dailyWordGoal: 500,
+  localAutoSave: false,
+  notificationsEnabled: false,
+  autoLockMinutes: 0,
+  githubRepo: '',
   onboarded: false,
 };
 
@@ -92,30 +109,54 @@ export function isValidHexColor(hex: string): boolean {
 
 /** Returns dark ink or pure white depending on perceptual luminance of a hex color. */
 export function getContrastText(hex: string): string {
-  if (!isValidHexColor(hex)) return "#171208";
+  if (!isValidHexColor(hex)) return '#171208';
   const r = parseInt(hex.slice(1, 3), 16) / 255;
   const g = parseInt(hex.slice(3, 5), 16) / 255;
   const b = parseInt(hex.slice(5, 7), 16) / 255;
   const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-  return lum > 0.57 ? "#171208" : "#FFFFFF";
+  return lum > 0.57 ? '#171208' : '#FFFFFF';
 }
 
 export function getInitials(name: string): string {
   const cleaned = name.trim();
-  if (!cleaned) return "EF";
+  if (!cleaned) return 'EF';
   return cleaned
     .split(/\s+/)
     .map((word) => word[0])
-    .join("")
+    .join('')
     .slice(0, 2)
     .toUpperCase();
 }
 
 export function getGreeting(now = new Date()): string {
   const hour = now.getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 17) return "Good afternoon";
-  return "Good evening";
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+export function generatePinSalt(): string {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export async function hashVaultPin(pin: string, salt: string): Promise<string> {
+  const data = new TextEncoder().encode(`${salt}::${pin}`);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(digest), (b) =>
+    b.toString(16).padStart(2, '0')
+  ).join('');
+}
+
+export async function verifyVaultPin(
+  pin: string,
+  salt: string | undefined,
+  expectedHash: string | undefined
+): Promise<boolean> {
+  if (!salt || !expectedHash) return true;
+  const candidate = await hashVaultPin(pin, salt);
+  return candidate === expectedHash;
 }
 
 export function loadLocalProfile(): LocalProfile {
@@ -125,34 +166,43 @@ export function loadLocalProfile(): LocalProfile {
     const parsed = JSON.parse(raw) as Partial<LocalProfile>;
     return {
       displayName:
-        typeof parsed.displayName === "string"
-          ? parsed.displayName.slice(0, 48)
-          : "",
+        typeof parsed.displayName === 'string' ? parsed.displayName.slice(0, 48) : '',
       accentHex:
-        typeof parsed.accentHex === "string" &&
-        isValidHexColor(parsed.accentHex)
+        typeof parsed.accentHex === 'string' && isValidHexColor(parsed.accentHex)
           ? parsed.accentHex
           : DEFAULT_LOCAL_PROFILE.accentHex,
       surfaceTint: SURFACE_TINTS.some((t) => t.id === parsed.surfaceTint)
         ? (parsed.surfaceTint as SurfaceTintKey)
         : DEFAULT_LOCAL_PROFILE.surfaceTint,
-      theme: parsed.theme === "light" ? "light" : "dark",
+      theme: parsed.theme === 'light' ? 'light' : 'dark',
       defaultNoteColor:
-        typeof parsed.defaultNoteColor === "string"
+        typeof parsed.defaultNoteColor === 'string'
           ? (parsed.defaultNoteColor as BuiltInColorKey)
           : DEFAULT_LOCAL_PROFILE.defaultNoteColor,
       defaultViewMode:
-        typeof parsed.defaultViewMode === "string" &&
+        typeof parsed.defaultViewMode === 'string' &&
         VALID_VIEW_MODES.includes(parsed.defaultViewMode as ViewMode)
           ? (parsed.defaultViewMode as ViewMode)
           : DEFAULT_LOCAL_PROFILE.defaultViewMode,
       dailyWordGoal:
-        typeof parsed.dailyWordGoal === "number" &&
+        typeof parsed.dailyWordGoal === 'number' &&
         Number.isFinite(parsed.dailyWordGoal) &&
         parsed.dailyWordGoal >= 50 &&
         parsed.dailyWordGoal <= 10000
           ? Math.round(parsed.dailyWordGoal)
           : DEFAULT_LOCAL_PROFILE.dailyWordGoal,
+      localAutoSave: Boolean(parsed.localAutoSave),
+      notificationsEnabled: Boolean(parsed.notificationsEnabled),
+      pinHash: typeof parsed.pinHash === 'string' ? parsed.pinHash : undefined,
+      pinSalt: typeof parsed.pinSalt === 'string' ? parsed.pinSalt : undefined,
+      autoLockMinutes:
+        typeof parsed.autoLockMinutes === 'number' &&
+        Number.isFinite(parsed.autoLockMinutes) &&
+        parsed.autoLockMinutes >= 0
+          ? parsed.autoLockMinutes
+          : 0,
+      githubRepo:
+        typeof parsed.githubRepo === 'string' ? parsed.githubRepo.slice(0, 120) : '',
       onboarded: Boolean(parsed.onboarded),
     };
   } catch {
@@ -169,7 +219,7 @@ export function saveLocalProfile(profile: LocalProfile): void {
 }
 
 export function applyProfileThemeVars(profile: LocalProfile): void {
-  if (typeof document === "undefined") return;
+  if (typeof document === 'undefined') return;
   const root = document.documentElement;
   const accent = isValidHexColor(profile.accentHex)
     ? profile.accentHex
@@ -177,10 +227,10 @@ export function applyProfileThemeVars(profile: LocalProfile): void {
   const tint =
     SURFACE_TINTS.find((t) => t.id === profile.surfaceTint) ?? SURFACE_TINTS[0];
 
-  root.style.setProperty("--echo-accent", accent);
-  root.style.setProperty("--echo-accent-fg", getContrastText(accent));
-  root.style.setProperty("--echo-bg-dark", tint.darkBg);
-  root.style.setProperty("--echo-sidebar-dark", tint.darkSidebar);
-  root.style.setProperty("--echo-bg-light", tint.lightBg);
-  root.style.setProperty("--echo-sidebar-light", tint.lightSidebar);
+  root.style.setProperty('--echo-accent', accent);
+  root.style.setProperty('--echo-accent-fg', getContrastText(accent));
+  root.style.setProperty('--echo-bg-dark', tint.darkBg);
+  root.style.setProperty('--echo-sidebar-dark', tint.darkSidebar);
+  root.style.setProperty('--echo-bg-light', tint.lightBg);
+  root.style.setProperty('--echo-sidebar-light', tint.lightSidebar);
 }

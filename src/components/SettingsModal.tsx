@@ -1,9 +1,15 @@
-import { useEffect, useState } from "react";
-import { motion } from "motion/react";
+import { useEffect, useRef, useState } from 'react';
+import { motion } from 'motion/react';
 import {
+  Bell,
+  CalendarDays,
   Check,
   Cloud,
+  Columns3,
+  Download,
+  HardDrive,
   Info,
+  KeyRound,
   Layers,
   LayoutGrid,
   List,
@@ -13,42 +19,69 @@ import {
   Moon,
   Network,
   Palette,
+  RefreshCw,
   RotateCcw,
+  Shield,
   SlidersHorizontal,
   Sparkles,
   Sun,
+  Upload,
   User,
   X,
-} from "lucide-react";
-import type { AuthUser, BuiltInColorKey, ViewMode } from "../types";
-import { BUILT_IN_COLOR_KEYS, BUILT_IN_PALETTES } from "../lib/palettes";
+} from 'lucide-react';
+import type {
+  AuthUser,
+  BuiltInColorKey,
+  CustomColorScheme,
+  Note,
+  NoteFolder,
+  ViewMode,
+} from '../types';
+import { BUILT_IN_COLOR_KEYS, BUILT_IN_PALETTES } from '../lib/palettes';
+import {
+  exportEncryptedVault,
+  exportVaultJson,
+  parseVaultBackup,
+} from '../lib/export';
 import {
   ACCENT_PRESETS,
   DEFAULT_LOCAL_PROFILE,
   SURFACE_TINTS,
   applyProfileThemeVars,
+  generatePinSalt,
   getContrastText,
   getGreeting,
   getInitials,
+  hashVaultPin,
   type LocalProfile,
   type SurfaceTintKey,
-} from "../lib/profile";
+} from '../lib/profile';
 
-export type SettingsTab = "appearance" | "profile" | "workspace" | "about";
+export type SettingsTab = 'appearance' | 'profile' | 'workspace' | 'security' | 'about';
 
 interface SettingsModalProps {
   initialTab?: SettingsTab;
   profile: LocalProfile;
-  theme: "dark" | "light";
+  theme: 'dark' | 'light';
   viewMode: ViewMode;
   dailyWordGoal: number;
   authUser: AuthUser | null;
   appVersion: string;
+  notes: Note[];
+  folders: NoteFolder[];
+  customPalettes: CustomColorScheme[];
   onUpdateProfile: (next: LocalProfile) => void;
   onChangeViewMode: (mode: ViewMode) => void;
   onChangeDailyWordGoal: (goal: number) => void;
-  onOpenAuth: (mode: "login" | "signup") => void;
+  onOpenAuth: (mode: 'login' | 'signup') => void;
   onSignOut: () => void;
+  onLockNow: () => void;
+  onImportVault: (
+    notes: Note[],
+    palettes: CustomColorScheme[],
+    folders?: NoteFolder[]
+  ) => Promise<void>;
+  onNotify: (msg: string) => void;
   onReopenWelcome: () => void;
   onClose: () => void;
 }
@@ -56,47 +89,73 @@ interface SettingsModalProps {
 const GOAL_PRESETS = [250, 500, 750, 1000, 1500, 2000];
 
 const SHORTCUTS = [
-  { keys: "Ctrl + K", label: "Focus search bar" },
-  { keys: "Ctrl + Shift + P", label: "Open Command Palette" },
-  { keys: "Ctrl + Shift + N", label: "Toggle Quick Scratchpad" },
-  { keys: "/", label: "Slash commands inside editor" },
-  { keys: "[[", label: "Link to another note" },
-  { keys: "Esc", label: "Close open modal or drawer" },
+  { keys: 'Ctrl + K', label: 'Focus search bar' },
+  { keys: 'Ctrl + Shift + P', label: 'Open Command Palette' },
+  { keys: 'Ctrl + Shift + N', label: 'Toggle Quick Scratchpad' },
+  { keys: '/', label: 'Slash commands inside editor' },
+  { keys: '[[', label: 'Link to another note' },
+  { keys: 'Esc', label: 'Close open modal or drawer' },
 ];
 
 export function SettingsModal({
-  initialTab = "appearance",
+  initialTab = 'appearance',
   profile,
   theme,
   viewMode,
   dailyWordGoal,
   authUser,
   appVersion,
+  notes,
+  folders,
+  customPalettes,
   onUpdateProfile,
   onChangeViewMode,
   onChangeDailyWordGoal,
   onOpenAuth,
   onSignOut,
+  onLockNow,
+  onImportVault,
+  onNotify,
   onReopenWelcome,
   onClose,
 }: SettingsModalProps) {
   const [tab, setTab] = useState<SettingsTab>(initialTab);
-  const [nameInput, setNameInput] = useState(
-    profile.displayName || authUser?.name || "",
-  );
+  const [nameInput, setNameInput] = useState(profile.displayName || authUser?.name || '');
+
+  // Vault PIN editor state
+  const [newPin, setNewPin] = useState('');
+  const [confirmPin, setConfirmPin] = useState('');
+  const [pinError, setPinError] = useState('');
+
+  // Encrypted backup / restore state
+  const [showEncExport, setShowEncExport] = useState(false);
+  const [encPassphrase, setEncPassphrase] = useState('');
+  const [pendingBackupRaw, setPendingBackupRaw] = useState<string | null>(null);
+  const [importPassphrase, setImportPassphrase] = useState('');
+  const [importError, setImportError] = useState('');
+  const backupFileRef = useRef<HTMLInputElement>(null);
+
+  // Release / update checker state
+  const [repoInput, setRepoInput] = useState(profile.githubRepo || '');
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [updateStatus, setUpdateStatus] = useState<{
+    kind: 'latest' | 'available' | 'error';
+    text: string;
+    url?: string;
+  } | null>(null);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === 'Escape') onClose();
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
 
-  const isDark = theme === "dark";
+  const isDark = theme === 'dark';
   const accentFg = getContrastText(profile.accentHex);
   const isCustomAccent = !ACCENT_PRESETS.some(
-    (p) => p.hex.toLowerCase() === profile.accentHex.toLowerCase(),
+    (p) => p.hex.toLowerCase() === profile.accentHex.toLowerCase()
   );
 
   const patchProfile = (partial: Partial<LocalProfile>) => {
@@ -115,18 +174,180 @@ export function SettingsModal({
       accentHex: DEFAULT_LOCAL_PROFILE.accentHex,
       surfaceTint: DEFAULT_LOCAL_PROFILE.surfaceTint,
       defaultNoteColor: DEFAULT_LOCAL_PROFILE.defaultNoteColor,
-      theme: "dark",
+      theme: 'dark',
     });
   };
 
+  const handleSavePin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPinError('');
+    const cleaned = newPin.trim();
+    if (cleaned.length < 4) {
+      setPinError('PIN must be at least 4 characters.');
+      return;
+    }
+    if (cleaned !== confirmPin.trim()) {
+      setPinError('PIN confirmation does not match.');
+      return;
+    }
+    const salt = generatePinSalt();
+    const hash = await hashVaultPin(cleaned, salt);
+    patchProfile({
+      pinSalt: salt,
+      pinHash: hash,
+      autoLockMinutes: profile.autoLockMinutes && profile.autoLockMinutes > 0 ? profile.autoLockMinutes : 5,
+    });
+    setNewPin('');
+    setConfirmPin('');
+    onNotify('Master Vault PIN enabled.');
+  };
+
+  const handleClearPin = () => {
+    patchProfile({ pinSalt: undefined, pinHash: undefined, autoLockMinutes: 0 });
+    setNewPin('');
+    setConfirmPin('');
+    setPinError('');
+    onNotify('Master Vault PIN removed.');
+  };
+
+  const handleToggleNotifications = async () => {
+    if (profile.notificationsEnabled) {
+      patchProfile({ notificationsEnabled: false });
+      onNotify('Desktop reminder notifications turned off.');
+      return;
+    }
+    if (typeof Notification === 'undefined') {
+      onNotify('Notifications are not supported in this browser.');
+      return;
+    }
+    let perm = Notification.permission;
+    if (perm === 'default') {
+      perm = await Notification.requestPermission();
+    }
+    if (perm !== 'granted') {
+      onNotify('Notification permission denied by browser/OS.');
+      return;
+    }
+    patchProfile({ notificationsEnabled: true });
+    onNotify('Desktop reminder notifications enabled.');
+  };
+
+  const handleImportBackupFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      setImportError('');
+      try {
+        const data = await parseVaultBackup(text);
+        await onImportVault(data.notes, data.customPalettes, data.folders);
+        onNotify(`Restored ${data.notes.length} notes from backup.`);
+      } catch (err) {
+        if (err instanceof Error && err.message === 'PASSPHRASE_REQUIRED') {
+          setPendingBackupRaw(text);
+          setImportPassphrase('');
+        } else {
+          throw err;
+        }
+      }
+    } catch {
+      onNotify('Invalid backup file.');
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  const handleDecryptBackupImport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pendingBackupRaw || !importPassphrase.trim()) return;
+    setImportError('');
+    try {
+      const data = await parseVaultBackup(pendingBackupRaw, importPassphrase.trim());
+      await onImportVault(data.notes, data.customPalettes, data.folders);
+      setPendingBackupRaw(null);
+      setImportPassphrase('');
+      onNotify(`Decrypted & restored ${data.notes.length} notes.`);
+    } catch {
+      setImportError('Incorrect backup passphrase.');
+    }
+  };
+
+  const handleCheckUpdates = async () => {
+    const cleanRepo = repoInput.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\/+$/, '');
+    patchProfile({ githubRepo: cleanRepo });
+    setCheckingUpdate(true);
+    setUpdateStatus(null);
+    try {
+      const desktopBridge = (
+        window as unknown as {
+          echoflowDesktop?: { checkForUpdates?: () => Promise<{ version: string; url?: string }> };
+        }
+      ).echoflowDesktop;
+      if (desktopBridge?.checkForUpdates) {
+        const res = await desktopBridge.checkForUpdates();
+        const latest = res.version.replace(/^v/i, '');
+        if (latest && latest !== appVersion) {
+          setUpdateStatus({
+            kind: 'available',
+            text: `Version v${latest} is available.`,
+            url: res.url,
+          });
+        } else {
+          setUpdateStatus({ kind: 'latest', text: `You are on the latest version (v${appVersion}).` });
+        }
+        return;
+      }
+
+      if (!cleanRepo || !cleanRepo.includes('/')) {
+        setUpdateStatus({
+          kind: 'error',
+          text: 'Enter your GitHub repository (e.g. octesy/echo-flow-notebook) to check releases.',
+        });
+        return;
+      }
+
+      const response = await fetch(`https://api.github.com/repos/${cleanRepo}/releases/latest`, {
+        headers: { Accept: 'application/vnd.github+json' },
+      });
+      if (!response.ok) {
+        throw new Error(`GitHub returned ${response.status}`);
+      }
+      const data = (await response.json()) as { tag_name?: string; html_url?: string };
+      const remoteVer = (data.tag_name ?? '').replace(/^v/i, '');
+      if (!remoteVer) {
+        setUpdateStatus({ kind: 'error', text: 'No published GitHub releases found yet.' });
+      } else if (remoteVer !== appVersion) {
+        setUpdateStatus({
+          kind: 'available',
+          text: `Update v${remoteVer} available (current: v${appVersion}).`,
+          url: data.html_url,
+        });
+      } else {
+        setUpdateStatus({
+          kind: 'latest',
+          text: `Up to date — running v${appVersion}.`,
+          url: data.html_url,
+        });
+      }
+    } catch {
+      setUpdateStatus({
+        kind: 'error',
+        text: 'Could not reach GitHub Releases. Check your connection or repository name.',
+      });
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
+
   const navItems: { id: SettingsTab; label: string; icon: typeof Palette }[] = [
-    { id: "appearance", label: "Appearance", icon: Palette },
-    { id: "profile", label: "Profile & Cloud", icon: User },
-    { id: "workspace", label: "Workspace", icon: SlidersHorizontal },
-    { id: "about", label: "About", icon: Info },
+    { id: 'appearance', label: 'Appearance', icon: Palette },
+    { id: 'profile', label: 'Profile & Cloud', icon: User },
+    { id: 'workspace', label: 'Workspace', icon: SlidersHorizontal },
+    { id: 'security', label: 'Security & Vault', icon: Shield },
+    { id: 'about', label: 'About', icon: Info },
   ];
 
-  const liveName = nameInput.trim() || authUser?.name || "";
+  const liveName = nameInput.trim() || authUser?.name || '';
 
   return (
     <motion.div
@@ -155,7 +376,7 @@ export function SettingsModal({
               <div>
                 <h2
                   className="text-base font-bold tracking-tight"
-                  style={{ fontFamily: "var(--font-display)" }}
+                  style={{ fontFamily: 'var(--font-display)' }}
                 >
                   Settings
                 </h2>
@@ -183,8 +404,8 @@ export function SettingsModal({
                     onClick={() => setTab(item.id)}
                     className={`inline-flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                       active
-                        ? "bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] font-semibold"
-                        : "text-[#4B5563] dark:text-[#9CA3AF] hover:bg-black/6 dark:hover:bg-white/7 hover:text-[#14161A] dark:hover:text-white"
+                        ? 'bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] font-semibold'
+                        : 'text-[#4B5563] dark:text-[#9CA3AF] hover:bg-black/6 dark:hover:bg-white/7 hover:text-[#14161A] dark:hover:text-white'
                     }`}
                   >
                     <item.icon className="h-3.5 w-3.5 shrink-0" />
@@ -222,7 +443,7 @@ export function SettingsModal({
           </div>
 
           <div className="flex-1 overflow-y-auto p-6 space-y-6">
-            {tab === "appearance" && (
+            {tab === 'appearance' && (
               <>
                 {/* Theme Mode */}
                 <section>
@@ -232,18 +453,15 @@ export function SettingsModal({
                   <div className="grid grid-cols-2 gap-3">
                     <button
                       type="button"
-                      onClick={() => patchProfile({ theme: "dark" })}
+                      onClick={() => patchProfile({ theme: 'dark' })}
                       className={`flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
                         isDark
-                          ? "border-transparent shadow-sm"
-                          : "border-black/12 hover:bg-black/5"
+                          ? 'border-transparent shadow-sm'
+                          : 'border-black/12 hover:bg-black/5'
                       }`}
                       style={
                         isDark
-                          ? {
-                              backgroundColor: profile.accentHex,
-                              color: accentFg,
-                            }
+                          ? { backgroundColor: profile.accentHex, color: accentFg }
                           : undefined
                       }
                     >
@@ -252,18 +470,15 @@ export function SettingsModal({
                     </button>
                     <button
                       type="button"
-                      onClick={() => patchProfile({ theme: "light" })}
+                      onClick={() => patchProfile({ theme: 'light' })}
                       className={`flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
                         !isDark
-                          ? "border-transparent shadow-sm"
-                          : "border-white/12 hover:bg-white/5"
+                          ? 'border-transparent shadow-sm'
+                          : 'border-white/12 hover:bg-white/5'
                       }`}
                       style={
                         !isDark
-                          ? {
-                              backgroundColor: profile.accentHex,
-                              color: accentFg,
-                            }
+                          ? { backgroundColor: profile.accentHex, color: accentFg }
                           : undefined
                       }
                     >
@@ -286,30 +501,25 @@ export function SettingsModal({
                   <div className="flex flex-wrap items-center gap-2.5">
                     {ACCENT_PRESETS.map((preset) => {
                       const selected =
-                        preset.hex.toLowerCase() ===
-                        profile.accentHex.toLowerCase();
+                        preset.hex.toLowerCase() === profile.accentHex.toLowerCase();
                       return (
                         <button
                           key={preset.id}
                           type="button"
                           title={preset.label}
                           aria-label={preset.label}
-                          onClick={() =>
-                            patchProfile({ accentHex: preset.hex })
-                          }
+                          onClick={() => patchProfile({ accentHex: preset.hex })}
                           className={`h-9 w-9 rounded-xl flex items-center justify-center transition-transform cursor-pointer ${
                             selected
-                              ? "scale-110 ring-2 ring-offset-2 ring-current"
-                              : "hover:scale-105"
+                              ? 'scale-110 ring-2 ring-offset-2 ring-current'
+                              : 'hover:scale-105'
                           }`}
                           style={{
                             backgroundColor: preset.hex,
                             color: getContrastText(preset.hex),
                           }}
                         >
-                          {selected && (
-                            <Check className="h-4 w-4 stroke-[2.6]" />
-                          )}
+                          {selected && <Check className="h-4 w-4 stroke-[2.6]" />}
                         </button>
                       );
                     })}
@@ -317,7 +527,7 @@ export function SettingsModal({
                     <label
                       title="Pick any custom color"
                       className={`relative h-9 px-3 rounded-xl border border-black/15 dark:border-white/15 inline-flex items-center gap-1.5 text-xs font-medium hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer transition-colors ${
-                        isCustomAccent ? "ring-2 ring-[var(--echo-accent)]" : ""
+                        isCustomAccent ? 'ring-2 ring-[var(--echo-accent)]' : ''
                       }`}
                     >
                       <Palette className="h-3.5 w-3.5" />
@@ -325,9 +535,7 @@ export function SettingsModal({
                       <input
                         type="color"
                         value={profile.accentHex}
-                        onChange={(e) =>
-                          patchProfile({ accentHex: e.target.value })
-                        }
+                        onChange={(e) => patchProfile({ accentHex: e.target.value })}
                         aria-label="Pick custom accent color"
                         className="absolute inset-0 opacity-0 cursor-pointer"
                       />
@@ -344,36 +552,26 @@ export function SettingsModal({
                     {SURFACE_TINTS.map((tint) => {
                       const selected = tint.id === profile.surfaceTint;
                       const swatchBg = isDark ? tint.darkBg : tint.lightBg;
-                      const swatchSide = isDark
-                        ? tint.darkSidebar
-                        : tint.lightSidebar;
+                      const swatchSide = isDark ? tint.darkSidebar : tint.lightSidebar;
                       return (
                         <button
                           key={tint.id}
                           type="button"
                           onClick={() =>
-                            patchProfile({
-                              surfaceTint: tint.id as SurfaceTintKey,
-                            })
+                            patchProfile({ surfaceTint: tint.id as SurfaceTintKey })
                           }
                           className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-medium transition-all cursor-pointer ${
                             selected
-                              ? "border-[var(--echo-accent)] bg-black/[0.04] dark:bg-white/[0.06]"
-                              : "border-black/10 dark:border-white/10 hover:border-black/25 dark:hover:border-white/25"
+                              ? 'border-[var(--echo-accent)] bg-black/[0.04] dark:bg-white/[0.06]'
+                              : 'border-black/10 dark:border-white/10 hover:border-black/25 dark:hover:border-white/25'
                           }`}
                         >
                           <span
                             className="h-4 w-4 rounded-md border border-black/20 dark:border-white/20 overflow-hidden flex shrink-0"
                             aria-hidden="true"
                           >
-                            <span
-                              className="w-1/2 h-full"
-                              style={{ backgroundColor: swatchSide }}
-                            />
-                            <span
-                              className="w-1/2 h-full"
-                              style={{ backgroundColor: swatchBg }}
-                            />
+                            <span className="w-1/2 h-full" style={{ backgroundColor: swatchSide }} />
+                            <span className="w-1/2 h-full" style={{ backgroundColor: swatchBg }} />
                           </span>
                           <span className="truncate">{tint.label}</span>
                         </button>
@@ -398,23 +596,17 @@ export function SettingsModal({
                           title={palette.label}
                           aria-label={palette.label}
                           onClick={() =>
-                            patchProfile({
-                              defaultNoteColor: key as BuiltInColorKey,
-                            })
+                            patchProfile({ defaultNoteColor: key as BuiltInColorKey })
                           }
                           className={`h-8 w-8 rounded-lg flex items-center justify-center transition-transform cursor-pointer ${
-                            selected
-                              ? "scale-110 ring-2 ring-current"
-                              : "opacity-80 hover:opacity-100"
+                            selected ? 'scale-110 ring-2 ring-current' : 'opacity-80 hover:opacity-100'
                           }`}
                           style={{
                             backgroundColor: palette.swatch,
                             color: getContrastText(palette.swatch),
                           }}
                         >
-                          {selected && (
-                            <Check className="h-3.5 w-3.5 stroke-[2.6]" />
-                          )}
+                          {selected && <Check className="h-3.5 w-3.5 stroke-[2.6]" />}
                         </button>
                       );
                     })}
@@ -437,16 +629,13 @@ export function SettingsModal({
               </>
             )}
 
-            {tab === "profile" && (
+            {tab === 'profile' && (
               <>
                 {/* Live Identity Preview */}
                 <div className="flex items-center gap-4 p-4 rounded-2xl border border-black/8 dark:border-white/10 bg-black/[0.025] dark:bg-white/[0.03]">
                   <div
                     className="h-12 w-12 rounded-xl flex items-center justify-center text-sm font-bold shrink-0 shadow-sm"
-                    style={{
-                      backgroundColor: profile.accentHex,
-                      color: accentFg,
-                    }}
+                    style={{ backgroundColor: profile.accentHex, color: accentFg }}
                   >
                     {getInitials(liveName)}
                   </div>
@@ -455,12 +644,12 @@ export function SettingsModal({
                       {getGreeting()}
                     </div>
                     <div className="text-base font-semibold truncate">
-                      {liveName || "Your Name"}
+                      {liveName || 'Your Name'}
                     </div>
                     <div className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] truncate">
                       {authUser
                         ? `Signed in · ${authUser.email}`
-                        : "Local mode · Saved on this device"}
+                        : 'Local mode · Saved on this device'}
                     </div>
                   </div>
                 </div>
@@ -487,8 +676,7 @@ export function SettingsModal({
                     className="w-full px-3.5 py-2.5 rounded-xl text-sm border border-black/12 dark:border-white/12 bg-white/70 dark:bg-white/[0.04] focus:outline-none focus:ring-2 focus:ring-[var(--echo-accent)]"
                   />
                   <p className="mt-1.5 text-[11px] text-[#6B7280] dark:text-[#8E96A4]">
-                    Shown in the top bar and workspace greeting even when you
-                    aren&apos;t signed in.
+                    Shown in the top bar and workspace greeting even when you aren&apos;t signed in.
                   </p>
                 </section>
 
@@ -501,11 +689,7 @@ export function SettingsModal({
                   {authUser ? (
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="text-xs text-[#6B7280] dark:text-[#8E96A4]">
-                        Signed in as{" "}
-                        <b className="text-[#14161A] dark:text-white">
-                          {authUser.email}
-                        </b>
-                        . Your notes sync automatically when online.
+                        Signed in as <b className="text-[#14161A] dark:text-white">{authUser.email}</b>. Your notes sync automatically when online.
                       </div>
                       <button
                         type="button"
@@ -522,15 +706,14 @@ export function SettingsModal({
                   ) : (
                     <>
                       <p className="text-xs leading-relaxed text-[#6B7280] dark:text-[#8E96A4]">
-                        Logging in is completely optional. Sign in only if you
-                        want persistent vault storage and cloud sync.
+                        Logging in is completely optional. Sign in only if you want persistent vault storage and cloud sync.
                       </p>
                       <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
                           onClick={() => {
                             onClose();
-                            onOpenAuth("login");
+                            onOpenAuth('login');
                           }}
                           className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] hover:opacity-90 transition-opacity cursor-pointer"
                         >
@@ -541,7 +724,7 @@ export function SettingsModal({
                           type="button"
                           onClick={() => {
                             onClose();
-                            onOpenAuth("signup");
+                            onOpenAuth('signup');
                           }}
                           className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium border border-black/12 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
                         >
@@ -554,32 +737,22 @@ export function SettingsModal({
               </>
             )}
 
-            {tab === "workspace" && (
+            {tab === 'workspace' && (
               <>
                 {/* Default View Mode */}
                 <section>
                   <div className="text-xs font-semibold uppercase tracking-[0.12em] text-[#6B7280] dark:text-[#8E96A4] mb-2.5">
                     Default Library View
                   </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {(
                       [
-                        {
-                          id: "stacked" as ViewMode,
-                          label: "Stacked",
-                          icon: Layers,
-                        },
-                        {
-                          id: "grid" as ViewMode,
-                          label: "Grid",
-                          icon: LayoutGrid,
-                        },
-                        { id: "list" as ViewMode, label: "List", icon: List },
-                        {
-                          id: "graph" as ViewMode,
-                          label: "Graph",
-                          icon: Network,
-                        },
+                        { id: 'stacked' as ViewMode, label: 'Stacked', icon: Layers },
+                        { id: 'grid' as ViewMode, label: 'Grid', icon: LayoutGrid },
+                        { id: 'list' as ViewMode, label: 'List', icon: List },
+                        { id: 'board' as ViewMode, label: 'Board', icon: Columns3 },
+                        { id: 'calendar' as ViewMode, label: 'Calendar', icon: CalendarDays },
+                        { id: 'graph' as ViewMode, label: 'Graph', icon: Network },
                       ] as const
                     ).map((m) => {
                       const selected = viewMode === m.id;
@@ -593,15 +766,12 @@ export function SettingsModal({
                           }}
                           className={`flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-medium border transition-all cursor-pointer ${
                             selected
-                              ? "border-transparent font-semibold"
-                              : "border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/6"
+                              ? 'border-transparent font-semibold'
+                              : 'border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/6'
                           }`}
                           style={
                             selected
-                              ? {
-                                  backgroundColor: profile.accentHex,
-                                  color: accentFg,
-                                }
+                              ? { backgroundColor: profile.accentHex, color: accentFg }
                               : undefined
                           }
                         >
@@ -647,14 +817,38 @@ export function SettingsModal({
                         }}
                         className={`px-2.5 py-1 rounded-lg text-[11px] font-mono border transition-colors cursor-pointer ${
                           dailyWordGoal === preset
-                            ? "border-[var(--echo-accent)] text-[var(--echo-accent)] bg-black/[0.04] dark:bg-white/[0.06] font-semibold"
-                            : "border-black/10 dark:border-white/10 text-[#6B7280] dark:text-[#8E96A4] hover:text-[#14161A] dark:hover:text-white"
+                            ? 'border-[var(--echo-accent)] text-[var(--echo-accent)] bg-black/[0.04] dark:bg-white/[0.06] font-semibold'
+                            : 'border-black/10 dark:border-white/10 text-[#6B7280] dark:text-[#8E96A4] hover:text-[#14161A] dark:hover:text-white'
                         }`}
                       >
                         {preset}w
                       </button>
                     ))}
                   </div>
+                </section>
+
+                {/* Desktop Reminder Notifications */}
+                <section className="p-4 rounded-2xl border border-black/8 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="text-xs font-semibold flex items-center gap-1.5">
+                      <Bell className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                      Reminder Notifications
+                    </div>
+                    <p className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] mt-0.5">
+                      Trigger native desktop notifications when due reminders arrive (with daily &amp; weekly auto-repeat).
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void handleToggleNotifications()}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                      profile.notificationsEnabled
+                        ? 'border-transparent bg-[var(--echo-accent)] text-[var(--echo-accent-fg)]'
+                        : 'border-black/12 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8'
+                    }`}
+                  >
+                    {profile.notificationsEnabled ? 'Enabled' : 'Enable'}
+                  </button>
                 </section>
 
                 {/* Re-open Welcome Screen */}
@@ -665,8 +859,7 @@ export function SettingsModal({
                       Welcome Screen
                     </div>
                     <p className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] mt-0.5">
-                      Re-open the full-screen setup &amp; live studio preview
-                      anytime.
+                      Re-open the full-screen setup &amp; live studio preview anytime.
                     </p>
                   </div>
                   <button
@@ -683,50 +876,254 @@ export function SettingsModal({
               </>
             )}
 
-            {tab === "about" && (
+            {tab === 'security' && (
+              <>
+                {/* Local PC Auto-Save */}
+                <section className="p-4 rounded-2xl border border-black/8 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
+                  <div className="max-w-md">
+                    <div className="text-xs font-semibold flex items-center gap-1.5">
+                      <HardDrive className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                      Auto-save on this device (no account)
+                    </div>
+                    <p className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] mt-1 leading-relaxed">
+                      When enabled, notes, folders, audio memos, and custom palettes persist locally in IndexedDB even without signing in. Turn off for clean-slate Guest Mode.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextVal = !profile.localAutoSave;
+                      patchProfile({ localAutoSave: nextVal });
+                      onNotify(
+                        nextVal
+                          ? 'Local device auto-save enabled.'
+                          : 'Local auto-save disabled (Guest Mode active).'
+                      );
+                    }}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer shrink-0 ${
+                      profile.localAutoSave
+                        ? 'border-transparent bg-[var(--echo-accent)] text-[var(--echo-accent-fg)]'
+                        : 'border-black/12 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8'
+                    }`}
+                  >
+                    {profile.localAutoSave ? 'Saving Locally' : 'Off (Guest Mode)'}
+                  </button>
+                </section>
+
+                {/* Master Vault PIN & Auto-Lock */}
+                <section className="p-4 rounded-2xl border border-black/8 dark:border-white/10 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="text-xs font-semibold flex items-center gap-1.5">
+                        <KeyRound className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                        Master Vault Lock PIN
+                      </div>
+                      <p className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] mt-0.5">
+                        {profile.pinHash
+                          ? 'PIN protection is active. Your workspace locks on startup and after idle timeouts.'
+                          : 'Protect your entire EchoFlow window with a local SHA-256 salted PIN.'}
+                      </p>
+                    </div>
+                    {profile.pinHash && (
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onClose();
+                            onLockNow();
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] hover:opacity-90 cursor-pointer"
+                        >
+                          <Lock className="h-3 w-3" />
+                          Lock Now
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleClearPin}
+                          className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-rose-500 border border-rose-500/30 hover:bg-rose-500/10 cursor-pointer"
+                        >
+                          Remove PIN
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <form onSubmit={(e) => void handleSavePin(e)} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <input
+                      type="password"
+                      inputMode="numeric"
+                      value={newPin}
+                      onChange={(e) => setNewPin(e.target.value)}
+                      placeholder={profile.pinHash ? 'New PIN (4+ chars)' : 'Set PIN (4+ chars)'}
+                      className="px-3 py-2 rounded-lg text-xs border border-black/12 dark:border-white/12 bg-white/70 dark:bg-white/[0.04] focus:outline-none focus:ring-2 focus:ring-[var(--echo-accent)]"
+                    />
+                    <input
+                      type="password"
+                      inputMode="numeric"
+                      value={confirmPin}
+                      onChange={(e) => setConfirmPin(e.target.value)}
+                      placeholder="Confirm PIN"
+                      className="px-3 py-2 rounded-lg text-xs border border-black/12 dark:border-white/12 bg-white/70 dark:bg-white/[0.04] focus:outline-none focus:ring-2 focus:ring-[var(--echo-accent)]"
+                    />
+                    <button
+                      type="submit"
+                      className="px-3 py-2 rounded-lg text-xs font-semibold border border-black/15 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
+                    >
+                      {profile.pinHash ? 'Update PIN' : 'Enable Vault PIN'}
+                    </button>
+                  </form>
+                  {pinError && <p className="text-[11px] text-rose-500">{pinError}</p>}
+
+                  {profile.pinHash && (
+                    <div className="pt-2 border-t border-black/8 dark:border-white/8 flex items-center justify-between gap-3">
+                      <span className="text-xs text-[#6B7280] dark:text-[#8E96A4]">
+                        Auto-lock after inactivity
+                      </span>
+                      <select
+                        value={profile.autoLockMinutes ?? 0}
+                        onChange={(e) => patchProfile({ autoLockMinutes: Number(e.target.value) })}
+                        className="px-2.5 py-1.5 rounded-lg text-xs border border-black/12 dark:border-white/12 bg-white dark:bg-[#181B24] cursor-pointer"
+                        aria-label="Auto-lock idle duration"
+                      >
+                        <option value={0}>Off (startup only)</option>
+                        <option value={1}>1 minute</option>
+                        <option value={5}>5 minutes</option>
+                        <option value={15}>15 minutes</option>
+                        <option value={30}>30 minutes</option>
+                      </select>
+                    </div>
+                  )}
+                </section>
+
+                {/* Encrypted Portable Vault (.echoflow & JSON) */}
+                <section className="p-4 rounded-2xl border border-black/8 dark:border-white/10 space-y-3">
+                  <div>
+                    <div className="text-xs font-semibold flex items-center gap-1.5">
+                      <Lock className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                      Portable Encrypted Vault Backup
+                    </div>
+                    <p className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] mt-0.5">
+                      Export your entire notebook, folders, audio memos, and custom palettes as an AES-GCM-256 <code className="font-mono">.echoflow</code> archive or plain JSON.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowEncExport((v) => !v)}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] hover:opacity-90 cursor-pointer"
+                    >
+                      <Lock className="h-3.5 w-3.5" />
+                      Export Encrypted (.echoflow)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        exportVaultJson(notes, customPalettes, folders);
+                        onNotify(`Exported ${notes.length} notes as JSON.`);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border border-black/12 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Export JSON
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => backupFileRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border border-black/12 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
+                    >
+                      <Upload className="h-3.5 w-3.5" />
+                      Restore Backup
+                    </button>
+                    <input
+                      ref={backupFileRef}
+                      type="file"
+                      accept=".echoflow,.json,application/json"
+                      onChange={(e) => void handleImportBackupFile(e)}
+                      className="hidden"
+                    />
+                  </div>
+
+                  {showEncExport && (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (encPassphrase.trim().length < 4) return;
+                        void exportEncryptedVault(
+                          {
+                            notes,
+                            folders,
+                            customPalettes,
+                          },
+                          encPassphrase.trim()
+                        ).then(() => {
+                          setEncPassphrase('');
+                          setShowEncExport(false);
+                          onNotify('Downloaded AES-GCM-256 .echoflow vault backup.');
+                        });
+                      }}
+                      className="flex flex-wrap items-center gap-2 pt-2 border-t border-black/8 dark:border-white/8"
+                    >
+                      <input
+                        type="password"
+                        value={encPassphrase}
+                        onChange={(e) => setEncPassphrase(e.target.value)}
+                        placeholder="Passphrase to lock .echoflow backup (4+ chars)"
+                        className="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg text-xs border border-black/12 dark:border-white/12 bg-white/70 dark:bg-white/[0.04]"
+                      />
+                      <button
+                        type="submit"
+                        disabled={encPassphrase.trim().length < 4}
+                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] disabled:opacity-40 cursor-pointer"
+                      >
+                        Download
+                      </button>
+                    </form>
+                  )}
+
+                  {pendingBackupRaw && (
+                    <form
+                      onSubmit={(e) => void handleDecryptBackupImport(e)}
+                      className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-2"
+                    >
+                      <div className="text-xs font-medium">
+                        Encrypted backup detected — enter passphrase to restore:
+                      </div>
+                      <div className="flex gap-2">
+                        <input
+                          type="password"
+                          value={importPassphrase}
+                          onChange={(e) => setImportPassphrase(e.target.value)}
+                          placeholder="Backup passphrase"
+                          className="flex-1 px-3 py-1.5 rounded-lg text-xs border border-black/12 dark:border-white/12 bg-white dark:bg-[#14171F]"
+                        />
+                        <button
+                          type="submit"
+                          className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] cursor-pointer"
+                        >
+                          Unlock &amp; Restore
+                        </button>
+                      </div>
+                      {importError && <p className="text-[11px] text-rose-500">{importError}</p>}
+                    </form>
+                  )}
+                </section>
+              </>
+            )}
+
+            {tab === 'about' && (
               <>
                 <div className="flex items-center gap-4 p-4 rounded-2xl border border-black/8 dark:border-white/10 bg-black/[0.025] dark:bg-white/[0.03]">
-                  <svg
-                    width="42"
-                    height="42"
-                    viewBox="0 0 36 36"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <rect
-                      x="3"
-                      y="11"
-                      width="20"
-                      height="20"
-                      rx="4.5"
-                      fill="#4F86E8"
-                      opacity="0.78"
-                      transform="rotate(-11 13 21)"
-                    />
-                    <rect
-                      x="10"
-                      y="7"
-                      width="20"
-                      height="20"
-                      rx="4.5"
-                      fill="#5EA37A"
-                      opacity="0.88"
-                      transform="rotate(7 20 17)"
-                    />
-                    <rect
-                      x="8"
-                      y="6"
-                      width="20"
-                      height="20"
-                      rx="4.5"
-                      fill="var(--echo-accent)"
-                    />
+                  <svg width="42" height="42" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                    <rect x="3" y="11" width="20" height="20" rx="4.5" fill="#4F86E8" opacity="0.78" transform="rotate(-11 13 21)" />
+                    <rect x="10" y="7" width="20" height="20" rx="4.5" fill="#5EA37A" opacity="0.88" transform="rotate(7 20 17)" />
+                    <rect x="8" y="6" width="20" height="20" rx="4.5" fill="var(--echo-accent)" />
                   </svg>
                   <div>
                     <div className="flex items-baseline gap-2">
                       <span
                         className="text-lg font-bold tracking-tight"
-                        style={{ fontFamily: "var(--font-display)" }}
+                        style={{ fontFamily: 'var(--font-display)' }}
                       >
                         EchoFlow
                       </span>
@@ -740,15 +1137,58 @@ export function SettingsModal({
                   </div>
                 </div>
 
+                {/* Release & Update Checker */}
+                <section className="p-4 rounded-2xl border border-black/8 dark:border-white/10 space-y-2.5">
+                  <div className="text-xs font-semibold uppercase tracking-[0.12em] text-[#6B7280] dark:text-[#8E96A4]">
+                    Check for Updates
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <input
+                      type="text"
+                      value={repoInput}
+                      onChange={(e) => setRepoInput(e.target.value)}
+                      placeholder="owner/repo (e.g. octesy/echo-flow-notebook)"
+                      className="flex-1 min-w-[200px] px-3 py-2 rounded-lg text-xs border border-black/12 dark:border-white/12 bg-white/70 dark:bg-white/[0.04]"
+                    />
+                    <button
+                      type="button"
+                      disabled={checkingUpdate}
+                      onClick={() => void handleCheckUpdates()}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                    >
+                      <RefreshCw className={`h-3.5 w-3.5 ${checkingUpdate ? 'animate-spin' : ''}`} />
+                      {checkingUpdate ? 'Checking…' : 'Check Releases'}
+                    </button>
+                  </div>
+                  {updateStatus && (
+                    <div
+                      className={`text-xs flex flex-wrap items-center gap-2 ${
+                        updateStatus.kind === 'available'
+                          ? 'text-amber-500'
+                          : updateStatus.kind === 'latest'
+                            ? 'text-emerald-500'
+                            : 'text-[#6B7280] dark:text-[#8E96A4]'
+                      }`}
+                    >
+                      <span>{updateStatus.text}</span>
+                      {updateStatus.url && (
+                        <a
+                          href={updateStatus.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline font-medium"
+                        >
+                          View release
+                        </a>
+                      )}
+                    </div>
+                  )}
+                </section>
+
                 <div className="flex items-start gap-2.5 text-xs text-[#6B7280] dark:text-[#8E96A4] leading-relaxed">
                   <Lock className="h-4 w-4 text-[var(--echo-accent)] shrink-0 mt-0.5" />
                   <span>
-                    Locked notes are encrypted client-side with{" "}
-                    <b className="text-[#14161A] dark:text-white">
-                      AES-GCM-256
-                    </b>
-                    . Your name, theme, and color preferences stay stored
-                    privately on this device.
+                    Locked notes are encrypted client-side with <b className="text-[#14161A] dark:text-white">AES-GCM-256</b>. Your name, theme, and color preferences stay stored privately on this device.
                   </span>
                 </div>
 
@@ -762,9 +1202,7 @@ export function SettingsModal({
                         key={s.keys}
                         className="flex items-center justify-between px-3.5 py-2 text-xs"
                       >
-                        <span className="text-[#4B5563] dark:text-[#9CA3AF]">
-                          {s.label}
-                        </span>
+                        <span className="text-[#4B5563] dark:text-[#9CA3AF]">{s.label}</span>
                         <kbd className="px-2 py-0.5 rounded-md font-mono text-[11px] bg-black/[0.06] dark:bg-white/[0.08] border border-black/10 dark:border-white/10">
                           {s.keys}
                         </kbd>

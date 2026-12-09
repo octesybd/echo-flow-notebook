@@ -1,6 +1,12 @@
 import JSZip from 'jszip';
 import { jsPDF } from 'jspdf';
-import type { CustomColorScheme, Note } from '../types';
+import type {
+  CustomColorScheme,
+  EncryptedPayload,
+  Note,
+  NoteFolder,
+} from '../types';
+import { decryptText, encryptText } from './crypto';
 import { getFontOption, resolvePalette } from './palettes';
 
 function triggerDownload(blob: Blob, filename: string): void {
@@ -326,12 +332,31 @@ code { font-family: monospace; background: #eee; padding: 0.1em 0.3em; }`
   triggerDownload(blob, `${safeSlug(note.title)}.epub`);
 }
 
-export function exportVaultJson(notes: Note[], customPalettes: CustomColorScheme[]): void {
+export interface VaultExportData {
+  notes: Note[];
+  folders?: NoteFolder[];
+  customPalettes: CustomColorScheme[];
+}
+
+interface EncryptedVaultFile {
+  app: string;
+  format: 'echoflow-encrypted-vault';
+  version: 2;
+  exportedAt: string;
+  payload: EncryptedPayload;
+}
+
+export function exportVaultJson(
+  notes: Note[],
+  customPalettes: CustomColorScheme[],
+  folders?: NoteFolder[]
+): void {
   const payload = {
     app: 'EchoFlow — Powered by Octesy',
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
     notes,
+    folders: folders ?? [],
     customPalettes,
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], {
@@ -339,6 +364,68 @@ export function exportVaultJson(notes: Note[], customPalettes: CustomColorScheme
   });
   const stamp = new Date().toISOString().slice(0, 10);
   triggerDownload(blob, `echoflow-vault-${stamp}.echoflow.json`);
+}
+
+export async function exportEncryptedVault(
+  data: VaultExportData,
+  passphrase: string
+): Promise<void> {
+  const plainJson = JSON.stringify({
+    app: 'EchoFlow — Powered by Octesy',
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    notes: data.notes,
+    folders: data.folders ?? [],
+    customPalettes: data.customPalettes,
+  });
+  const payload = await encryptText(plainJson, passphrase);
+  const envelope: EncryptedVaultFile = {
+    app: 'EchoFlow — Powered by Octesy',
+    format: 'echoflow-encrypted-vault',
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    payload,
+  };
+  const blob = new Blob([JSON.stringify(envelope, null, 2)], {
+    type: 'application/octet-stream',
+  });
+  const stamp = new Date().toISOString().slice(0, 10);
+  triggerDownload(blob, `echoflow-vault-${stamp}.echoflow`);
+}
+
+export async function parseVaultBackup(
+  rawText: string,
+  passphrase?: string
+): Promise<VaultExportData> {
+  let parsed: Record<string, unknown>;
+  try {
+    parsed = JSON.parse(rawText) as Record<string, unknown>;
+  } catch {
+    throw new Error('Invalid backup file format.');
+  }
+
+  if (parsed.format === 'echoflow-encrypted-vault' && parsed.payload) {
+    if (!passphrase) {
+      throw new Error('PASSPHRASE_REQUIRED');
+    }
+    const decrypted = await decryptText(
+      parsed.payload as EncryptedPayload,
+      passphrase
+    );
+    parsed = JSON.parse(decrypted) as Record<string, unknown>;
+  }
+
+  if (!Array.isArray(parsed.notes)) {
+    throw new Error('Backup does not contain valid EchoFlow notes.');
+  }
+
+  return {
+    notes: parsed.notes as Note[],
+    folders: Array.isArray(parsed.folders) ? (parsed.folders as NoteFolder[]) : [],
+    customPalettes: Array.isArray(parsed.customPalettes)
+      ? (parsed.customPalettes as CustomColorScheme[])
+      : [],
+  };
 }
 
 export async function exportNotesAsZip(notes: Note[]): Promise<void> {

@@ -4,6 +4,7 @@ import {
   Cloud,
   CloudOff,
   Download,
+  Lock,
   Palette,
   Plus,
   RefreshCw,
@@ -11,11 +12,16 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import type { CustomColorScheme, Note } from '../types';
-import { exportVaultJson } from '../lib/export';
+import type { CustomColorScheme, Note, NoteFolder } from '../types';
+import {
+  exportEncryptedVault,
+  exportVaultJson,
+  parseVaultBackup,
+} from '../lib/export';
 
 interface SyncCloudModalProps {
   isAuthenticated: boolean;
+  localAutoSave?: boolean;
   userEmail?: string;
   isOnline: boolean;
   simulatedOffline: boolean;
@@ -23,11 +29,16 @@ interface SyncCloudModalProps {
   lastSyncedAt: number | null;
   syncing: boolean;
   notes: Note[];
+  folders?: NoteFolder[];
   customPalettes: CustomColorScheme[];
   onOpenAuth: (mode: 'login' | 'signup') => void;
   onToggleSimulatedOffline: () => void;
   onSyncNow: () => Promise<void>;
-  onImportVault: (notes: Note[], palettes: CustomColorScheme[]) => Promise<void>;
+  onImportVault: (
+    notes: Note[],
+    palettes: CustomColorScheme[],
+    folders?: NoteFolder[]
+  ) => Promise<void>;
   onAddCustomPalette: (palette: CustomColorScheme) => Promise<void>;
   onDeleteCustomPalette: (id: string) => Promise<void>;
   onClose: () => void;
@@ -36,6 +47,7 @@ interface SyncCloudModalProps {
 
 export function SyncCloudModal({
   isAuthenticated,
+  localAutoSave = false,
   userEmail,
   isOnline,
   simulatedOffline,
@@ -43,6 +55,7 @@ export function SyncCloudModal({
   lastSyncedAt,
   syncing,
   notes,
+  folders = [],
   customPalettes,
   onOpenAuth,
   onToggleSimulatedOffline,
@@ -55,6 +68,10 @@ export function SyncCloudModal({
 }: SyncCloudModalProps) {
   const [tab, setTab] = useState<'sync' | 'palettes'>('sync');
   const fileRef = useRef<HTMLInputElement>(null);
+  const [encPassphrase, setEncPassphrase] = useState('');
+  const [showEncExport, setShowEncExport] = useState(false);
+  const [pendingImportText, setPendingImportText] = useState<string | null>(null);
+  const [importPassphrase, setImportPassphrase] = useState('');
 
   // New custom palette form state
   const [pName, setPName] = useState('Ocean Ink');
@@ -69,20 +86,36 @@ export function SyncCloudModal({
     if (!file) return;
     try {
       const text = await file.text();
-      const parsed = JSON.parse(text) as {
-        notes?: Note[];
-        customPalettes?: CustomColorScheme[];
-      };
-      if (!Array.isArray(parsed.notes)) {
-        onNotify('Invalid vault file. Expected an EchoFlow JSON export.');
-        return;
+      try {
+        const data = await parseVaultBackup(text);
+        await onImportVault(data.notes, data.customPalettes, data.folders);
+        onNotify(`Imported ${data.notes.length} notes into your vault.`);
+      } catch (err) {
+        if (err instanceof Error && err.message === 'PASSPHRASE_REQUIRED') {
+          setPendingImportText(text);
+          setImportPassphrase('');
+          return;
+        }
+        onNotify(err instanceof Error ? err.message : 'Invalid vault file.');
       }
-      await onImportVault(parsed.notes, Array.isArray(parsed.customPalettes) ? parsed.customPalettes : []);
-      onNotify(`Imported ${parsed.notes.length} notes into your offline vault.`);
     } catch {
       onNotify('Could not read that backup file.');
     } finally {
       if (fileRef.current) fileRef.current.value = '';
+    }
+  };
+
+  const handleEncryptedImportSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pendingImportText || !importPassphrase) return;
+    try {
+      const data = await parseVaultBackup(pendingImportText, importPassphrase);
+      await onImportVault(data.notes, data.customPalettes, data.folders);
+      setPendingImportText(null);
+      setImportPassphrase('');
+      onNotify(`Decrypted & imported ${data.notes.length} notes.`);
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Incorrect passphrase.');
     }
   };
 
@@ -160,11 +193,13 @@ export function SyncCloudModal({
               {!isAuthenticated ? (
                 <div className="p-5 rounded-xl border border-[#E5A235]/40 bg-[#E5A235]/10 space-y-3">
                   <div>
-                    <div className="text-sm font-semibold">Guest Mode · Data Not Saved</div>
+                    <div className="text-sm font-semibold">
+                      {localAutoSave ? 'Local Device Vault Active' : 'Guest Mode · Data Not Saved'}
+                    </div>
                     <p className="text-xs text-[#525866] dark:text-[#C4CBD6] mt-1 leading-relaxed">
-                      You can explore and edit freely without an account, but changes stay in memory
-                      only and clear when you refresh. Sign in or create an account to save offline
-                      and sync across sessions.
+                      {localAutoSave
+                        ? 'Your notes are auto-saved locally on this device in IndexedDB. Sign in anytime only if you want multi-device cloud sync.'
+                        : 'You can explore and edit freely without an account, but changes stay in memory only. Enable Local Auto-Save in Settings or sign in to keep notes.'}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -272,20 +307,29 @@ export function SyncCloudModal({
                 <div className="flex flex-wrap gap-2.5 pt-1">
                   <button
                     type="button"
+                    onClick={() => setShowEncExport((v) => !v)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-xs font-semibold bg-[#E5A235] text-[#171208] hover:bg-[#EDA93D] cursor-pointer"
+                  >
+                    <Lock className="h-3.5 w-3.5" />
+                    Export Encrypted (.echoflow)
+                  </button>
+
+                  <button
+                    type="button"
                     onClick={() => {
-                      exportVaultJson(notes, customPalettes);
-                      onNotify('Exported portable EchoFlow vault backup.');
+                      exportVaultJson(notes, customPalettes, folders);
+                      onNotify('Exported portable EchoFlow JSON backup.');
                     }}
                     className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-xs font-medium border border-black/12 dark:border-white/14 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
                   >
                     <Download className="h-3.5 w-3.5" />
-                    Export Vault (.echoflow.json)
+                    Export JSON
                   </button>
 
                   <input
                     ref={fileRef}
                     type="file"
-                    accept=".json"
+                    accept=".json,.echoflow"
                     className="hidden"
                     onChange={(e) => void handleFileImport(e)}
                   />
@@ -295,9 +339,71 @@ export function SyncCloudModal({
                     className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-xs font-medium border border-black/12 dark:border-white/14 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
                   >
                     <Upload className="h-3.5 w-3.5" />
-                    Import / Merge Vault
+                    Import (.echoflow / .json)
                   </button>
                 </div>
+
+                {showEncExport && (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (encPassphrase.length < 3) {
+                        onNotify('Passphrase must be at least 3 characters.');
+                        return;
+                      }
+                      void exportEncryptedVault(
+                        { notes, folders, customPalettes },
+                        encPassphrase
+                      ).then(() => {
+                        setEncPassphrase('');
+                        setShowEncExport(false);
+                        onNotify('Exported AES-GCM encrypted .echoflow vault.');
+                      });
+                    }}
+                    className="flex items-center gap-2 pt-2"
+                  >
+                    <input
+                      type="password"
+                      value={encPassphrase}
+                      onChange={(e) => setEncPassphrase(e.target.value)}
+                      placeholder="Set backup passphrase (min 3 chars)"
+                      className="flex-1 rounded-lg border border-black/14 dark:border-white/14 bg-transparent px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#E5A235]"
+                    />
+                    <button
+                      type="submit"
+                      className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#E5A235] text-[#171208] cursor-pointer"
+                    >
+                      Save .echoflow
+                    </button>
+                  </form>
+                )}
+
+                {pendingImportText && (
+                  <form
+                    onSubmit={(e) => void handleEncryptedImportSubmit(e)}
+                    className="p-3.5 rounded-xl border border-[#E5A235]/40 bg-[#E5A235]/10 space-y-2"
+                  >
+                    <div className="text-xs font-semibold">
+                      This backup is encrypted — enter passphrase to restore
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="password"
+                        autoFocus
+                        value={importPassphrase}
+                        onChange={(e) => setImportPassphrase(e.target.value)}
+                        placeholder="Backup passphrase"
+                        className="flex-1 rounded-lg border border-black/14 dark:border-white/14 bg-white dark:bg-[#0D1015] px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#E5A235]"
+                      />
+                      <button
+                        type="submit"
+                        className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#E5A235] text-[#171208] cursor-pointer"
+                      >
+                        Decrypt &amp; Import
+                      </button>
+                    </div>
+                  </form>
+                )}
               </div>
             </>
           ) : (
