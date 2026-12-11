@@ -12,6 +12,9 @@ if (!gotLock) {
   process.exit(0);
 }
 
+// Allow Web Audio startup chime and notification tones to play automatically without a click
+app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
+
 app.on("second-instance", () => {
   if (mainWindow) {
     if (mainWindow.isMinimized()) mainWindow.restore();
