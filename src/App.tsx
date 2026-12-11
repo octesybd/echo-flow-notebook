@@ -21,6 +21,7 @@ import {
   GraduationCap,
   Hash,
   Headphones,
+  Heart,
   Image as ImageIcon,
   Layers,
   LayoutGrid,
@@ -50,6 +51,8 @@ import type {
   Note,
   NoteColorKey,
   NoteFolder,
+  NotificationToneId,
+  RecurrenceRule,
   SoundscapeId,
   ViewMode,
 } from "./types";
@@ -90,6 +93,8 @@ import { FlashcardModal } from "./components/FlashcardModal";
 import { VaultLockScreen } from "./components/VaultLockScreen";
 import { PWAInstallButton } from "./components/PWAInstallButton";
 import { WelcomeScreen } from "./components/WelcomeScreen";
+import { RemindersView } from "./components/RemindersView";
+import { SupportCreatorModal } from "./components/SupportCreatorModal";
 import { SettingsModal, type SettingsTab } from "./components/SettingsModal";
 import {
   applyProfileThemeVars,
@@ -117,6 +122,7 @@ type NavFilter =
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 const LOCAL_VAULT_ID = "local_offline_vault";
 const NOTIFIED_REMINDERS_KEY = "echoflow_notified_reminders_v1";
+const SUPPORT_DISMISSED_KEY = "echoflow_support_dismissed_v1";
 const todayKey = () => new Date().toISOString().slice(0, 10);
 
 function formatClock(secs: number): string {
@@ -217,6 +223,7 @@ export default function App() {
   const [showImportModal, setShowImportModal] = useState(false);
   const [showScratchpad, setShowScratchpad] = useState(false);
   const [showCommandPalette, setShowCommandPalette] = useState(false);
+  const [showSupportModal, setShowSupportModal] = useState(false);
   const [scratchpad, setScratchpad] = useState("");
   const [dropFolderId, setDropFolderId] = useState<string | null>(null);
   const [confirmEmptyTrash, setConfirmEmptyTrash] = useState(false);
@@ -355,9 +362,12 @@ export default function App() {
         setNotes([...STARTER_NOTES].sort((a, b) => b.updatedAt - a.updatedAt));
         setFolders([...DEFAULT_FOLDERS]);
       } else {
+        if (!seeded) {
+          await echoDB.setSeededFlag(LOCAL_VAULT_ID);
+        }
         setNotes(keptNotes.sort((a, b) => b.updatedAt - a.updatedAt));
         setFolders(
-          savedFolders.length > 0
+          seeded
             ? [...savedFolders].sort((a, b) => a.createdAt - b.createdAt)
             : [...DEFAULT_FOLDERS],
         );
@@ -365,15 +375,20 @@ export default function App() {
       setCustomPalettes(savedPalettes);
     } catch {
       // Fallback to in-memory notes
+    } finally {
+      settingsHydratedRef.current = true;
     }
   }, []);
 
+  const settingsHydratedRef = useRef(!localProfile.localAutoSave);
   const hydratedLocalRef = useRef(false);
   useEffect(() => {
     if (hydratedLocalRef.current) return;
     hydratedLocalRef.current = true;
     if (!authUser && localProfile.localAutoSave) {
       void loadLocalVault();
+    } else {
+      settingsHydratedRef.current = true;
     }
   }, [authUser, localProfile.localAutoSave, loadLocalVault]);
 
@@ -554,8 +569,7 @@ export default function App() {
       }
 
       const mergedFoldersMap = new Map<string, NoteFolder>();
-      const baseFolders =
-        savedFolders.length > 0 ? savedFolders : DEFAULT_FOLDERS;
+      const baseFolders = seeded ? savedFolders : DEFAULT_FOLDERS;
       for (const f of baseFolders)
         mergedFoldersMap.set(f.name.toLowerCase(), f);
 
@@ -653,7 +667,7 @@ export default function App() {
 
   // Persist user preferences when signed in OR when local device auto-save is active
   useEffect(() => {
-    if (!persistenceUserId) return;
+    if (!persistenceUserId || !settingsHydratedRef.current) return;
     void echoDB.saveSettings(persistenceUserId, {
       theme,
       viewMode,
@@ -814,7 +828,10 @@ export default function App() {
         return;
       }
 
-      await echoDB.saveNote(persistenceUserId, noteToSave);
+      await Promise.all([
+        echoDB.saveNote(persistenceUserId, noteToSave),
+        echoDB.setSeededFlag(persistenceUserId),
+      ]);
       if (authUser) {
         await echoDB.enqueueSync(authUser.id, {
           id: noteToSave.id,
@@ -845,13 +862,17 @@ export default function App() {
       let changed = false;
 
       for (const n of notes) {
-        if (n.deletedAt || n.archived || !n.dueAt) continue;
+        if (n.deletedAt || n.archived || !n.dueAt || n.reminderDone) continue;
         if (n.dueAt > nowMs) continue;
 
         const key = `${n.id}:${n.dueAt}`;
         if (!notifiedSet.has(key)) {
           notifiedSet.add(key);
           changed = true;
+
+          soundscapeEngine.playNotificationTone(
+            n.notificationTone ?? localProfile.notificationTone ?? "chime",
+          );
 
           if (
             localProfile.notificationsEnabled &&
@@ -860,7 +881,7 @@ export default function App() {
           ) {
             try {
               new Notification("EchoFlow Reminder", {
-                body: n.title || "Scheduled note reminder",
+                body: n.title || "Scheduled reminder",
                 silent: false,
               });
             } catch {
@@ -881,7 +902,13 @@ export default function App() {
             nextDue += stepMs;
           }
           void commitNote(
-            { ...n, dueAt: nextDue, updatedAt: nowMs, dirty: true },
+            {
+              ...n,
+              dueAt: nextDue,
+              reminderDone: false,
+              updatedAt: nowMs,
+              dirty: true,
+            },
             true,
           );
         }
@@ -903,7 +930,13 @@ export default function App() {
     checkDueReminders();
     const timer = window.setInterval(checkDueReminders, 30_000);
     return () => window.clearInterval(timer);
-  }, [notes, localProfile.notificationsEnabled, commitNote, notify]);
+  }, [
+    notes,
+    localProfile.notificationsEnabled,
+    localProfile.notificationTone,
+    commitNote,
+    notify,
+  ]);
 
   const handleCreateNote = async (
     category = "Ideas",
@@ -1074,7 +1107,10 @@ export default function App() {
       return;
     }
 
-    await echoDB.deleteNote(persistenceUserId, note.id);
+    await Promise.all([
+      echoDB.deleteNote(persistenceUserId, note.id),
+      echoDB.setSeededFlag(persistenceUserId),
+    ]);
     if (authUser) {
       await echoDB.enqueueSync(authUser.id, {
         id: note.id,
@@ -1112,6 +1148,7 @@ export default function App() {
       setHasGuestEdits(true);
       return;
     }
+    await echoDB.setSeededFlag(persistenceUserId);
     for (const n of trashed) {
       await echoDB.deleteNote(persistenceUserId, n.id);
       if (authUser) {
@@ -1451,7 +1488,10 @@ export default function App() {
     }
 
     if (persistenceUserId) {
-      await echoDB.saveFolder(persistenceUserId, folder);
+      await Promise.all([
+        echoDB.saveFolder(persistenceUserId, folder),
+        echoDB.setSeededFlag(persistenceUserId),
+      ]);
     } else {
       setHasGuestEdits(true);
     }
@@ -1490,8 +1530,11 @@ export default function App() {
       );
     setFolders(updatedFolders);
     if (persistenceUserId) {
-      await echoDB.deleteFolder(persistenceUserId, folder.id);
-      await echoDB.saveFoldersBulk(persistenceUserId, updatedFolders);
+      await Promise.all([
+        echoDB.deleteFolder(persistenceUserId, folder.id),
+        echoDB.saveFoldersBulk(persistenceUserId, updatedFolders),
+        echoDB.setSeededFlag(persistenceUserId),
+      ]);
     } else {
       setHasGuestEdits(true);
     }
@@ -1717,7 +1760,10 @@ export default function App() {
     [liveNotes],
   );
   const reminderCount = useMemo(
-    () => liveNotes.filter((n) => Boolean(n.dueAt) && !n.archived).length,
+    () =>
+      liveNotes.filter(
+        (n) => Boolean(n.dueAt) && !n.archived && !n.reminderDone,
+      ).length,
     [liveNotes],
   );
   const archivedCount = useMemo(
@@ -1985,6 +2031,95 @@ export default function App() {
     [localProfile.localAutoSave, flushLocalVaultSnapshot],
   );
 
+  const handleCreateReminder = useCallback(
+    async (input: {
+      title: string;
+      details: string;
+      dueAt: number;
+      color: NoteColorKey;
+      recurrence: RecurrenceRule;
+      category: string;
+      notificationTone: NotificationToneId;
+    }) => {
+      const now = Date.now();
+      const fresh: Note = {
+        id: `rem-${now}-${Math.random().toString(36).slice(2, 7)}`,
+        title: input.title,
+        content: input.details,
+        category: input.category || "Work",
+        tags: ["reminder"],
+        color: input.color,
+        font: "sans",
+        fontSize: 16,
+        lineHeight: 1.72,
+        pinned: false,
+        archived: false,
+        isDraft: false,
+        boardStatus: "todo",
+        dueAt: input.dueAt,
+        recurrence: input.recurrence,
+        reminderDone: false,
+        notificationTone: input.notificationTone,
+        isEncrypted: false,
+        attachments: [],
+        createdAt: now,
+        updatedAt: now,
+        dirty: true,
+      };
+      await commitNote(fresh, true);
+      notify(
+        `Reminder scheduled for ${new Date(input.dueAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.`,
+      );
+    },
+    [commitNote, notify],
+  );
+
+  const handleToggleDesktopNotifications = useCallback(async () => {
+    if (localProfile.notificationsEnabled) {
+      handleUpdateProfile({ ...localProfile, notificationsEnabled: false });
+      notify("Desktop reminder alerts turned off.");
+      return;
+    }
+    if (typeof Notification !== "undefined") {
+      let perm = Notification.permission;
+      if (perm === "default") {
+        perm = await Notification.requestPermission();
+      }
+      if (perm !== "granted") {
+        notify(
+          "OS notification permission denied; in-app alerts & tones will still play.",
+        );
+      }
+    }
+    handleUpdateProfile({ ...localProfile, notificationsEnabled: true });
+    notify("Reminder alerts & sound tones enabled.");
+  }, [localProfile, handleUpdateProfile, notify]);
+
+  // Gentle, non-intrusive Creator Support popup after dwell time (at most once per session unless dismissed)
+  useEffect(() => {
+    if (booting || vaultLocked || showWelcome) return;
+    try {
+      if (
+        window.localStorage.getItem(SUPPORT_DISMISSED_KEY) === "1" ||
+        window.sessionStorage.getItem(SUPPORT_DISMISSED_KEY) === "1"
+      ) {
+        return;
+      }
+    } catch {
+      // ignore storage errors
+    }
+
+    const timer = window.setTimeout(() => {
+      try {
+        window.sessionStorage.setItem(SUPPORT_DISMISSED_KEY, "1");
+      } catch {
+        // ignore
+      }
+      setShowSupportModal(true);
+    }, 35_000);
+    return () => window.clearTimeout(timer);
+  }, [booting, vaultLocked, showWelcome]);
+
   return (
     <motion.div
       animate={
@@ -1995,7 +2130,12 @@ export default function App() {
     >
       {/* Animated Boot Loader */}
       <AnimatePresence>
-        {booting && <BootLoader onSkip={() => setBooting(false)} />}
+        {booting && (
+          <BootLoader
+            startupSoundEnabled={localProfile.startupSoundEnabled !== false}
+            onSkip={() => setBooting(false)}
+          />
+        )}
       </AnimatePresence>
 
       {/* Master Vault PIN Lock Overlay */}
@@ -2061,6 +2201,7 @@ export default function App() {
               setWelcomeEditing(true);
               setShowWelcome(true);
             }}
+            onOpenSupport={() => setShowSupportModal(true)}
             onClose={() => setSettingsTab(null)}
           />
         )}
@@ -2680,8 +2821,25 @@ export default function App() {
           </div>
         </div>
 
-        {/* Compact Settings, Cloud Account & Footer */}
-        <div className="px-3 py-3 border-t border-black/8 dark:border-white/8 space-y-2 shrink-0">
+        {/* Compact Settings, Show Care, Cloud Account & Footer */}
+        <div className="px-3 py-3 border-t border-black/8 dark:border-white/8 space-y-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              setShowSupportModal(true);
+              setMobileMenuOpen(false);
+            }}
+            className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-[#4B5563] dark:text-[#C4CBD6] hover:bg-black/6 dark:hover:bg-white/8 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
+          >
+            <span className="inline-flex items-center gap-2">
+              <Heart className="h-3.5 w-3.5 text-rose-500" />
+              <span>Show Care</span>
+            </span>
+            <span className="text-[10px] text-[#6B7280] dark:text-[#8E96A4]">
+              bKash · Nagad
+            </span>
+          </button>
+
           <button
             type="button"
             onClick={() => {
@@ -2839,7 +2997,8 @@ export default function App() {
                 </button>
 
                 {/* Bulk select toggle */}
-                {viewMode !== "graph" &&
+                {navFilter !== "reminders" &&
+                  viewMode !== "graph" &&
                   viewMode !== "calendar" &&
                   filteredNotes.length > 0 && (
                     <button
@@ -2861,53 +3020,55 @@ export default function App() {
                   )}
 
                 {/* View mode segmented switcher */}
-                <div className="hidden sm:flex items-center gap-0.5 p-0.5 rounded-lg border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.04]">
-                  {(
-                    [
-                      {
-                        id: "stacked" as ViewMode,
-                        icon: Layers,
-                        label: "Stacked",
-                      },
-                      {
-                        id: "grid" as ViewMode,
-                        icon: LayoutGrid,
-                        label: "Grid",
-                      },
-                      { id: "list" as ViewMode, icon: List, label: "List" },
-                      {
-                        id: "board" as ViewMode,
-                        icon: Columns3,
-                        label: "Board",
-                      },
-                      {
-                        id: "calendar" as ViewMode,
-                        icon: CalendarDays,
-                        label: "Calendar",
-                      },
-                      {
-                        id: "graph" as ViewMode,
-                        icon: Network,
-                        label: "Graph",
-                      },
-                    ] as const
-                  ).map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setViewMode(m.id)}
-                      title={`${m.label} view`}
-                      className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                        viewMode === m.id
-                          ? "bg-white dark:bg-[#222732] text-[#14161A] dark:text-white shadow-xs"
-                          : "text-[#6B7280] dark:text-[#8E96A4] hover:text-[#14161A] dark:hover:text-white"
-                      }`}
-                    >
-                      <m.icon className="h-3.5 w-3.5" />
-                      <span className="hidden 2xl:inline">{m.label}</span>
-                    </button>
-                  ))}
-                </div>
+                {navFilter !== "reminders" && (
+                  <div className="hidden sm:flex items-center gap-0.5 p-0.5 rounded-lg border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.04]">
+                    {(
+                      [
+                        {
+                          id: "stacked" as ViewMode,
+                          icon: Layers,
+                          label: "Stacked",
+                        },
+                        {
+                          id: "grid" as ViewMode,
+                          icon: LayoutGrid,
+                          label: "Grid",
+                        },
+                        { id: "list" as ViewMode, icon: List, label: "List" },
+                        {
+                          id: "board" as ViewMode,
+                          icon: Columns3,
+                          label: "Board",
+                        },
+                        {
+                          id: "calendar" as ViewMode,
+                          icon: CalendarDays,
+                          label: "Calendar",
+                        },
+                        {
+                          id: "graph" as ViewMode,
+                          icon: Network,
+                          label: "Graph",
+                        },
+                      ] as const
+                    ).map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setViewMode(m.id)}
+                        title={`${m.label} view`}
+                        className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                          viewMode === m.id
+                            ? "bg-white dark:bg-[#222732] text-[#14161A] dark:text-white shadow-xs"
+                            : "text-[#6B7280] dark:text-[#8E96A4] hover:text-[#14161A] dark:hover:text-white"
+                        }`}
+                      >
+                        <m.icon className="h-3.5 w-3.5" />
+                        <span className="hidden 2xl:inline">{m.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
 
                 {/* Quick Lock Vault button (when PIN active) */}
                 {localProfile.pinHash && (
@@ -2963,7 +3124,20 @@ export default function App() {
                 {/* Primary CTA */}
                 <button
                   type="button"
-                  onClick={() =>
+                  onClick={() => {
+                    if (navFilter === "reminders") {
+                      const input = document.getElementById(
+                        "quick-reminder-input",
+                      );
+                      if (input instanceof HTMLInputElement) {
+                        input.scrollIntoView({
+                          behavior: "smooth",
+                          block: "center",
+                        });
+                        input.focus();
+                      }
+                      return;
+                    }
                     void handleCreateNote(
                       navFilter.startsWith("cat:")
                         ? navFilter.slice(4)
@@ -2971,13 +3145,17 @@ export default function App() {
                       "",
                       "",
                       navFilter === "drafts",
-                    )
-                  }
+                    );
+                  }}
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] hover:opacity-90 transition-opacity cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Plus className="h-4 w-4" />
                   <span>
-                    {navFilter === "drafts" ? "New Draft" : "New Note"}
+                    {navFilter === "reminders"
+                      ? "New Reminder"
+                      : navFilter === "drafts"
+                        ? "New Draft"
+                        : "New Note"}
                   </span>
                 </button>
               </div>
@@ -3014,14 +3192,25 @@ export default function App() {
                       </h1>
                     </div>
                     <p className="mt-1 text-xs text-[#6B7280] dark:text-[#8E96A4] tabular-nums">
-                      {filteredNotes.length}{" "}
-                      {navFilter === "drafts"
-                        ? filteredNotes.length === 1
-                          ? "draft"
-                          : "drafts"
-                        : filteredNotes.length === 1
-                          ? "note"
-                          : "notes"}
+                      {navFilter === "reminders" ? (
+                        <>
+                          {reminderCount}{" "}
+                          {reminderCount === 1
+                            ? "active reminder"
+                            : "active reminders"}
+                        </>
+                      ) : (
+                        <>
+                          {filteredNotes.length}{" "}
+                          {navFilter === "drafts"
+                            ? filteredNotes.length === 1
+                              ? "draft"
+                              : "drafts"
+                            : filteredNotes.length === 1
+                              ? "note"
+                              : "notes"}
+                        </>
+                      )}
                       {colorFilter && (
                         <>
                           <span aria-hidden="true"> · </span>
@@ -3282,8 +3471,42 @@ export default function App() {
                   </div>
                 )}
 
-                {/* Graph / Kanban Board / Calendar / Stacked Decks */}
-                {viewMode === "graph" ? (
+                {/* Dedicated Reminders View / Graph / Kanban Board / Calendar / Stacked Decks */}
+                {navFilter === "reminders" ? (
+                  <RemindersView
+                    notes={liveNotes}
+                    folders={folders}
+                    customPalettes={customPalettes}
+                    isDark={isDark}
+                    defaultTone={localProfile.notificationTone ?? "chime"}
+                    notificationsEnabled={Boolean(
+                      localProfile.notificationsEnabled,
+                    )}
+                    searchQuery={searchQuery}
+                    colorFilter={colorFilter}
+                    onChangeColorFilter={setColorFilter}
+                    onCreateReminder={handleCreateReminder}
+                    onUpdateReminder={(updated) => commitNote(updated, true)}
+                    onDeleteReminder={(n) => handleDeleteNote(n)}
+                    onOpenAsNote={(n) => {
+                      if (n.isEncrypted && decryptedMap[n.id] === undefined) {
+                        setOverviewNoteId(n.id);
+                        notify("Unlock this encrypted note to edit it.");
+                        return;
+                      }
+                      setOverviewNoteId(null);
+                      setEditingNoteId(n.id);
+                    }}
+                    onChangeDefaultTone={(tone) =>
+                      handleUpdateProfile({
+                        ...localProfile,
+                        notificationTone: tone,
+                      })
+                    }
+                    onToggleNotifications={handleToggleDesktopNotifications}
+                    onNotify={notify}
+                  />
+                ) : viewMode === "graph" ? (
                   <KnowledgeGraph
                     notes={filteredNotes}
                     folders={folders}
@@ -3709,6 +3932,26 @@ export default function App() {
               void handleCreateNote("Research", newTitle, md);
             }}
             onClose={() => setThinkTarget(null)}
+            onNotify={notify}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Creator Support / Show Care Popup (Mustaquim Ahmad) */}
+      <AnimatePresence>
+        {showSupportModal && (
+          <SupportCreatorModal
+            onDismissForever={() => {
+              try {
+                window.localStorage.setItem(SUPPORT_DISMISSED_KEY, "1");
+              } catch {
+                // ignore
+              }
+              notify(
+                "Got it — automatic reminder disabled. You can open Show Care anytime in the sidebar.",
+              );
+            }}
+            onClose={() => setShowSupportModal(false)}
             onNotify={notify}
           />
         )}

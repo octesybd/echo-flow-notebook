@@ -36,6 +36,15 @@ export type BoardStatus = "todo" | "in_progress" | "done";
 
 export type RecurrenceRule = "none" | "daily" | "weekly";
 
+export type NotificationToneId =
+  | "chime"
+  | "crystal"
+  | "marimba"
+  | "zen"
+  | "pulse"
+  | "aurora"
+  | "silent";
+
 export interface NoteAttachment {
   id: string;
   name: string;
@@ -82,6 +91,9 @@ export interface Note {
   deletedAt?: number; // Soft-delete timestamp (30-day Trash retention)
   dueAt?: number; // Optional reminder / deadline timestamp
   recurrence?: RecurrenceRule; // Optional repeating reminder cadence
+  reminderDone?: boolean; // Completed reminder state
+  completedAt?: number; // Timestamp when reminder was marked completed
+  notificationTone?: NotificationToneId; // Optional per-reminder notification sound
   wordGoal?: number; // Optional per-note writing goal
   sortOrder?: number; // Manual drag-and-drop ordering
   snapshots?: NoteSnapshot[]; // Version history snapshots

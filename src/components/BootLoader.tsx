@@ -1,27 +1,37 @@
-import { useEffect, useState } from 'react';
-import { motion } from 'motion/react';
+import { useEffect, useRef, useState } from "react";
+import { motion } from "motion/react";
+import { Volume2, VolumeX } from "lucide-react";
+import { soundscapeEngine } from "../lib/soundscapes";
 
 interface BootLoaderProps {
+  startupSoundEnabled?: boolean;
   onSkip: () => void;
 }
 
 const DECK_CARDS = [
-  { color: '#D96B78', rotate: -15, x: -24, y: 11, delay: 0.12 },
-  { color: '#9B7CE3', rotate: -7, x: -12, y: 5, delay: 0.24 },
-  { color: '#5EA37A', rotate: 7, x: 12, y: 4, delay: 0.36 },
-  { color: '#4F86E8', rotate: 15, x: 24, y: 11, delay: 0.48 },
-  { color: '#E5A235', rotate: 0, x: 0, y: -4, delay: 0.62 },
+  { color: "#D96B78", rotate: -15, x: -24, y: 11, delay: 0.12 },
+  { color: "#9B7CE3", rotate: -7, x: -12, y: 5, delay: 0.24 },
+  { color: "#5EA37A", rotate: 7, x: 12, y: 4, delay: 0.36 },
+  { color: "#4F86E8", rotate: 15, x: 24, y: 11, delay: 0.48 },
+  { color: "#E5A235", rotate: 0, x: 0, y: -4, delay: 0.62 },
 ];
 
 const STATUS_STEPS = [
-  'Initializing EchoFlow studio…',
-  'Preparing encrypted local vault…',
-  'Arranging stacked note folios…',
-  'Transforming into your workspace…',
+  "Initializing EchoFlow studio…",
+  "Preparing encrypted local vault…",
+  "Arranging stacked note folios…",
+  "Transforming into your workspace…",
 ];
 
-export function BootLoader({ onSkip }: BootLoaderProps) {
+export function BootLoader({
+  startupSoundEnabled = true,
+  onSkip,
+}: BootLoaderProps) {
   const [phase, setPhase] = useState<0 | 1 | 2 | 3>(0);
+  const [soundMuted, setSoundMuted] = useState(!startupSoundEnabled);
+  const [autoplayBlocked, setAutoplayBlocked] = useState(false);
+  const playedRef = useRef(false);
+  const attemptingRef = useRef(false);
 
   useEffect(() => {
     const t1 = window.setTimeout(() => setPhase(1), 1500);
@@ -34,18 +44,101 @@ export function BootLoader({ onSkip }: BootLoaderProps) {
     };
   }, []);
 
+  useEffect(() => {
+    if (!startupSoundEnabled || soundMuted || playedRef.current) return;
+    let cancelled = false;
+
+    const tryPlay = async (fromGesture = false) => {
+      if (cancelled || playedRef.current || attemptingRef.current) return;
+      attemptingRef.current = true;
+      if (fromGesture) {
+        playedRef.current = true;
+      }
+      const started = await soundscapeEngine.playStartupSound({
+        isCancelled: () => cancelled,
+      });
+      attemptingRef.current = false;
+      if (cancelled) return;
+      if (started) {
+        playedRef.current = true;
+        setAutoplayBlocked(false);
+      } else {
+        if (fromGesture) {
+          playedRef.current = false;
+        }
+        setAutoplayBlocked(true);
+      }
+    };
+
+    const timer = window.setTimeout(() => {
+      void tryPlay(false);
+    }, 120);
+
+    // Fallback for browsers (e.g. localhost) that suspend AudioContext until first gesture
+    const onFirstGesture = () => {
+      if (!playedRef.current && !soundMuted) {
+        void tryPlay(true);
+      }
+    };
+    window.addEventListener("pointerdown", onFirstGesture, { once: true });
+    window.addEventListener("keydown", onFirstGesture, { once: true });
+    window.addEventListener("touchstart", onFirstGesture, { once: true });
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      window.removeEventListener("pointerdown", onFirstGesture);
+      window.removeEventListener("keydown", onFirstGesture);
+      window.removeEventListener("touchstart", onFirstGesture);
+    };
+  }, [startupSoundEnabled, soundMuted]);
+
   const isMorphing = phase === 3;
 
   return (
     <motion.div
       initial={{ opacity: 1 }}
-      exit={{ opacity: 0, scale: 1.06, filter: 'blur(8px)' }}
+      exit={{ opacity: 0, scale: 1.06, filter: "blur(8px)" }}
       transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
       onClick={onSkip}
       className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-[#0B0D10] text-[#F1F3F5] cursor-pointer select-none"
       role="status"
       aria-label="Loading EchoFlow"
     >
+      {/* Top-right sound replay / browser unlock control */}
+      <button
+        type="button"
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          e.stopPropagation();
+          setSoundMuted(false);
+          setAutoplayBlocked(false);
+          playedRef.current = true;
+          void soundscapeEngine.playStartupSound();
+        }}
+        title={
+          soundMuted
+            ? "Play startup sound"
+            : autoplayBlocked
+              ? "Click to play startup chime (browser paused autoplay)"
+              : "Replay startup chime"
+        }
+        aria-label="Play startup chime"
+        className="absolute top-5 right-5 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10 bg-white/[0.04] text-[11px] text-[#9BA3B0] hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
+      >
+        {soundMuted ? (
+          <VolumeX className="h-3.5 w-3.5" />
+        ) : (
+          <Volume2 className="h-3.5 w-3.5 text-[#E5A235]" />
+        )}
+        <span>
+          {soundMuted
+            ? "Sound off"
+            : autoplayBlocked
+              ? "Tap for chime"
+              : "Startup chime"}
+        </span>
+      </button>
       {/* Subtle breathing ambient glows */}
       <motion.div
         animate={{
@@ -55,12 +148,12 @@ export function BootLoader({ onSkip }: BootLoaderProps) {
         transition={{
           duration: isMorphing ? 1.1 : 3.8,
           repeat: isMorphing ? 0 : Infinity,
-          ease: 'easeInOut',
+          ease: "easeInOut",
         }}
         className="pointer-events-none absolute h-96 w-96 rounded-full blur-3xl"
         style={{
           background:
-            'radial-gradient(circle, rgba(229,162,53,0.45) 0%, rgba(79,134,232,0.22) 55%, transparent 75%)',
+            "radial-gradient(circle, rgba(229,162,53,0.45) 0%, rgba(79,134,232,0.22) 55%, transparent 75%)",
         }}
       />
 
@@ -85,11 +178,16 @@ export function BootLoader({ onSkip }: BootLoaderProps) {
             <motion.div
               key={idx}
               initial={{ opacity: 0, x: -10 }}
-              animate={isMorphing ? { opacity: 1, x: 0 } : { opacity: 0, x: -10 }}
+              animate={
+                isMorphing ? { opacity: 1, x: 0 } : { opacity: 0, x: -10 }
+              }
               transition={{ delay: 0.1 + idx * 0.07, duration: 0.4 }}
               className="h-6 rounded-lg bg-white/[0.04] flex items-center px-2.5"
             >
-              <span className="h-2 rounded-full bg-white/15" style={{ width: `${w}%` }} />
+              <span
+                className="h-2 rounded-full bg-white/15"
+                style={{ width: `${w}%` }}
+              />
             </motion.div>
           ))}
         </div>
@@ -102,16 +200,21 @@ export function BootLoader({ onSkip }: BootLoaderProps) {
             <span className="h-7 w-20 rounded-lg bg-[#E5A235]/35" />
           </div>
           <div className="p-6 grid grid-cols-1 sm:grid-cols-3 gap-5 flex-1 items-start">
-            {['#4F86E8', '#5EA37A', '#E5A235'].map((c, idx) => (
+            {["#4F86E8", "#5EA37A", "#E5A235"].map((c, idx) => (
               <motion.div
                 key={c}
                 initial={{ opacity: 0, y: 18 }}
-                animate={isMorphing ? { opacity: 0.45, y: 0 } : { opacity: 0, y: 18 }}
+                animate={
+                  isMorphing ? { opacity: 0.45, y: 0 } : { opacity: 0, y: 18 }
+                }
                 transition={{ delay: 0.18 + idx * 0.09, duration: 0.55 }}
                 className="h-44 rounded-2xl border border-white/10 p-4 flex flex-col gap-2.5"
                 style={{ backgroundColor: `${c}1E` }}
               >
-                <span className="h-2.5 w-24 rounded-full" style={{ backgroundColor: `${c}80` }} />
+                <span
+                  className="h-2.5 w-24 rounded-full"
+                  style={{ backgroundColor: `${c}80` }}
+                />
                 <span className="h-2 w-full rounded-full bg-white/15" />
                 <span className="h-2 w-4/5 rounded-full bg-white/10" />
               </motion.div>
@@ -143,7 +246,7 @@ export function BootLoader({ onSkip }: BootLoaderProps) {
                 duration: 2.8,
                 delay: ring * 0.9,
                 repeat: Infinity,
-                ease: 'easeOut',
+                ease: "easeOut",
               }}
               className="pointer-events-none absolute h-24 w-24 rounded-full border border-[#E5A235]/35"
             />
@@ -192,9 +295,9 @@ export function BootLoader({ onSkip }: BootLoaderProps) {
                       transition={{
                         delay: 0.95 + lineIdx * 0.16,
                         duration: 0.4,
-                        ease: 'easeOut',
+                        ease: "easeOut",
                       }}
-                      style={{ width: `${width}px`, transformOrigin: 'left' }}
+                      style={{ width: `${width}px`, transformOrigin: "left" }}
                       className="h-1 rounded-full bg-[#1C160B]/55"
                     />
                   ))}
@@ -206,11 +309,11 @@ export function BootLoader({ onSkip }: BootLoaderProps) {
 
         {/* Brand Wordmark */}
         <motion.h1
-          initial={{ opacity: 0, y: 12, letterSpacing: '0.06em' }}
-          animate={{ opacity: 1, y: 0, letterSpacing: '-0.02em' }}
+          initial={{ opacity: 0, y: 12, letterSpacing: "0.06em" }}
+          animate={{ opacity: 1, y: 0, letterSpacing: "-0.02em" }}
           transition={{ delay: 0.55, duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
           className="text-3xl sm:text-4xl font-bold text-white"
-          style={{ fontFamily: 'var(--font-display)' }}
+          style={{ fontFamily: "var(--font-display)" }}
         >
           Echo<span className="text-[#E5A235]">Flow</span>
         </motion.h1>
@@ -230,7 +333,7 @@ export function BootLoader({ onSkip }: BootLoaderProps) {
             initial={{ scaleX: 0 }}
             animate={{ scaleX: 1 }}
             transition={{ duration: 6.2, ease: [0.22, 1, 0.36, 1] }}
-            style={{ transformOrigin: 'left' }}
+            style={{ transformOrigin: "left" }}
             className="h-full w-full bg-gradient-to-r from-[#4F86E8] via-[#5EA37A] to-[#E5A235]"
           />
         </div>
