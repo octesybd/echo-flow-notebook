@@ -4,7 +4,7 @@
 <br /><br />
 
   <p>
-    <img src="https://img.shields.io/badge/Version-v1.4.0-E5A235?style=for-the-badge" alt="EchoFlow v1.4.0" />
+    <img src="https://img.shields.io/badge/Version-v1.4.5-E5A235?style=for-the-badge" alt="EchoFlow v1.4.5" />
     <img src="https://img.shields.io/badge/100%25_Free-Forever-5EA37A?style=for-the-badge" alt="100% Free Forever" />
     <img src="https://img.shields.io/badge/Electron-Desktop-14181F?style=for-the-badge&logo=electron&logoColor=4F86E8" alt="Electron Desktop" />
     <img src="https://img.shields.io/badge/React-19-14181F?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React 19" />
@@ -46,7 +46,19 @@ Personalize your **name, accent colors, canvas atmosphere, and alert tones** on 
 ## 🆕 Release Changelog
 
 <details open>
-  <summary><b>✨ v1.4.0 (Latest) — Dedicated Reminders App, Alert &amp; Startup Tones, Reliable Auto-Save &amp; Creator Care</b></summary>
+  <summary><b>🔔 v1.4.5 (Latest) — Early &amp; On-Time Interactive Popups, Scheduled Notes &amp; Background System Tray</b></summary>
+  <br />
+  <ul>
+    <li><b>Early &amp; On-Time Popup Alerts (<code>5s</code> Precision Scheduler)</b> — Schedule popups <b>5, 10, 15, 30, 60 minutes, or any custom minutes before</b> due time plus at the exact scheduled minute across both <i>Reminders</i> and <i>any Note</i>.</li>
+    <li><b>Floating Interactive Reminder Cards</b> — Color-coded top-right popup cards display your reminder or note preview with one-click <b>Open Note</b>, <b>Mark Done</b>, and <b>Snooze (<code>+5m</code> / <code>+10m</code> / <code>+15m</code>)</b> actions, plus a live <b>Test Popup</b> preview in Reminders &amp; Settings.</li>
+    <li><b>Full Date &amp; Time Scheduling Inside Any Note</b> — Upgraded the note editor scheduler from date-only to exact date &amp; time (<code>datetime-local</code>) with lead-time timing, recurrence, and Default Early Alert settings.</li>
+    <li><b>Background System Tray Mode (Windows Desktop)</b> — Closing the app window minimizes EchoFlow to the Windows System Tray (<code>backgroundThrottling: false</code>) so reminders, scheduled notes, and sound alerts stay active until you right-click → <b>Quit EchoFlow</b>.</li>
+    <li><b>Zero-Click Startup Chime Polish</b> — Added Electron autoplay policy support for instant startup chime playback on desktop launch plus clean <i>Tap for chime</i> handling in browser mode without duplicate or delayed chimes.</li>
+  </ul>
+</details>
+
+<details>
+  <summary><b>✨ v1.4.0 — Dedicated Reminders App, Alert &amp; Startup Tones, Reliable Auto-Save &amp; Creator Care</b></summary>
   <br />
   <ul>
     <li><b>Dedicated Reminders &amp; Task Manager</b> — Clicking <i>Reminders</i> opens a purpose-built reminder workspace with quick-add composer, time presets (<code>+15m</code>, <code>+1h</code>, <i>Tonight 7p</i>, <i>Tomorrow 9a</i>), color-code filtering, inline color switching, snooze controls, <i>Overdue / Today / Upcoming / Completed</i> sections, and daily/weekly recurrence.</li>
@@ -179,7 +191,7 @@ Personalize your **name, accent colors, canvas atmosphere, and alert tones** on 
       <h3>🗂️ Organization, Tasks &amp; Views</h3>
       <ul>
         <li><b>6 Workspace Views</b> — Stacked Decks, Grid, List, Kanban Board, Calendar &amp; Knowledge Graph</li>
-        <li><b>Dedicated Color-Coded Reminders</b> — Overdue/Today/Upcoming/Done groups, snooze presets &amp; 7 selectable alert tones</li>
+        <li><b>Dedicated Color-Coded Reminders</b> — Overdue/Today/Upcoming/Done groups, early &amp; on-time popups, snooze presets &amp; 7 selectable alert tones</li>
         <li><b>Nested Sub-Folders &amp; Tag Browser</b> — collapsible folder trees + clickable <code>#tag</code> filters</li>
         <li><b>Drag-and-Drop</b> cards onto folders, between Kanban columns, or reorder in place</li>
         <li><b>Bulk Actions</b> — multi-select to move, recolor, archive, restore, or export</li>
@@ -217,7 +229,7 @@ Personalize your **name, accent colors, canvas atmosphere, and alert tones** on 
         <li><b>Startup Studio Chime</b> &amp; 6-channel ambient soundscape mixer with Pomodoro timer</li>
         <li><b>Master Vault PIN Lock</b> + configurable idle auto-lock timer</li>
         <li><b>AES-GCM-256 Encryption</b> for individual notes &amp; portable <code>.echoflow</code> backups</li>
-        <li><b>Read-Aloud (TTS)</b> &amp; native Desktop Reminder Notifications</li>
+        <li><b>Read-Aloud (TTS)</b> &amp; persistent <b>Desktop System Tray Alerts</b> running in background</li>
         <li><b>Import / Export</b> — Markdown, Obsidian/Notion, PDF, ePub, HTML, ZIP &amp; <code>.echoflow</code></li>
       </ul>
     </td>
@@ -239,9 +251,15 @@ Personalize your **name, accent colors, canvas atmosphere, and alert tones** on 
 | **`[[`** _(inside editor)_ | Link to another note (`[[Note Title]]`)              |
 | **`Esc`**                  | Close active modal, palette, or menu                 |
 
-## 💛 Support the Creator
+---
 
-Every single menu, view, encryption vault, and update in **EchoFlow** is **100% free forever**. If EchoFlow brings calm and productivity to your day and you'd like to show care to **Mustaquim Ahmad**, open **Show Care** in the app's sidebar (or **Settings → About**) to support via **bKash** or **Nagad** with any amount you wish.
+## 💻 Download & Setup
+
+### For Windows Users
+
+1. Go to the **[Latest Release](../../releases/latest)**.
+2. Download **`EchoFlow-Setup-1.4.5.exe`** _(standard installer — upgrades existing installs cleanly while keeping your local notes)_ or **`EchoFlow-Portable-1.4.5.exe`** _(run directly without installing)_.
+3. _(If Windows SmartScreen appears on first launch, click **More info → Run anyway**.)_
 
 ---
 
