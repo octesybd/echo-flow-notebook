@@ -29,6 +29,7 @@ import {
   resolvePalette,
 } from "../lib/palettes";
 import { NOTIFICATION_TONES, soundscapeEngine } from "../lib/soundscapes";
+import { formatLeadLabel, REMINDER_LEAD_OPTIONS } from "./ReminderPopup";
 
 interface RemindersViewProps {
   notes: Note[];
@@ -36,6 +37,7 @@ interface RemindersViewProps {
   customPalettes: CustomColorScheme[];
   isDark: boolean;
   defaultTone: NotificationToneId;
+  defaultLeadMinutes?: number;
   notificationsEnabled: boolean;
   searchQuery: string;
   colorFilter: NoteColorKey | null;
@@ -48,12 +50,14 @@ interface RemindersViewProps {
     recurrence: RecurrenceRule;
     category: string;
     notificationTone: NotificationToneId;
+    notifyBeforeMinutes: number;
   }) => Promise<void> | void;
   onUpdateReminder: (updated: Note) => Promise<void> | void;
   onDeleteReminder: (note: Note) => Promise<void> | void;
   onOpenAsNote: (note: Note) => void;
   onChangeDefaultTone: (tone: NotificationToneId) => void;
   onToggleNotifications: () => Promise<void> | void;
+  onTestPopup?: () => void;
   onNotify: (msg: string) => void;
 }
 
@@ -117,6 +121,7 @@ export function RemindersView({
   customPalettes,
   isDark,
   defaultTone,
+  defaultLeadMinutes = 10,
   notificationsEnabled,
   searchQuery,
   colorFilter,
@@ -127,6 +132,7 @@ export function RemindersView({
   onOpenAsNote,
   onChangeDefaultTone,
   onToggleNotifications,
+  onTestPopup,
   onNotify,
 }: RemindersViewProps) {
   const [title, setTitle] = useState("");
@@ -145,6 +151,15 @@ export function RemindersView({
       "Ideas",
   );
   const [tone, setTone] = useState<NotificationToneId>(defaultTone);
+  const presetMatch = REMINDER_LEAD_OPTIONS.some(
+    (o) => o.minutes === defaultLeadMinutes,
+  );
+  const [leadSelect, setLeadSelect] = useState<string>(
+    presetMatch ? String(defaultLeadMinutes) : "custom",
+  );
+  const [customLeadMins, setCustomLeadMins] = useState<number>(
+    defaultLeadMinutes > 0 ? defaultLeadMinutes : 10,
+  );
   const [showTonePicker, setShowTonePicker] = useState(false);
   const [showCompleted, setShowCompleted] = useState(false);
   const [colorPickerNoteId, setColorPickerNoteId] = useState<string | null>(
@@ -234,6 +249,10 @@ export function RemindersView({
     const dueAt = Number.isFinite(parsedDue)
       ? parsedDue
       : Date.now() + 60 * 60_000;
+    const resolvedLead =
+      leadSelect === "custom"
+        ? Math.max(0, Math.min(1440, Math.round(customLeadMins || 0)))
+        : Number(leadSelect);
 
     await onCreateReminder({
       title: cleaned,
@@ -243,6 +262,7 @@ export function RemindersView({
       recurrence,
       category,
       notificationTone: tone,
+      notifyBeforeMinutes: resolvedLead,
     });
 
     setTitle("");
@@ -290,19 +310,35 @@ export function RemindersView({
 
   const handleSnooze = async (
     item: Note,
-    preset: "15m" | "1h" | "tomorrow",
+    preset: "5m" | "10m" | "15m" | "1h" | "tomorrow",
   ) => {
     let nextDue = Date.now() + 15 * 60_000;
-    if (preset === "1h") nextDue = Date.now() + 60 * 60_000;
+    let snoozeMins = 15;
+    if (preset === "5m") {
+      snoozeMins = 5;
+      nextDue = Date.now() + 5 * 60_000;
+    }
+    if (preset === "10m") {
+      snoozeMins = 10;
+      nextDue = Date.now() + 10 * 60_000;
+    }
+    if (preset === "1h") {
+      snoozeMins = 60;
+      nextDue = Date.now() + 60 * 60_000;
+    }
     if (preset === "tomorrow") {
       const d = new Date();
       d.setDate(d.getDate() + 1);
       d.setHours(9, 0, 0, 0);
       nextDue = d.getTime();
+      snoozeMins = Math.round((nextDue - Date.now()) / 60_000);
     }
+    const currentLead = item.notifyBeforeMinutes ?? defaultLeadMinutes;
     await onUpdateReminder({
       ...item,
       dueAt: nextDue,
+      notifyBeforeMinutes:
+        snoozeMins <= currentLead ? 0 : item.notifyBeforeMinutes,
       reminderDone: false,
       updatedAt: Date.now(),
       dirty: true,
@@ -413,6 +449,16 @@ export function RemindersView({
                   <Clock className="h-3 w-3" />
                   {dueLabel}
                 </span>
+                {(item.notifyBeforeMinutes ?? defaultLeadMinutes) > 0 && (
+                  <span
+                    title={`Popup alert ${item.notifyBeforeMinutes ?? defaultLeadMinutes} min before & at due time`}
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/14 text-amber-700 dark:text-amber-300 text-[10px] font-medium"
+                  >
+                    {formatLeadLabel(
+                      item.notifyBeforeMinutes ?? defaultLeadMinutes,
+                    )}
+                  </span>
+                )}
                 {item.recurrence && item.recurrence !== "none" && (
                   <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/8 dark:bg-white/10 text-[10px] font-medium capitalize">
                     <Repeat className="h-2.5 w-2.5" />
@@ -475,6 +521,20 @@ export function RemindersView({
                 {/* Snooze shortcuts */}
                 {!item.reminderDone && (
                   <>
+                    <button
+                      type="button"
+                      onClick={() => void handleSnooze(item, "5m")}
+                      className="px-2 py-1 rounded-md border border-black/10 dark:border-white/12 hover:bg-black/6 dark:hover:bg-white/8 cursor-pointer"
+                    >
+                      +5m
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleSnooze(item, "10m")}
+                      className="px-2 py-1 rounded-md border border-black/10 dark:border-white/12 hover:bg-black/6 dark:hover:bg-white/8 cursor-pointer"
+                    >
+                      +10m
+                    </button>
                     <button
                       type="button"
                       onClick={() => void handleSnooze(item, "15m")}
@@ -598,6 +658,18 @@ export function RemindersView({
               <Volume2 className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Test Sound</span>
             </button>
+
+            {onTestPopup && (
+              <button
+                type="button"
+                onClick={onTestPopup}
+                title="Preview floating reminder popup & sound"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-black/12 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
+              >
+                <AlarmClock className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                <span className="hidden sm:inline">Test Popup</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -797,6 +869,40 @@ export function RemindersView({
               ))}
               {folders.length === 0 && <option value="General">General</option>}
             </select>
+
+            <select
+              value={leadSelect}
+              onChange={(e) => setLeadSelect(e.target.value)}
+              aria-label="Early popup alert timing"
+              title="When to show advance reminder popup before due time"
+              className="px-2.5 py-1.5 rounded-lg text-xs border border-black/12 dark:border-white/15 bg-white/80 dark:bg-[#171A21] cursor-pointer"
+            >
+              {REMINDER_LEAD_OPTIONS.map((opt) => (
+                <option key={opt.minutes} value={String(opt.minutes)}>
+                  Alert: {opt.label}
+                </option>
+              ))}
+              <option value="custom">Alert: Custom mins…</option>
+            </select>
+
+            {leadSelect === "custom" && (
+              <label className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs border border-black/12 dark:border-white/15 bg-white/80 dark:bg-[#171A21]">
+                <input
+                  type="number"
+                  min={1}
+                  max={1440}
+                  value={customLeadMins}
+                  onChange={(e) =>
+                    setCustomLeadMins(
+                      Math.max(1, Math.min(1440, Number(e.target.value) || 1)),
+                    )
+                  }
+                  className="w-12 bg-transparent text-xs font-medium focus:outline-none tabular-nums"
+                  aria-label="Custom minutes before reminder"
+                />
+                <span className="text-[11px] opacity-75">m before</span>
+              </label>
+            )}
 
             <select
               value={tone}

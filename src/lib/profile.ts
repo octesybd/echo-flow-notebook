@@ -14,6 +14,7 @@ export interface LocalProfile {
   startupSoundEnabled?: boolean;
   notificationsEnabled?: boolean;
   notificationTone?: NotificationToneId;
+  defaultReminderLeadMinutes?: number;
   pinHash?: string;
   pinSalt?: string;
   autoLockMinutes?: number;
@@ -112,6 +113,7 @@ export const DEFAULT_LOCAL_PROFILE: LocalProfile = {
   startupSoundEnabled: true,
   notificationsEnabled: true,
   notificationTone: "chime",
+  defaultReminderLeadMinutes: 10,
   autoLockMinutes: 0,
   githubRepo: "",
   onboarded: false,
@@ -234,6 +236,13 @@ export function loadLocalProfile(): LocalProfile {
         VALID_TONES.includes(parsed.notificationTone as NotificationToneId)
           ? (parsed.notificationTone as NotificationToneId)
           : DEFAULT_LOCAL_PROFILE.notificationTone,
+      defaultReminderLeadMinutes:
+        typeof parsed.defaultReminderLeadMinutes === "number" &&
+        Number.isFinite(parsed.defaultReminderLeadMinutes) &&
+        parsed.defaultReminderLeadMinutes >= 0 &&
+        parsed.defaultReminderLeadMinutes <= 1440
+          ? Math.round(parsed.defaultReminderLeadMinutes)
+          : DEFAULT_LOCAL_PROFILE.defaultReminderLeadMinutes,
       pinHash: typeof parsed.pinHash === "string" ? parsed.pinHash : undefined,
       pinSalt: typeof parsed.pinSalt === "string" ? parsed.pinSalt : undefined,
       autoLockMinutes:

@@ -95,6 +95,10 @@ import { PWAInstallButton } from "./components/PWAInstallButton";
 import { WelcomeScreen } from "./components/WelcomeScreen";
 import { RemindersView } from "./components/RemindersView";
 import { SupportCreatorModal } from "./components/SupportCreatorModal";
+import {
+  ReminderPopup,
+  type ActiveReminderPopup,
+} from "./components/ReminderPopup";
 import { SettingsModal, type SettingsTab } from "./components/SettingsModal";
 import {
   applyProfileThemeVars,
@@ -224,6 +228,9 @@ export default function App() {
   const [showScratchpad, setShowScratchpad] = useState(false);
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [showSupportModal, setShowSupportModal] = useState(false);
+  const [activeReminderPopups, setActiveReminderPopups] = useState<
+    ActiveReminderPopup[]
+  >([]);
   const [scratchpad, setScratchpad] = useState("");
   const [dropFolderId, setDropFolderId] = useState<string | null>(null);
   const [confirmEmptyTrash, setConfirmEmptyTrash] = useState(false);
@@ -848,8 +855,10 @@ export default function App() {
     [persistenceUserId, authUser, isOnline, syncWithServer],
   );
 
-  // Desktop Notification & Recurring Reminder scheduler (checks every 30s)
+  // Desktop Notification & Early/On-Time Reminder Popup scheduler (checks every 5s)
   useEffect(() => {
+    if (booting || vaultLocked) return;
+
     const checkDueReminders = () => {
       const nowMs = Date.now();
       let notifiedSet: Set<string>;
@@ -860,63 +869,154 @@ export default function App() {
         notifiedSet = new Set();
       }
       let changed = false;
+      const triggeredAlerts: ActiveReminderPopup[] = [];
+      let loudestTone: NotificationToneId | null = null;
 
       for (const n of notes) {
         if (n.deletedAt || n.archived || !n.dueAt || n.reminderDone) continue;
-        if (n.dueAt > nowMs) continue;
 
-        const key = `${n.id}:${n.dueAt}`;
-        if (!notifiedSet.has(key)) {
-          notifiedSet.add(key);
-          changed = true;
+        const leadMinutes =
+          n.notifyBeforeMinutes ??
+          localProfile.defaultReminderLeadMinutes ??
+          10;
+        const leadMs = Math.max(0, leadMinutes) * 60_000;
+        const earlyAt = n.dueAt - leadMs;
 
-          soundscapeEngine.playNotificationTone(
-            n.notificationTone ?? localProfile.notificationTone ?? "chime",
-          );
+        // 1. Advance lead-time alert (e.g. 5m, 10m, or custom scheduled minutes before dueAt)
+        if (leadMinutes > 0 && nowMs >= earlyAt && nowMs < n.dueAt) {
+          const earlyKey = `${n.id}:${n.dueAt}:early:${leadMinutes}`;
+          if (!notifiedSet.has(earlyKey)) {
+            notifiedSet.add(earlyKey);
+            changed = true;
+            const minsLeft = Math.max(
+              1,
+              Math.round((n.dueAt - nowMs) / 60_000),
+            );
+            const tone =
+              n.notificationTone ?? localProfile.notificationTone ?? "chime";
+            if (!loudestTone) loudestTone = tone;
 
-          if (
-            localProfile.notificationsEnabled &&
-            typeof Notification !== "undefined" &&
-            Notification.permission === "granted"
-          ) {
-            try {
-              new Notification("EchoFlow Reminder", {
-                body: n.title || "Scheduled reminder",
-                silent: false,
-              });
-            } catch {
-              // Ignore OS notification errors
+            triggeredAlerts.push({
+              key: earlyKey,
+              note: n,
+              phase: "early",
+              leadMinutes,
+              triggeredAt: nowMs,
+            });
+
+            if (
+              localProfile.notificationsEnabled &&
+              typeof Notification !== "undefined" &&
+              Notification.permission === "granted"
+            ) {
+              try {
+                const body = n.isEncrypted
+                  ? `${n.title || "Scheduled note"} · in ${minsLeft} min`
+                  : `${n.title || "Scheduled reminder"} · in ${minsLeft} min`;
+                const notif = new Notification("EchoFlow Upcoming Reminder", {
+                  body,
+                  silent: false,
+                });
+                notif.onclick = () => {
+                  window.focus();
+                  setNavFilter("reminders");
+                  if (!n.isEncrypted || decryptedMap[n.id] !== undefined) {
+                    setEditingNoteId(n.id);
+                  } else {
+                    setOverviewNoteId(n.id);
+                  }
+                  notif.close();
+                };
+              } catch {
+                // Ignore OS notification errors
+              }
             }
           }
-          notify(`Reminder due: "${n.title}"`);
         }
 
-        // Advance recurring reminder to its next future occurrence
-        if (n.recurrence === "daily" || n.recurrence === "weekly") {
-          const stepMs =
-            n.recurrence === "daily"
-              ? 24 * 60 * 60 * 1000
-              : 7 * 24 * 60 * 60 * 1000;
-          let nextDue = n.dueAt;
-          while (nextDue <= nowMs) {
-            nextDue += stepMs;
+        // 2. Exact due-time alert
+        if (nowMs >= n.dueAt) {
+          const dueKey = `${n.id}:${n.dueAt}:due`;
+          if (!notifiedSet.has(dueKey)) {
+            notifiedSet.add(dueKey);
+            changed = true;
+            const tone =
+              n.notificationTone ?? localProfile.notificationTone ?? "chime";
+            if (!loudestTone) loudestTone = tone;
+
+            triggeredAlerts.push({
+              key: dueKey,
+              note: n,
+              phase: "due",
+              leadMinutes,
+              triggeredAt: nowMs,
+            });
+
+            if (
+              localProfile.notificationsEnabled &&
+              typeof Notification !== "undefined" &&
+              Notification.permission === "granted"
+            ) {
+              try {
+                const notif = new Notification("EchoFlow Reminder Due", {
+                  body: n.title || "Scheduled reminder",
+                  silent: false,
+                });
+                notif.onclick = () => {
+                  window.focus();
+                  setNavFilter("reminders");
+                  if (!n.isEncrypted || decryptedMap[n.id] !== undefined) {
+                    setEditingNoteId(n.id);
+                  } else {
+                    setOverviewNoteId(n.id);
+                  }
+                  notif.close();
+                };
+              } catch {
+                // Ignore OS notification errors
+              }
+            }
           }
-          void commitNote(
-            {
-              ...n,
-              dueAt: nextDue,
-              reminderDone: false,
-              updatedAt: nowMs,
-              dirty: true,
-            },
-            true,
-          );
+
+          // Advance recurring reminder to its next future occurrence
+          if (n.recurrence === "daily" || n.recurrence === "weekly") {
+            const stepMs =
+              n.recurrence === "daily"
+                ? 24 * 60 * 60 * 1000
+                : 7 * 24 * 60 * 60 * 1000;
+            let nextDue = n.dueAt;
+            while (nextDue <= nowMs) {
+              nextDue += stepMs;
+            }
+            void commitNote(
+              {
+                ...n,
+                dueAt: nextDue,
+                reminderDone: false,
+                updatedAt: nowMs,
+                dirty: true,
+              },
+              true,
+            );
+          }
         }
+      }
+
+      if (loudestTone) {
+        soundscapeEngine.playNotificationTone(loudestTone);
+      }
+
+      if (triggeredAlerts.length > 0) {
+        setActiveReminderPopups((prev) => {
+          const existing = new Set(prev.map((p) => p.key));
+          const fresh = triggeredAlerts.filter((a) => !existing.has(a.key));
+          return fresh.length > 0 ? [...fresh, ...prev].slice(0, 6) : prev;
+        });
       }
 
       if (changed) {
         try {
-          const trimmed = Array.from(notifiedSet).slice(-120);
+          const trimmed = Array.from(notifiedSet).slice(-180);
           window.localStorage.setItem(
             NOTIFIED_REMINDERS_KEY,
             JSON.stringify(trimmed),
@@ -928,14 +1028,17 @@ export default function App() {
     };
 
     checkDueReminders();
-    const timer = window.setInterval(checkDueReminders, 30_000);
+    const timer = window.setInterval(checkDueReminders, 5_000);
     return () => window.clearInterval(timer);
   }, [
+    booting,
+    vaultLocked,
     notes,
+    decryptedMap,
     localProfile.notificationsEnabled,
     localProfile.notificationTone,
+    localProfile.defaultReminderLeadMinutes,
     commitNote,
-    notify,
   ]);
 
   const handleCreateNote = async (
@@ -2040,8 +2143,13 @@ export default function App() {
       recurrence: RecurrenceRule;
       category: string;
       notificationTone: NotificationToneId;
+      notifyBeforeMinutes?: number;
     }) => {
       const now = Date.now();
+      const lead =
+        input.notifyBeforeMinutes ??
+        localProfile.defaultReminderLeadMinutes ??
+        10;
       const fresh: Note = {
         id: `rem-${now}-${Math.random().toString(36).slice(2, 7)}`,
         title: input.title,
@@ -2060,6 +2168,7 @@ export default function App() {
         recurrence: input.recurrence,
         reminderDone: false,
         notificationTone: input.notificationTone,
+        notifyBeforeMinutes: lead,
         isEncrypted: false,
         attachments: [],
         createdAt: now,
@@ -2067,11 +2176,187 @@ export default function App() {
         dirty: true,
       };
       await commitNote(fresh, true);
+      const timeLabel = new Date(input.dueAt).toLocaleTimeString([], {
+        hour: "numeric",
+        minute: "2-digit",
+      });
       notify(
-        `Reminder scheduled for ${new Date(input.dueAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.`,
+        lead > 0
+          ? `Reminder set for ${timeLabel} (alerts ${lead}m early & on time).`
+          : `Reminder scheduled for ${timeLabel}.`,
       );
     },
-    [commitNote, notify],
+    [commitNote, localProfile.defaultReminderLeadMinutes, notify],
+  );
+
+  const handleTestReminderPopup = useCallback(() => {
+    const now = Date.now();
+    const lead = localProfile.defaultReminderLeadMinutes ?? 10;
+    const tone = localProfile.notificationTone ?? "chime";
+    const sampleNote: Note = liveNotes.find(
+      (n) => Boolean(n.dueAt) && !n.reminderDone,
+    ) ??
+      liveNotes[0] ?? {
+        id: `preview-${now}`,
+        title: "Sample Reminder & Note Preview",
+        content:
+          "When a scheduled reminder or note reaches your early lead time (e.g. 10 min before) or due time, it pops up here so you can read, open, snooze, or finish it in one click.",
+        category: "Reminders",
+        tags: ["reminder"],
+        color: localProfile.defaultNoteColor ?? "amber",
+        font: "sans",
+        fontSize: 16,
+        lineHeight: 1.72,
+        pinned: false,
+        archived: false,
+        dueAt: now + Math.max(1, lead) * 60_000,
+        notifyBeforeMinutes: lead,
+        isEncrypted: false,
+        attachments: [],
+        createdAt: now,
+        updatedAt: now,
+      };
+
+    soundscapeEngine.playNotificationTone(tone);
+    const previewAlert: ActiveReminderPopup = {
+      key: `test-${now}`,
+      note: sampleNote,
+      phase: lead > 0 ? "early" : "due",
+      leadMinutes: lead,
+      triggeredAt: now,
+    };
+    setActiveReminderPopups((prev) =>
+      [previewAlert, ...prev.filter((p) => !p.key.startsWith("test-"))].slice(
+        0,
+        6,
+      ),
+    );
+    if (
+      localProfile.notificationsEnabled &&
+      typeof Notification !== "undefined" &&
+      Notification.permission === "granted"
+    ) {
+      try {
+        new Notification("EchoFlow Reminder Preview", {
+          body: sampleNote.title || "Scheduled reminder",
+          silent: false,
+        });
+      } catch {
+        // Ignore OS notification errors
+      }
+    }
+  }, [
+    liveNotes,
+    localProfile.defaultReminderLeadMinutes,
+    localProfile.notificationTone,
+    localProfile.defaultNoteColor,
+    localProfile.notificationsEnabled,
+  ]);
+
+  const handleOpenPopupNote = useCallback(
+    (alert: ActiveReminderPopup) => {
+      setActiveReminderPopups((prev) =>
+        prev.filter((p) => p.key !== alert.key),
+      );
+      if (alert.key.startsWith("test-")) {
+        setNavFilter("reminders");
+        return;
+      }
+      const latest = notes.find((n) => n.id === alert.note.id) ?? alert.note;
+      if (latest.isEncrypted && decryptedMap[latest.id] === undefined) {
+        setOverviewNoteId(latest.id);
+        notify("Unlock this encrypted note to read & edit it.");
+        return;
+      }
+      setOverviewNoteId(null);
+      setEditingNoteId(latest.id);
+    },
+    [notes, decryptedMap, notify],
+  );
+
+  const handleMarkPopupDone = useCallback(
+    async (alert: ActiveReminderPopup) => {
+      setActiveReminderPopups((prev) =>
+        prev.filter((p) => p.key !== alert.key),
+      );
+      if (alert.key.startsWith("test-")) {
+        notify("Preview dismissed.");
+        return;
+      }
+      const item = notes.find((n) => n.id === alert.note.id);
+      if (!item) return;
+      if (item.recurrence === "daily" || item.recurrence === "weekly") {
+        const stepMs =
+          item.recurrence === "daily"
+            ? 24 * 60 * 60 * 1000
+            : 7 * 24 * 60 * 60 * 1000;
+        const base = Math.max(item.dueAt ?? Date.now(), Date.now());
+        const nextDue = base + stepMs;
+        await commitNote(
+          {
+            ...item,
+            dueAt: nextDue,
+            reminderDone: false,
+            completedAt: Date.now(),
+            updatedAt: Date.now(),
+            dirty: true,
+          },
+          true,
+        );
+        notify(`Done! Next ${item.recurrence} reminder scheduled.`);
+        return;
+      }
+      await commitNote(
+        {
+          ...item,
+          reminderDone: true,
+          completedAt: Date.now(),
+          updatedAt: Date.now(),
+          dirty: true,
+        },
+        true,
+      );
+      notify(`Completed "${item.title}".`);
+    },
+    [notes, commitNote, notify],
+  );
+
+  const handleSnoozePopup = useCallback(
+    async (alert: ActiveReminderPopup, minutes: number) => {
+      setActiveReminderPopups((prev) =>
+        prev.filter((p) => p.key !== alert.key),
+      );
+      if (alert.key.startsWith("test-")) {
+        notify(`Preview snoozed +${minutes}m.`);
+        return;
+      }
+      const item = notes.find((n) => n.id === alert.note.id);
+      if (!item) return;
+      const nextDue = Date.now() + minutes * 60_000;
+      const currentLead =
+        item.notifyBeforeMinutes ??
+        localProfile.defaultReminderLeadMinutes ??
+        10;
+      await commitNote(
+        {
+          ...item,
+          dueAt: nextDue,
+          notifyBeforeMinutes:
+            minutes <= currentLead ? 0 : item.notifyBeforeMinutes,
+          reminderDone: false,
+          updatedAt: Date.now(),
+          dirty: true,
+        },
+        true,
+      );
+      notify(
+        `Snoozed "${item.title}" to ${new Date(nextDue).toLocaleTimeString([], {
+          hour: "numeric",
+          minute: "2-digit",
+        })}.`,
+      );
+    },
+    [notes, commitNote, notify],
   );
 
   const handleToggleDesktopNotifications = useCallback(async () => {
@@ -2202,6 +2487,7 @@ export default function App() {
               setShowWelcome(true);
             }}
             onOpenSupport={() => setShowSupportModal(true)}
+            onTestReminderPopup={handleTestReminderPopup}
             onClose={() => setSettingsTab(null)}
           />
         )}
@@ -2914,6 +3200,9 @@ export default function App() {
             isOnline={isOnline}
             isAuthenticated={isAuthenticated}
             localAutoSave={Boolean(localProfile.localAutoSave)}
+            defaultReminderLeadMinutes={
+              localProfile.defaultReminderLeadMinutes ?? 10
+            }
             customPalettes={customPalettes}
             folders={folders}
             timerRunning={timerRunning}
@@ -3479,6 +3768,9 @@ export default function App() {
                     customPalettes={customPalettes}
                     isDark={isDark}
                     defaultTone={localProfile.notificationTone ?? "chime"}
+                    defaultLeadMinutes={
+                      localProfile.defaultReminderLeadMinutes ?? 10
+                    }
                     notificationsEnabled={Boolean(
                       localProfile.notificationsEnabled,
                     )}
@@ -3504,6 +3796,7 @@ export default function App() {
                       })
                     }
                     onToggleNotifications={handleToggleDesktopNotifications}
+                    onTestPopup={handleTestReminderPopup}
                     onNotify={notify}
                   />
                 ) : viewMode === "graph" ? (
@@ -3956,6 +4249,19 @@ export default function App() {
           />
         )}
       </AnimatePresence>
+
+      {/* Interactive Floating Reminder & Scheduled Note Popups */}
+      <ReminderPopup
+        alerts={activeReminderPopups}
+        customPalettes={customPalettes}
+        isDark={isDark}
+        onOpenNote={handleOpenPopupNote}
+        onMarkDone={(alert) => void handleMarkPopupDone(alert)}
+        onSnooze={(alert, mins) => void handleSnoozePopup(alert, mins)}
+        onDismiss={(key) =>
+          setActiveReminderPopups((prev) => prev.filter((p) => p.key !== key))
+        }
+      />
 
       {/* Subtle Toast Notification */}
       <AnimatePresence>

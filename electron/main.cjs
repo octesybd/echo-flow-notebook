@@ -1,9 +1,19 @@
-const { app, BrowserWindow, dialog } = require("electron");
+const {
+  app,
+  BrowserWindow,
+  Tray,
+  Menu,
+  nativeImage,
+  dialog,
+} = require("electron");
 const fs = require("fs");
 const path = require("path");
 
 let mainWindow = null;
 let serverInstance = null;
+let tray = null;
+let isQuitting = false;
+let trayHintShown = false;
 
 // Prevent multiple hidden background instances
 const gotLock = app.requestSingleInstanceLock();
@@ -15,12 +25,20 @@ if (!gotLock) {
 // Allow Web Audio startup chime and notification tones to play automatically without a click
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 
+// Ensure Windows 10/11 displays native desktop reminder notifications reliably
+if (process.platform === "win32") {
+  app.setAppUserModelId("com.octesy.echoflow");
+}
+
+function showMainWindow() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+}
+
 app.on("second-instance", () => {
-  if (mainWindow) {
-    if (mainWindow.isMinimized()) mainWindow.restore();
-    mainWindow.show();
-    mainWindow.focus();
-  }
+  showMainWindow();
 });
 
 function stopServer() {
@@ -50,8 +68,35 @@ function showFatalAndExit(title, err) {
     // Ignore log write failure
   }
   dialog.showErrorBox(title, details.slice(0, 1500));
+  isQuitting = true;
   stopServer();
   app.exit(1);
+}
+
+function createTray(iconPath) {
+  if (tray) return;
+  const trayImg = fs.existsSync(iconPath)
+    ? nativeImage.createFromPath(iconPath).resize({ width: 16, height: 16 })
+    : nativeImage.createEmpty();
+
+  tray = new Tray(trayImg);
+  tray.setToolTip("EchoFlow — Running in background");
+
+  const contextMenu = Menu.buildFromTemplate([
+    { label: "Open EchoFlow", click: showMainWindow },
+    { type: "separator" },
+    {
+      label: "Quit EchoFlow",
+      click: () => {
+        isQuitting = true;
+        app.quit();
+      },
+    },
+  ]);
+
+  tray.setContextMenu(contextMenu);
+  tray.on("click", showMainWindow);
+  tray.on("double-click", showMainWindow);
 }
 
 async function createWindow() {
@@ -85,6 +130,8 @@ async function createWindow() {
   const { server, port } = await startServer();
   serverInstance = server;
 
+  createTray(iconPath);
+
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 820,
@@ -99,13 +146,27 @@ async function createWindow() {
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
+      backgroundThrottling: false,
     },
   });
 
   mainWindow.once("ready-to-show", () => {
-    if (mainWindow) {
-      mainWindow.show();
-      mainWindow.focus();
+    showMainWindow();
+  });
+
+  // Minimize to Windows System Tray instead of quitting on close
+  mainWindow.on("close", (event) => {
+    if (!isQuitting) {
+      event.preventDefault();
+      mainWindow.hide();
+      if (tray && process.platform === "win32" && !trayHintShown) {
+        trayHintShown = true;
+        tray.displayBalloon({
+          title: "EchoFlow is running in the background",
+          content:
+            "Reminders & alerts stay active. Click the tray icon to reopen, or right-click → Quit EchoFlow to exit.",
+        });
+      }
     }
   });
 
@@ -133,8 +194,7 @@ async function createWindow() {
 
   await mainWindow.loadURL(`http://127.0.0.1:${port}`);
   if (mainWindow && !mainWindow.isVisible()) {
-    mainWindow.show();
-    mainWindow.focus();
+    showMainWindow();
   }
 }
 
@@ -151,13 +211,20 @@ app
   .catch((err) => showFatalAndExit("EchoFlow Failed to Start", err));
 
 app.on("before-quit", () => {
+  isQuitting = true;
   stopServer();
+  if (tray) {
+    tray.destroy();
+    tray = null;
+  }
 });
 
 app.on("window-all-closed", () => {
-  stopServer();
-  if (process.platform !== "darwin") {
-    app.quit();
-    setTimeout(() => app.exit(0), 250).unref();
+  if (isQuitting) {
+    stopServer();
+    if (process.platform !== "darwin") {
+      app.quit();
+      setTimeout(() => app.exit(0), 250).unref();
+    }
   }
 });

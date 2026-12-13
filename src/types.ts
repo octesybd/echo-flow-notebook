@@ -94,6 +94,7 @@ export interface Note {
   reminderDone?: boolean; // Completed reminder state
   completedAt?: number; // Timestamp when reminder was marked completed
   notificationTone?: NotificationToneId; // Optional per-reminder notification sound
+  notifyBeforeMinutes?: number; // Minutes before dueAt for advance popup alert (e.g. 5, 10, 15, custom)
   wordGoal?: number; // Optional per-note writing goal
   sortOrder?: number; // Manual drag-and-drop ordering
   snapshots?: NoteSnapshot[]; // Version history snapshots

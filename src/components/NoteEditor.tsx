@@ -77,6 +77,7 @@ import {
   exportNoteAsPdf,
   exportNoteAsTxt,
 } from "../lib/export";
+import { REMINDER_LEAD_OPTIONS } from "./ReminderPopup";
 import {
   createEmptyTable,
   serializeSegmentsToMarkdown,
@@ -149,6 +150,7 @@ interface NoteEditorProps {
   isOnline: boolean;
   isAuthenticated: boolean;
   localAutoSave?: boolean;
+  defaultReminderLeadMinutes?: number;
   customPalettes: CustomColorScheme[];
   folders: NoteFolder[];
   timerRunning: boolean;
@@ -219,6 +221,14 @@ function blobToDataUrl(blob: Blob): Promise<string> {
   });
 }
 
+function toLocalDateTimeInput(ms: number): string {
+  const d = new Date(ms);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
+    d.getHours(),
+  )}:${pad(d.getMinutes())}`;
+}
+
 export function NoteEditor({
   note,
   allNotes,
@@ -227,6 +237,7 @@ export function NoteEditor({
   isOnline,
   isAuthenticated,
   localAutoSave = false,
+  defaultReminderLeadMinutes = 10,
   customPalettes,
   folders,
   timerRunning,
@@ -261,6 +272,13 @@ export function NoteEditor({
   const [recurrence, setRecurrence] = useState<RecurrenceRule>(
     note.recurrence ?? "none",
   );
+  const [notifyBeforeMinutes, setNotifyBeforeMinutes] = useState<number>(
+    note.notifyBeforeMinutes ?? defaultReminderLeadMinutes,
+  );
+  const [customLeadMode, setCustomLeadMode] = useState<boolean>(() => {
+    const val = note.notifyBeforeMinutes ?? defaultReminderLeadMinutes;
+    return !REMINDER_LEAD_OPTIONS.some((o) => o.minutes === val);
+  });
   const [wordGoal, setWordGoal] = useState<number | undefined>(note.wordGoal);
   const [snapshots, setSnapshots] = useState<NoteSnapshot[]>(
     note.snapshots ?? [],
@@ -321,6 +339,8 @@ export function NoteEditor({
       boardStatus: note.boardStatus ?? "todo",
       dueAt: note.dueAt,
       recurrence: note.recurrence ?? "none",
+      notifyBeforeMinutes:
+        note.notifyBeforeMinutes ?? defaultReminderLeadMinutes,
       wordGoal: note.wordGoal,
       snapLen: note.snapshots?.length ?? 0,
       attLen: note.attachments.length,
@@ -384,6 +404,8 @@ export function NoteEditor({
         boardStatus,
         dueAt,
         recurrence,
+        notifyBeforeMinutes: dueAt ? notifyBeforeMinutes : undefined,
+        reminderDone: dueAt !== note.dueAt ? false : note.reminderDone,
         wordGoal,
         snapshots: nextSnapshots,
         attachments,
@@ -428,6 +450,7 @@ export function NoteEditor({
       boardStatus,
       dueAt,
       recurrence,
+      notifyBeforeMinutes,
       wordGoal,
       snapLen: snapshots.length,
       attLen: attachments.length,
@@ -465,6 +488,7 @@ export function NoteEditor({
     boardStatus,
     dueAt,
     recurrence,
+    notifyBeforeMinutes,
     wordGoal,
     snapshots,
     attachments,
@@ -974,6 +998,7 @@ export function NoteEditor({
     boardStatus,
     dueAt,
     recurrence,
+    notifyBeforeMinutes: dueAt ? notifyBeforeMinutes : undefined,
     wordGoal,
     attachments,
   };
@@ -1004,6 +1029,7 @@ export function NoteEditor({
         boardStatus,
         dueAt,
         recurrence,
+        notifyBeforeMinutes,
         wordGoal,
         snapLen: updated.snapshots?.length ?? snapshots.length,
         attLen: attachments.length,
@@ -2315,47 +2341,116 @@ export function NoteEditor({
           </span>
           <label
             className="hidden sm:inline-flex items-center gap-1 cursor-pointer shrink-0"
-            title="Set reminder / due date"
+            title="Schedule reminder date & time"
           >
             <CalendarClock
               className={`h-3.5 w-3.5 ${dueAt ? "text-[#E5A235]" : "opacity-65"}`}
             />
             <input
-              type="date"
-              value={dueAt ? new Date(dueAt).toISOString().slice(0, 10) : ""}
+              type="datetime-local"
+              value={dueAt ? toLocalDateTimeInput(dueAt) : ""}
               onChange={(e) => {
                 const v = e.target.value;
-                setDueAt(v ? new Date(`${v}T09:00:00`).getTime() : undefined);
+                const parsed = v ? new Date(v).getTime() : undefined;
+                setDueAt(
+                  parsed && Number.isFinite(parsed) ? parsed : undefined,
+                );
               }}
               className="bg-transparent text-xs focus:outline-none cursor-pointer"
             />
           </label>
           {dueAt && (
-            <select
-              value={recurrence}
-              onChange={(e) => setRecurrence(e.target.value as RecurrenceRule)}
-              aria-label="Reminder recurrence"
-              className="hidden sm:inline bg-transparent text-xs focus:outline-none cursor-pointer"
-            >
-              <option
-                value="none"
-                className="bg-white dark:bg-[#151920] text-[#14161A] dark:text-white"
+            <>
+              <select
+                value={customLeadMode ? "custom" : String(notifyBeforeMinutes)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === "custom") {
+                    setCustomLeadMode(true);
+                    if (notifyBeforeMinutes <= 0) setNotifyBeforeMinutes(10);
+                  } else {
+                    setCustomLeadMode(false);
+                    setNotifyBeforeMinutes(Number(val));
+                  }
+                }}
+                aria-label="Early popup alert timing"
+                title="Early notification before scheduled time"
+                className="hidden sm:inline bg-transparent text-xs focus:outline-none cursor-pointer"
               >
-                Once
-              </option>
-              <option
-                value="daily"
-                className="bg-white dark:bg-[#151920] text-[#14161A] dark:text-white"
+                {REMINDER_LEAD_OPTIONS.map((opt) => (
+                  <option
+                    key={opt.minutes}
+                    value={String(opt.minutes)}
+                    className="bg-white dark:bg-[#151920] text-[#14161A] dark:text-white"
+                  >
+                    {opt.label}
+                  </option>
+                ))}
+                <option
+                  value="custom"
+                  className="bg-white dark:bg-[#151920] text-[#14161A] dark:text-white"
+                >
+                  Custom mins…
+                </option>
+              </select>
+              {customLeadMode && (
+                <label className="hidden sm:inline-flex items-center gap-0.5 text-xs">
+                  <input
+                    type="number"
+                    min={1}
+                    max={1440}
+                    value={notifyBeforeMinutes}
+                    onChange={(e) =>
+                      setNotifyBeforeMinutes(
+                        Math.max(
+                          1,
+                          Math.min(1440, Number(e.target.value) || 1),
+                        ),
+                      )
+                    }
+                    className="w-10 bg-transparent border-b border-current text-center text-xs focus:outline-none tabular-nums"
+                    aria-label="Custom minutes before alert"
+                  />
+                  <span className="opacity-70">m early</span>
+                </label>
+              )}
+              <select
+                value={recurrence}
+                onChange={(e) =>
+                  setRecurrence(e.target.value as RecurrenceRule)
+                }
+                aria-label="Reminder recurrence"
+                className="hidden sm:inline bg-transparent text-xs focus:outline-none cursor-pointer"
               >
-                Daily
-              </option>
-              <option
-                value="weekly"
-                className="bg-white dark:bg-[#151920] text-[#14161A] dark:text-white"
+                <option
+                  value="none"
+                  className="bg-white dark:bg-[#151920] text-[#14161A] dark:text-white"
+                >
+                  Once
+                </option>
+                <option
+                  value="daily"
+                  className="bg-white dark:bg-[#151920] text-[#14161A] dark:text-white"
+                >
+                  Daily
+                </option>
+                <option
+                  value="weekly"
+                  className="bg-white dark:bg-[#151920] text-[#14161A] dark:text-white"
+                >
+                  Weekly
+                </option>
+              </select>
+              <button
+                type="button"
+                onClick={() => setDueAt(undefined)}
+                title="Clear reminder"
+                aria-label="Clear reminder"
+                className="hidden sm:inline-flex p-0.5 rounded hover:bg-black/10 dark:hover:bg-white/10 opacity-65 hover:opacity-100 cursor-pointer"
               >
-                Weekly
-              </option>
-            </select>
+                <X className="h-3 w-3" />
+              </button>
+            </>
           )}
           <span aria-hidden="true" className="hidden md:inline">
             ·

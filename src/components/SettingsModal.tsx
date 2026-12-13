@@ -42,6 +42,7 @@ import type {
 } from "../types";
 import { BUILT_IN_COLOR_KEYS, BUILT_IN_PALETTES } from "../lib/palettes";
 import { NOTIFICATION_TONES, soundscapeEngine } from "../lib/soundscapes";
+import { REMINDER_LEAD_OPTIONS } from "./ReminderPopup";
 import {
   exportEncryptedVault,
   exportVaultJson,
@@ -93,6 +94,7 @@ interface SettingsModalProps {
   onNotify: (msg: string) => void;
   onReopenWelcome: () => void;
   onOpenSupport?: () => void;
+  onTestReminderPopup?: () => void;
   onClose: () => void;
 }
 
@@ -128,6 +130,7 @@ export function SettingsModal({
   onNotify,
   onReopenWelcome,
   onOpenSupport,
+  onTestReminderPopup,
   onClose,
 }: SettingsModalProps) {
   const [tab, setTab] = useState<SettingsTab>(initialTab);
@@ -990,7 +993,49 @@ export function SettingsModal({
                         <Volume2 className="h-3.5 w-3.5" />
                         <span>Preview</span>
                       </button>
+                      {onTestReminderPopup && (
+                        <button
+                          type="button"
+                          onClick={onTestReminderPopup}
+                          title="Preview floating reminder popup card"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-black/12 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
+                        >
+                          <Bell className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                          <span>Test Popup</span>
+                        </button>
+                      )}
                     </div>
+                  </div>
+
+                  <div className="pt-3 border-t border-black/8 dark:border-white/8 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span className="text-xs text-[#6B7280] dark:text-[#8E96A4] block">
+                        Default Early Alert
+                      </span>
+                      <span className="text-[11px] text-[#6B7280]/80 dark:text-[#8E96A4]/80">
+                        Popup ahead of scheduled time (plus on-time popup)
+                      </span>
+                    </div>
+                    <select
+                      value={String(profile.defaultReminderLeadMinutes ?? 10)}
+                      onChange={(e) => {
+                        const mins = Number(e.target.value);
+                        patchProfile({ defaultReminderLeadMinutes: mins });
+                        onNotify(
+                          mins === 0
+                            ? "Default alerts set to exact due time."
+                            : `Default early alert set to ${mins} min before due time.`,
+                        );
+                      }}
+                      aria-label="Default early reminder alert timing"
+                      className="px-2.5 py-1.5 rounded-lg text-xs border border-black/12 dark:border-white/12 bg-white dark:bg-[#181B24] cursor-pointer"
+                    >
+                      {REMINDER_LEAD_OPTIONS.map((opt) => (
+                        <option key={opt.minutes} value={String(opt.minutes)}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </section>
 
