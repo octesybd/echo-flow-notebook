@@ -1,42 +1,43 @@
-import "dotenv/config";
-import crypto from "crypto";
-import express from "express";
-import fs from "fs";
-import http from "http";
-import path from "path";
-import { GoogleGenAI, ThinkingLevel } from "@google/genai";
+import 'dotenv/config';
+import crypto from 'crypto';
+import express from 'express';
+import fs from 'fs';
+import http from 'http';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 
-// Safe in both ESM (`npm run dev`) and bundled CJS (Electron `.exe`) — zero import.meta usage
-const currentDir = typeof __dirname !== "undefined" ? __dirname : process.cwd();
+const serverDir =
+  typeof __dirname !== 'undefined'
+    ? __dirname
+    : path.dirname(fileURLToPath(import.meta.url));
+
+const DEFAULT_PORT = 3000;
 
 // Shared Gemini SDK client (server-side only)
 function getGeminiClient(): GoogleGenAI | null {
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey || apiKey === "MY_GEMINI_API_KEY") {
+  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
     return null;
   }
   return new GoogleGenAI({
     apiKey,
     httpOptions: {
       headers: {
-        "User-Agent": "aistudio-build",
+        'User-Agent': 'aistudio-build',
       },
     },
   });
 }
 
-// Persistent server-side storage directories (uses Windows AppData inside Electron)
-function getStoragePaths() {
-  const syncDir = process.env.ECHOFLOW_DATA_DIR
-    ? path.resolve(process.env.ECHOFLOW_DATA_DIR, ".echoflow-sync")
-    : path.resolve(currentDir, ".echoflow-sync");
-  const vaultsDir = path.resolve(syncDir, "vaults");
-  const usersFile = path.resolve(syncDir, "users.json");
-  return { syncDir, vaultsDir, usersFile };
-}
+// Persistent server-side storage directories
+const syncDir = process.env.ECHOFLOW_DATA_DIR
+  ? path.resolve(process.env.ECHOFLOW_DATA_DIR)
+  : path.resolve(serverDir, '.echoflow-sync');
+const vaultsDir = path.resolve(syncDir, 'vaults');
+const usersFile = path.resolve(syncDir, 'users.json');
 
 function ensureStorageDirs(): void {
-  const { syncDir, vaultsDir } = getStoragePaths();
   if (!fs.existsSync(syncDir)) fs.mkdirSync(syncDir, { recursive: true });
   if (!fs.existsSync(vaultsDir)) fs.mkdirSync(vaultsDir, { recursive: true });
 }
@@ -51,45 +52,31 @@ interface StoredUser {
   createdAt: number;
 }
 
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-function hashPassword(
-  password: string,
-  saltHex?: string,
-): Promise<{ salt: string; hash: string }> {
-  const salt = saltHex ?? crypto.randomBytes(16).toString("hex");
+function hashPassword(password: string, saltHex?: string): Promise<{ salt: string; hash: string }> {
+  const salt = saltHex ?? crypto.randomBytes(16).toString('hex');
   return new Promise((resolve, reject) => {
-    crypto.scrypt(
-      password,
-      salt,
-      64,
-      { N: 16384, r: 8, p: 1 },
-      (err, derived) => {
-        if (err) reject(err);
-        else resolve({ salt, hash: derived.toString("hex") });
-      },
-    );
+    crypto.scrypt(password, salt, 64, { N: 16384, r: 8, p: 1 }, (err, derived) => {
+      if (err) reject(err);
+      else resolve({ salt, hash: derived.toString('hex') });
+    });
   });
 }
 
-async function verifyPassword(
-  password: string,
-  user: StoredUser,
-): Promise<boolean> {
+async function verifyPassword(password: string, user: StoredUser): Promise<boolean> {
   const { hash } = await hashPassword(password, user.passwordSalt);
-  const a = Buffer.from(hash, "hex");
-  const b = Buffer.from(user.passwordHash, "hex");
+  const a = Buffer.from(hash, 'hex');
+  const b = Buffer.from(user.passwordHash, 'hex');
   if (a.length !== b.length) return false;
   return crypto.timingSafeEqual(a, b);
 }
 
 function readUsers(): StoredUser[] {
   try {
-    const { usersFile } = getStoragePaths();
     if (!fs.existsSync(usersFile)) return [];
-    const parsed = JSON.parse(fs.readFileSync(usersFile, "utf-8")) as unknown;
+    const parsed = JSON.parse(fs.readFileSync(usersFile, 'utf-8')) as unknown;
     return Array.isArray(parsed) ? (parsed as StoredUser[]) : [];
   } catch {
     return [];
@@ -98,8 +85,7 @@ function readUsers(): StoredUser[] {
 
 function writeUsers(users: StoredUser[]): void {
   ensureStorageDirs();
-  const { usersFile } = getStoragePaths();
-  fs.writeFileSync(usersFile, JSON.stringify(users, null, 2), "utf-8");
+  fs.writeFileSync(usersFile, JSON.stringify(users, null, 2), 'utf-8');
 }
 
 // --- Opaque Bearer Session Store (SHA-256 hashed tokens, 24h TTL) ---
@@ -111,11 +97,11 @@ interface SessionRecord {
 const activeSessions = new Map<string, SessionRecord>();
 
 function hashSessionToken(rawToken: string): string {
-  return crypto.createHash("sha256").update(rawToken).digest("hex");
+  return crypto.createHash('sha256').update(rawToken).digest('hex');
 }
 
 function createSession(userId: string): string {
-  const rawToken = crypto.randomBytes(32).toString("base64url");
+  const rawToken = crypto.randomBytes(32).toString('base64url');
   activeSessions.set(hashSessionToken(rawToken), {
     userId,
     expiresAt: Date.now() + SESSION_TTL_MS,
@@ -125,8 +111,8 @@ function createSession(userId: string): string {
 
 function extractBearerToken(req: express.Request): string | null {
   const header = req.headers.authorization;
-  if (typeof header !== "string" || !header.startsWith("Bearer ")) return null;
-  const token = header.slice("Bearer ".length).trim();
+  if (typeof header !== 'string' || !header.startsWith('Bearer ')) return null;
+  const token = header.slice('Bearer '.length).trim();
   return token.length > 0 && token.length <= 256 ? token : null;
 }
 
@@ -153,16 +139,14 @@ function toPublicUser(u: StoredUser) {
   };
 }
 
-// Lightweight in-memory rate limiter for auth endpoints (25 req / 5 min per IP)
+// Lightweight in-memory rate limiter for auth endpoints (20 req / 5 min per IP)
 const authRateMap = new Map<string, number[]>();
 const AUTH_WINDOW_MS = 5 * 60 * 1000;
 const AUTH_MAX_ATTEMPTS = 25;
 
 function checkAuthRateLimit(ip: string): boolean {
   const now = Date.now();
-  const prev = (authRateMap.get(ip) ?? []).filter(
-    (t) => now - t < AUTH_WINDOW_MS,
-  );
+  const prev = (authRateMap.get(ip) ?? []).filter((t) => now - t < AUTH_WINDOW_MS);
   if (prev.length >= AUTH_MAX_ATTEMPTS) {
     authRateMap.set(ip, prev);
     return false;
@@ -187,12 +171,11 @@ interface ServerVault {
 
 function resolveUserVaultPath(userId: string): string {
   if (!UUID_RE.test(userId)) {
-    throw new Error("Invalid user identifier");
+    throw new Error('Invalid user identifier');
   }
-  const { vaultsDir } = getStoragePaths();
   const resolved = path.resolve(vaultsDir, `${userId}.json`);
   if (!resolved.startsWith(vaultsDir + path.sep)) {
-    throw new Error("Resolved vault path outside base directory");
+    throw new Error('Resolved vault path outside base directory');
   }
   return resolved;
 }
@@ -203,10 +186,8 @@ function readUserVault(userId: string): ServerVault {
     if (!fs.existsSync(filePath)) {
       return { notes: {}, lastSyncedAt: Date.now() };
     }
-    const parsed = JSON.parse(
-      fs.readFileSync(filePath, "utf-8"),
-    ) as ServerVault;
-    if (!parsed || typeof parsed.notes !== "object") {
+    const parsed = JSON.parse(fs.readFileSync(filePath, 'utf-8')) as ServerVault;
+    if (!parsed || typeof parsed.notes !== 'object') {
       return { notes: {}, lastSyncedAt: Date.now() };
     }
     return parsed;
@@ -218,36 +199,28 @@ function readUserVault(userId: string): ServerVault {
 function writeUserVault(userId: string, vault: ServerVault): void {
   ensureStorageDirs();
   const filePath = resolveUserVaultPath(userId);
-  fs.writeFileSync(filePath, JSON.stringify(vault, null, 2), "utf-8");
+  fs.writeFileSync(filePath, JSON.stringify(vault, null, 2), 'utf-8');
 }
 
 function formatGeminiError(err: unknown): { status: number; message: string } {
   const raw = err instanceof Error ? err.message : String(err);
   const lower = raw.toLowerCase();
 
-  if (
-    lower.includes("api_key_invalid") ||
-    lower.includes("permission_denied") ||
-    lower.includes("403")
-  ) {
+  if (lower.includes('api_key_invalid') || lower.includes('permission_denied') || lower.includes('403')) {
     return {
       status: 403,
       message:
-        "API access denied or key invalid. Please check or select a valid API key in Settings > Secrets.",
+        'API access denied or key invalid. Please check or select a valid API key in Settings > Secrets.',
     };
   }
-  if (
-    lower.includes("resource_exhausted") ||
-    lower.includes("429") ||
-    lower.includes("quota")
-  ) {
+  if (lower.includes('resource_exhausted') || lower.includes('429') || lower.includes('quota')) {
     return {
       status: 429,
       message:
-        "Quota reached or billing required for gemini-4-carbon. Select a billing-enabled API key in Settings > Secrets to use high-thinking mode.",
+        'Quota reached or billing required for gemini-4-carbon. Select a billing-enabled API key in Settings > Secrets to use high-thinking mode.',
     };
   }
-  if (lower.includes("not_found") || lower.includes("404")) {
+  if (lower.includes('not_found') || lower.includes('404')) {
     return {
       status: 404,
       message: `Model endpoint unavailable: ${raw}`,
@@ -255,66 +228,49 @@ function formatGeminiError(err: unknown): { status: number; message: string } {
   }
   return {
     status: 500,
-    message: raw || "Failed to complete Gemini request.",
+    message: raw || 'Failed to complete Gemini request.',
   };
 }
 
-export async function startServer(): Promise<{
-  server: http.Server;
-  port: number;
-}> {
-  const preferredPort = Number(process.env.PORT) || 3000;
-  const host = process.env.HOST || "0.0.0.0";
-  const isProd = process.env.NODE_ENV === "production";
-
+export async function startEchoFlowServer(
+  portOverride?: number
+): Promise<{ server: http.Server; port: number }> {
   const app = express();
-  app.use(express.json({ limit: "25mb" }));
+  app.use(express.json({ limit: '25mb' }));
 
   // Health check
-  app.get("/api/health", (_req, res) => {
+  app.get('/api/health', (_req, res) => {
     res.json({ ok: true, timestamp: Date.now() });
   });
 
   // --- Authentication Routes ---
-  app.post("/api/auth/signup", async (req, res) => {
-    const ip = req.ip || "unknown";
+  app.post('/api/auth/signup', async (req, res) => {
+    const ip = req.ip || 'unknown';
     if (!checkAuthRateLimit(ip)) {
-      res.status(429).json({
-        error: "Too many attempts. Please wait a few minutes and try again.",
-      });
+      res.status(429).json({ error: 'Too many attempts. Please wait a few minutes and try again.' });
       return;
     }
 
-    const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
-    const emailRaw =
-      typeof req.body?.email === "string"
-        ? req.body.email.trim().toLowerCase()
-        : "";
-    const password =
-      typeof req.body?.password === "string" ? req.body.password : "";
+    const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+    const emailRaw = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
 
     if (name.length < 2 || name.length > 80) {
-      res
-        .status(400)
-        .json({ error: "Please enter your name (2–80 characters)." });
+      res.status(400).json({ error: 'Please enter your name (2–80 characters).' });
       return;
     }
     if (!EMAIL_RE.test(emailRaw) || emailRaw.length > 160) {
-      res.status(400).json({ error: "Please enter a valid email address." });
+      res.status(400).json({ error: 'Please enter a valid email address.' });
       return;
     }
     if (password.length < 8 || password.length > 128) {
-      res
-        .status(400)
-        .json({ error: "Password must be between 8 and 128 characters." });
+      res.status(400).json({ error: 'Password must be between 8 and 128 characters.' });
       return;
     }
 
     const users = readUsers();
     if (users.some((u) => u.email === emailRaw)) {
-      res.status(409).json({
-        error: "An account with this email already exists. Try signing in.",
-      });
+      res.status(409).json({ error: 'An account with this email already exists. Try signing in.' });
       return;
     }
 
@@ -338,36 +294,30 @@ export async function startServer(): Promise<{
     });
   });
 
-  app.post("/api/auth/login", async (req, res) => {
-    const ip = req.ip || "unknown";
+  app.post('/api/auth/login', async (req, res) => {
+    const ip = req.ip || 'unknown';
     if (!checkAuthRateLimit(ip)) {
-      res.status(429).json({
-        error: "Too many attempts. Please wait a few minutes and try again.",
-      });
+      res.status(429).json({ error: 'Too many attempts. Please wait a few minutes and try again.' });
       return;
     }
 
-    const emailRaw =
-      typeof req.body?.email === "string"
-        ? req.body.email.trim().toLowerCase()
-        : "";
-    const password =
-      typeof req.body?.password === "string" ? req.body.password : "";
+    const emailRaw = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
 
     if (!EMAIL_RE.test(emailRaw) || !password || password.length > 128) {
-      res.status(400).json({ error: "Invalid email or password." });
+      res.status(400).json({ error: 'Invalid email or password.' });
       return;
     }
 
     const user = readUsers().find((u) => u.email === emailRaw);
     if (!user) {
-      res.status(401).json({ error: "Invalid email or password." });
+      res.status(401).json({ error: 'Invalid email or password.' });
       return;
     }
 
     const valid = await verifyPassword(password, user);
     if (!valid) {
-      res.status(401).json({ error: "Invalid email or password." });
+      res.status(401).json({ error: 'Invalid email or password.' });
       return;
     }
 
@@ -378,7 +328,7 @@ export async function startServer(): Promise<{
     });
   });
 
-  app.post("/api/auth/logout", (req, res) => {
+  app.post('/api/auth/logout', (req, res) => {
     const rawToken = extractBearerToken(req);
     if (rawToken) {
       activeSessions.delete(hashSessionToken(rawToken));
@@ -386,22 +336,20 @@ export async function startServer(): Promise<{
     res.json({ ok: true });
   });
 
-  app.get("/api/auth/me", (req, res) => {
+  app.get('/api/auth/me', (req, res) => {
     const user = authenticateRequest(req);
     if (!user) {
-      res.status(401).json({ error: "Not authenticated." });
+      res.status(401).json({ error: 'Not authenticated.' });
       return;
     }
     res.json({ user: toPublicUser(user) });
   });
 
   // --- Protected Per-User Sync Routes ---
-  app.get("/api/sync/vault", (req, res) => {
+  app.get('/api/sync/vault', (req, res) => {
     const user = authenticateRequest(req);
     if (!user) {
-      res
-        .status(401)
-        .json({ error: "Sign in required to access cloud vault." });
+      res.status(401).json({ error: 'Sign in required to access cloud vault.' });
       return;
     }
     const vault = readUserVault(user.id);
@@ -411,28 +359,19 @@ export async function startServer(): Promise<{
     });
   });
 
-  app.post("/api/sync/push", (req, res) => {
+  app.post('/api/sync/push', (req, res) => {
     const user = authenticateRequest(req);
     if (!user) {
-      res
-        .status(401)
-        .json({ error: "Sign in required to save and sync notes." });
+      res.status(401).json({ error: 'Sign in required to save and sync notes.' });
       return;
     }
 
-    const incoming = Array.isArray(req.body?.changes)
-      ? (req.body.changes as SyncedNoteRecord[])
-      : [];
+    const incoming = Array.isArray(req.body?.changes) ? (req.body.changes as SyncedNoteRecord[]) : [];
     const vault = readUserVault(user.id);
     let mergedCount = 0;
 
     for (const item of incoming) {
-      if (
-        !item ||
-        typeof item.id !== "string" ||
-        typeof item.updatedAt !== "number"
-      )
-        continue;
+      if (!item || typeof item.id !== 'string' || typeof item.updatedAt !== 'number') continue;
       if (item.id.length > 128 || !Number.isFinite(item.updatedAt)) continue;
 
       const existing = vault.notes[item.id];
@@ -459,25 +398,16 @@ export async function startServer(): Promise<{
   });
 
   // Deep Thinking Mode via gemini-4-carbon with ThinkingLevel.HIGH (no maxOutputTokens)
-  app.post("/api/ai/think", async (req, res) => {
+  app.post('/api/ai/think', async (req, res) => {
     try {
-      const prompt =
-        typeof req.body?.prompt === "string" ? req.body.prompt.trim() : "";
-      const noteTitle =
-        typeof req.body?.noteTitle === "string"
-          ? req.body.noteTitle.trim()
-          : "";
-      const noteContent =
-        typeof req.body?.noteContent === "string" ? req.body.noteContent : "";
+      const prompt = typeof req.body?.prompt === 'string' ? req.body.prompt.trim() : '';
+      const noteTitle = typeof req.body?.noteTitle === 'string' ? req.body.noteTitle.trim() : '';
+      const noteContent = typeof req.body?.noteContent === 'string' ? req.body.noteContent : '';
       const workspaceContext =
-        typeof req.body?.workspaceContext === "string"
-          ? req.body.workspaceContext
-          : "";
+        typeof req.body?.workspaceContext === 'string' ? req.body.workspaceContext : '';
 
       if (!prompt) {
-        res.status(400).json({
-          error: "Please provide a question or instruction for deep thinking.",
-        });
+        res.status(400).json({ error: 'Please provide a question or instruction for deep thinking.' });
         return;
       }
 
@@ -485,7 +415,7 @@ export async function startServer(): Promise<{
       if (!ai) {
         res.status(503).json({
           error:
-            "Gemini API key is not configured. Open Settings > Secrets to attach an API key for deep thinking.",
+            'Gemini API key is not configured. Open Settings > Secrets to attach an API key for deep thinking.',
         });
         return;
       }
@@ -493,37 +423,35 @@ export async function startServer(): Promise<{
       const contextBlocks: string[] = [];
       if (noteTitle || noteContent) {
         contextBlocks.push(
-          `ACTIVE NOTE TITLE: ${noteTitle || "Untitled"}\n\nACTIVE NOTE CONTENT:\n${noteContent.slice(0, 24000)}`,
+          `ACTIVE NOTE TITLE: ${noteTitle || 'Untitled'}\n\nACTIVE NOTE CONTENT:\n${noteContent.slice(0, 24000)}`
         );
       }
       if (workspaceContext) {
-        contextBlocks.push(
-          `OTHER WORKSPACE NOTES (EXCERPTS):\n${workspaceContext.slice(0, 16000)}`,
-        );
+        contextBlocks.push(`OTHER WORKSPACE NOTES (EXCERPTS):\n${workspaceContext.slice(0, 16000)}`);
       }
 
       const fullPrompt =
         contextBlocks.length > 0
-          ? `${contextBlocks.join("\n\n---\n\n")}\n\n---\n\nUSER REQUEST:\n${prompt}`
+          ? `${contextBlocks.join('\n\n---\n\n')}\n\n---\n\nUSER REQUEST:\n${prompt}`
           : prompt;
 
       const response = await ai.models.generateContent({
-        model: "gemini-4-carbon",
+        model: 'gemini-4-carbon',
         contents: fullPrompt,
         config: {
           systemInstruction:
-            "You are a rigorous analytical writing partner inside EchoFlow (Powered by Octesy). Reason deeply and thoroughly about the user’s notes and complex questions. Respond in clean, well-structured Markdown with clear headings, actionable insights, and zero filler.",
+            'You are a rigorous analytical writing partner inside EchoFlow (Powered by Octesy). Reason deeply and thoroughly about the user’s notes and complex questions. Respond in clean, well-structured Markdown with clear headings, actionable insights, and zero filler.',
           thinkingConfig: {
             thinkingLevel: ThinkingLevel.HIGH,
           },
         },
       });
 
-      const text = response.text ?? "";
+      const text = response.text ?? '';
       res.json({
         text,
-        model: "gemini-4-carbon",
-        thinkingLevel: "HIGH",
+        model: 'gemini-4-carbon',
+        thinkingLevel: 'HIGH',
       });
     } catch (err) {
       const formatted = formatGeminiError(err);
@@ -532,17 +460,13 @@ export async function startServer(): Promise<{
   });
 
   // Audio transcription via gemini-3.5-transcribe
-  app.post("/api/ai/transcribe", async (req, res) => {
+  app.post('/api/ai/transcribe', async (req, res) => {
     try {
-      const audioBase64 =
-        typeof req.body?.audioBase64 === "string" ? req.body.audioBase64 : "";
-      const mimeType =
-        typeof req.body?.mimeType === "string"
-          ? req.body.mimeType
-          : "audio/webm";
+      const audioBase64 = typeof req.body?.audioBase64 === 'string' ? req.body.audioBase64 : '';
+      const mimeType = typeof req.body?.mimeType === 'string' ? req.body.mimeType : 'audio/webm';
 
       if (!audioBase64) {
-        res.status(400).json({ error: "No audio payload received." });
+        res.status(400).json({ error: 'No audio payload received.' });
         return;
       }
 
@@ -550,13 +474,13 @@ export async function startServer(): Promise<{
       if (!ai) {
         res.status(503).json({
           error:
-            "Gemini API key is not configured. You can still use live browser dictation or add a key in Settings > Secrets.",
+            'Gemini API key is not configured. You can still use live browser dictation or add a key in Settings > Secrets.',
         });
         return;
       }
 
       const response = await ai.models.generateContent({
-        model: "gemini-3.5-transcribe",
+        model: 'gemini-3.5-transcribe',
         contents: {
           parts: [
             {
@@ -566,13 +490,13 @@ export async function startServer(): Promise<{
               },
             },
             {
-              text: "Transcribe this audio accurately with natural punctuation and clean paragraph breaks. Return only the transcription text.",
+              text: 'Transcribe this audio accurately with natural punctuation and clean paragraph breaks. Return only the transcription text.',
             },
           ],
         },
       });
 
-      res.json({ text: (response.text ?? "").trim() });
+      res.json({ text: (response.text ?? '').trim() });
     } catch (err) {
       const formatted = formatGeminiError(err);
       res.status(formatted.status).json({ error: formatted.message });
@@ -580,55 +504,57 @@ export async function startServer(): Promise<{
   });
 
   const httpServer = http.createServer(app);
+  const isProd =
+    process.env.NODE_ENV === 'production' || Boolean(process.env.ECHOFLOW_DIST_DIR);
 
   if (!isProd) {
-    const { createServer: createViteServer } = await import("vite");
-    const hmrDisabled = process.env.DISABLE_HMR === "true";
+    const vitePkg = 'vite';
+    const { createServer: createViteServer } = await import(/* @vite-ignore */ vitePkg);
+    const hmrDisabled = process.env.DISABLE_HMR === 'true';
     const vite = await createViteServer({
       server: {
         middlewareMode: true,
         hmr: hmrDisabled ? false : { server: httpServer },
       },
-      appType: "spa",
+      appType: 'spa',
     });
     app.use(vite.middlewares);
   } else {
     const distPath = process.env.ECHOFLOW_DIST_DIR
       ? path.resolve(process.env.ECHOFLOW_DIST_DIR)
-      : path.resolve(currentDir, "dist");
+      : path.resolve(serverDir, 'dist');
     app.use(express.static(distPath));
-    app.get("*", (_req, res) => {
-      res.sendFile(path.join(distPath, "index.html"));
+    app.get('*', (_req, res) => {
+      res.sendFile(path.join(distPath, 'index.html'));
     });
   }
 
+  const parsedEnvPort = Number(process.env.PORT);
+  const listenPort =
+    portOverride !== undefined
+      ? portOverride
+      : Number.isFinite(parsedEnvPort)
+        ? parsedEnvPort
+        : DEFAULT_PORT;
+  const host = process.env.ECHOFLOW_EMBEDDED ? '127.0.0.1' : '0.0.0.0';
+
   return new Promise((resolve, reject) => {
-    httpServer.on("error", (err: NodeJS.ErrnoException) => {
-      if (process.env.ECHOFLOW_EMBEDDED === "1" && err.code === "EADDRINUSE") {
-        httpServer.listen(0, host);
-      } else {
-        reject(err);
-      }
-    });
-
-    httpServer.once("listening", () => {
+    httpServer.once('error', reject);
+    httpServer.listen(listenPort, host, () => {
       const addr = httpServer.address();
-      const activePort =
-        addr && typeof addr === "object" ? addr.port : preferredPort;
+      const actualPort =
+        typeof addr === 'object' && addr !== null ? addr.port : listenPort;
       console.log(
-        `EchoFlow server listening on http://localhost:${activePort} (bound to ${host}:${activePort})`,
+        `EchoFlow server listening on http://localhost:${actualPort} (bound to ${host}:${actualPort})`
       );
-      resolve({ server: httpServer, port: activePort });
+      resolve({ server: httpServer, port: actualPort });
     });
-
-    httpServer.listen(preferredPort, host);
   });
 }
 
-// Auto-start when run directly (`npm run dev` / `npm start`), skip when imported by Electron
-if (process.env.ECHOFLOW_EMBEDDED !== "1") {
-  startServer().catch((err) => {
-    console.error("Failed to start server:", err);
+if (!process.env.ECHOFLOW_EMBEDDED) {
+  startEchoFlowServer().catch((err) => {
+    console.error('Failed to start server:', err);
     process.exit(1);
   });
 }

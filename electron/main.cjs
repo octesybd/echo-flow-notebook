@@ -169,9 +169,7 @@ function buildPopupHtml(payload) {
       ? `Due Now · ${dueStr}`
       : `In ${minsLeft || payload.leadMinutes || 5}m · ${dueStr}`;
   const badgeBg =
-    payload.phase === "due"
-      ? "rgba(244,63,94,0.18)"
-      : "rgba(245,158,11,0.20)";
+    payload.phase === "due" ? "rgba(244,63,94,0.18)" : "rgba(245,158,11,0.20)";
   const badgeFg = payload.phase === "due" ? "#F43F5E" : "#F59E0B";
 
   const safeData = JSON.stringify({
@@ -399,11 +397,18 @@ async function createWindow() {
 
   // Start local offline Express server on an available loopback port
   process.env.NODE_ENV = "production";
+  process.env.ECHOFLOW_EMBEDDED = "1";
   process.env.ECHOFLOW_DIST_DIR = distDir;
+  process.env.ECHOFLOW_DATA_DIR = path.join(
+    app.getPath("userData"),
+    "echoflow-sync",
+  );
   process.env.PORT = "0";
+
   const serverModule = require(bundlePath);
   const startFn =
-    serverModule.startEchoFlowServer || serverModule.default?.startEchoFlowServer;
+    serverModule.startEchoFlowServer ||
+    serverModule.default?.startEchoFlowServer;
   if (typeof startFn !== "function") {
     throw new Error("server.bundle.cjs did not export startEchoFlowServer");
   }
@@ -475,11 +480,17 @@ async function createWindow() {
     }
   });
 
+  mainWindow.on("closed", () => {
+    mainWindow = null;
+  });
+
   await mainWindow.loadURL(baseUrl);
 }
 
 app.whenReady().then(() => {
-  createWindow().catch((err) => showFatalAndExit("EchoFlow Failed to Start", err));
+  createWindow().catch((err) =>
+    showFatalAndExit("EchoFlow Failed to Start", err),
+  );
 });
 
 app.on("activate", () => {
