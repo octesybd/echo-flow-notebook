@@ -94,12 +94,18 @@ import { VaultLockScreen } from "./components/VaultLockScreen";
 import { PWAInstallButton } from "./components/PWAInstallButton";
 import { WelcomeScreen } from "./components/WelcomeScreen";
 import { RemindersView } from "./components/RemindersView";
+import { ReminderTodoEditorModal } from "./components/ReminderTodoEditorModal";
 import { SupportCreatorModal } from "./components/SupportCreatorModal";
 import {
   ReminderPopup,
   type ActiveReminderPopup,
 } from "./components/ReminderPopup";
 import { SettingsModal, type SettingsTab } from "./components/SettingsModal";
+import {
+  dismissDesktopReminderPopup,
+  sendDesktopReminderPopup,
+  subscribeDesktopReminderActions,
+} from "./lib/desktopBridge";
 import {
   applyProfileThemeVars,
   getGreeting,
@@ -133,6 +139,27 @@ function formatClock(secs: number): string {
   const m = Math.floor(secs / 60);
   const s = secs % 60;
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+function isDedicatedReminderOrTodo(note: Note): boolean {
+  return (
+    Boolean(note.dueAt) ||
+    note.id.startsWith("rem-") ||
+    note.tags.includes("reminder") ||
+    note.tags.includes("todo")
+  );
+}
+
+function stripSnippetForPopup(raw: string): string {
+  return raw
+    .replace(/```[\s\S]*?```/g, "[Code]")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/<\/?(?:u|mark)>/gi, "")
+    .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, a, b) => b || a)
+    .replace(/[*_~`>]+/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 180);
 }
 
 export default function App() {
@@ -204,6 +231,9 @@ export default function App() {
   // Active modals / editor
   const [overviewNoteId, setOverviewNoteId] = useState<string | null>(null);
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
+  const [reminderEditorNoteId, setReminderEditorNoteId] = useState<
+    string | null
+  >(null);
   const [shareTarget, setShareTarget] = useState<{
     note: Note;
     content: string;
@@ -904,6 +934,24 @@ export default function App() {
               triggeredAt: nowMs,
             });
 
+            const previewText = n.isEncrypted
+              ? "Encrypted reminder — click Open to unlock and read."
+              : stripSnippetForPopup(n.content || "");
+            const pal = resolvePalette(n.color, customPalettes);
+            sendDesktopReminderPopup({
+              key: earlyKey,
+              noteId: n.id,
+              title: n.title || "Scheduled Reminder",
+              preview: previewText,
+              category: n.category,
+              phase: "early",
+              leadMinutes,
+              dueAt: n.dueAt,
+              swatch: pal.swatch,
+              isDark: theme === "dark",
+              isEncrypted: n.isEncrypted,
+            });
+
             if (
               localProfile.notificationsEnabled &&
               typeof Notification !== "undefined" &&
@@ -915,13 +963,16 @@ export default function App() {
                   : `${n.title || "Scheduled reminder"} · in ${minsLeft} min`;
                 const notif = new Notification("EchoFlow Upcoming Reminder", {
                   body,
-                  silent: false,
+                  icon: "/pwa-192x192.png",
+                  requireInteraction: true,
+                  silent: tone === "silent",
                 });
                 notif.onclick = () => {
                   window.focus();
-                  setNavFilter("reminders");
                   if (!n.isEncrypted || decryptedMap[n.id] !== undefined) {
-                    setEditingNoteId(n.id);
+                    setOverviewNoteId(null);
+                    setEditingNoteId(null);
+                    setReminderEditorNoteId(n.id);
                   } else {
                     setOverviewNoteId(n.id);
                   }
@@ -952,6 +1003,24 @@ export default function App() {
               triggeredAt: nowMs,
             });
 
+            const previewText = n.isEncrypted
+              ? "Encrypted reminder — click Open to unlock and read."
+              : stripSnippetForPopup(n.content || "");
+            const pal = resolvePalette(n.color, customPalettes);
+            sendDesktopReminderPopup({
+              key: dueKey,
+              noteId: n.id,
+              title: n.title || "Scheduled Reminder",
+              preview: previewText,
+              category: n.category,
+              phase: "due",
+              leadMinutes,
+              dueAt: n.dueAt,
+              swatch: pal.swatch,
+              isDark: theme === "dark",
+              isEncrypted: n.isEncrypted,
+            });
+
             if (
               localProfile.notificationsEnabled &&
               typeof Notification !== "undefined" &&
@@ -960,13 +1029,16 @@ export default function App() {
               try {
                 const notif = new Notification("EchoFlow Reminder Due", {
                   body: n.title || "Scheduled reminder",
-                  silent: false,
+                  icon: "/pwa-192x192.png",
+                  requireInteraction: true,
+                  silent: tone === "silent",
                 });
                 notif.onclick = () => {
                   window.focus();
-                  setNavFilter("reminders");
                   if (!n.isEncrypted || decryptedMap[n.id] !== undefined) {
-                    setEditingNoteId(n.id);
+                    setOverviewNoteId(null);
+                    setEditingNoteId(null);
+                    setReminderEditorNoteId(n.id);
                   } else {
                     setOverviewNoteId(n.id);
                   }
@@ -1035,6 +1107,8 @@ export default function App() {
     vaultLocked,
     notes,
     decryptedMap,
+    customPalettes,
+    theme,
     localProfile.notificationsEnabled,
     localProfile.notificationTone,
     localProfile.defaultReminderLeadMinutes,
@@ -1092,7 +1166,13 @@ export default function App() {
     };
     await commitNote(fresh, true);
     setOverviewNoteId(null);
-    setEditingNoteId(fresh.id);
+    if (extraFields?.boardStatus || extraFields?.tags?.includes("todo")) {
+      setEditingNoteId(null);
+      setReminderEditorNoteId(fresh.id);
+    } else {
+      setReminderEditorNoteId(null);
+      setEditingNoteId(fresh.id);
+    }
     setMobileMenuOpen(false);
   };
 
@@ -1196,6 +1276,7 @@ export default function App() {
       await commitNote(trashed, true);
       setOverviewNoteId(null);
       if (editingNoteId === note.id) setEditingNoteId(null);
+      if (reminderEditorNoteId === note.id) setReminderEditorNoteId(null);
       notify(`Moved "${note.title}" to Trash (restorable for 30 days).`);
       return;
     }
@@ -1203,6 +1284,7 @@ export default function App() {
     setNotes((prev) => prev.filter((n) => n.id !== note.id));
     setOverviewNoteId(null);
     if (editingNoteId === note.id) setEditingNoteId(null);
+    if (reminderEditorNoteId === note.id) setReminderEditorNoteId(null);
     notify(`Permanently deleted "${note.title}".`);
 
     if (!persistenceUserId) {
@@ -2040,6 +2122,10 @@ export default function App() {
     () => notes.find((n) => n.id === editingNoteId) ?? null,
     [notes, editingNoteId],
   );
+  const reminderEditorNote = useMemo(
+    () => notes.find((n) => n.id === reminderEditorNoteId) ?? null,
+    [notes, reminderEditorNoteId],
+  );
 
   const activeFolder = useMemo(() => {
     if (!navFilter.startsWith("cat:")) return null;
@@ -2189,6 +2275,34 @@ export default function App() {
     [commitNote, localProfile.defaultReminderLeadMinutes, notify],
   );
 
+  const openReminderOrTodoEditor = useCallback(
+    (target: Note) => {
+      if (target.isEncrypted && decryptedMap[target.id] === undefined) {
+        setOverviewNoteId(target.id);
+        notify("Unlock this encrypted item first.");
+        return;
+      }
+      setOverviewNoteId(null);
+      setEditingNoteId(null);
+      setReminderEditorNoteId(target.id);
+    },
+    [decryptedMap, notify],
+  );
+
+  const openFullNotebookEditor = useCallback(
+    (target: Note) => {
+      if (target.isEncrypted && decryptedMap[target.id] === undefined) {
+        setOverviewNoteId(target.id);
+        notify("Unlock this encrypted note to edit it.");
+        return;
+      }
+      setOverviewNoteId(null);
+      setReminderEditorNoteId(null);
+      setEditingNoteId(target.id);
+    },
+    [decryptedMap, notify],
+  );
+
   const handleTestReminderPopup = useCallback(() => {
     const now = Date.now();
     const lead = localProfile.defaultReminderLeadMinutes ?? 10;
@@ -2198,9 +2312,9 @@ export default function App() {
     ) ??
       liveNotes[0] ?? {
         id: `preview-${now}`,
-        title: "Sample Reminder & Note Preview",
+        title: "Sample Reminder & To-Do Preview",
         content:
-          "When a scheduled reminder or note reaches your early lead time (e.g. 10 min before) or due time, it pops up here so you can read, open, snooze, or finish it in one click.",
+          "- [ ] Review sprint tasks\n- [ ] Reply to client notes\n\nWhen a scheduled reminder or task reaches your early alert time or due time, it pops up visibly on desktop even if EchoFlow is closed to the system tray.",
         category: "Reminders",
         tags: ["reminder"],
         color: localProfile.defaultNoteColor ?? "amber",
@@ -2218,8 +2332,9 @@ export default function App() {
       };
 
     soundscapeEngine.playNotificationTone(tone);
+    const previewKey = `test-${now}`;
     const previewAlert: ActiveReminderPopup = {
-      key: `test-${now}`,
+      key: previewKey,
       note: sampleNote,
       phase: lead > 0 ? "early" : "due",
       leadMinutes: lead,
@@ -2231,22 +2346,45 @@ export default function App() {
         6,
       ),
     );
-    if (
-      localProfile.notificationsEnabled &&
-      typeof Notification !== "undefined" &&
-      Notification.permission === "granted"
-    ) {
-      try {
-        new Notification("EchoFlow Reminder Preview", {
-          body: sampleNote.title || "Scheduled reminder",
-          silent: false,
-        });
-      } catch {
-        // Ignore OS notification errors
+
+    const pal = resolvePalette(sampleNote.color, customPalettes);
+    sendDesktopReminderPopup({
+      key: previewKey,
+      noteId: sampleNote.id,
+      title: sampleNote.title || "Sample Reminder",
+      preview: stripSnippetForPopup(sampleNote.content || ""),
+      category: sampleNote.category,
+      phase: previewAlert.phase,
+      leadMinutes: lead,
+      dueAt: sampleNote.dueAt ?? now,
+      swatch: pal.swatch,
+      isDark: theme === "dark",
+      isEncrypted: sampleNote.isEncrypted,
+    });
+
+    if (typeof Notification !== "undefined") {
+      if (Notification.permission === "default") {
+        void Notification.requestPermission();
+      }
+      if (
+        localProfile.notificationsEnabled &&
+        Notification.permission === "granted"
+      ) {
+        try {
+          new Notification("EchoFlow Reminder Preview", {
+            body: sampleNote.title || "Scheduled reminder",
+            icon: "/pwa-192x192.png",
+            silent: false,
+          });
+        } catch {
+          // Ignore OS notification errors
+        }
       }
     }
   }, [
     liveNotes,
+    customPalettes,
+    theme,
     localProfile.defaultReminderLeadMinutes,
     localProfile.notificationTone,
     localProfile.defaultNoteColor,
@@ -2258,20 +2396,15 @@ export default function App() {
       setActiveReminderPopups((prev) =>
         prev.filter((p) => p.key !== alert.key),
       );
+      dismissDesktopReminderPopup(alert.key);
       if (alert.key.startsWith("test-")) {
         setNavFilter("reminders");
         return;
       }
       const latest = notes.find((n) => n.id === alert.note.id) ?? alert.note;
-      if (latest.isEncrypted && decryptedMap[latest.id] === undefined) {
-        setOverviewNoteId(latest.id);
-        notify("Unlock this encrypted note to read & edit it.");
-        return;
-      }
-      setOverviewNoteId(null);
-      setEditingNoteId(latest.id);
+      openReminderOrTodoEditor(latest);
     },
-    [notes, decryptedMap, notify],
+    [notes, openReminderOrTodoEditor],
   );
 
   const handleMarkPopupDone = useCallback(
@@ -2279,6 +2412,7 @@ export default function App() {
       setActiveReminderPopups((prev) =>
         prev.filter((p) => p.key !== alert.key),
       );
+      dismissDesktopReminderPopup(alert.key);
       if (alert.key.startsWith("test-")) {
         notify("Preview dismissed.");
         return;
@@ -2310,6 +2444,7 @@ export default function App() {
         {
           ...item,
           reminderDone: true,
+          boardStatus: "done",
           completedAt: Date.now(),
           updatedAt: Date.now(),
           dirty: true,
@@ -2326,6 +2461,7 @@ export default function App() {
       setActiveReminderPopups((prev) =>
         prev.filter((p) => p.key !== alert.key),
       );
+      dismissDesktopReminderPopup(alert.key);
       if (alert.key.startsWith("test-")) {
         notify(`Preview snoozed +${minutes}m.`);
         return;
@@ -2356,8 +2492,59 @@ export default function App() {
         })}.`,
       );
     },
-    [notes, commitNote, notify],
+    [notes, commitNote, notify, localProfile.defaultReminderLeadMinutes],
   );
+
+  // Listen to actions sent from Electron's floating always-on-top Windows popup window
+  const desktopActionHandlersRef = useRef({
+    notes,
+    openReminderOrTodoEditor,
+    handleMarkPopupDone,
+    handleSnoozePopup,
+  });
+  desktopActionHandlersRef.current = {
+    notes,
+    openReminderOrTodoEditor,
+    handleMarkPopupDone,
+    handleSnoozePopup,
+  };
+
+  useEffect(() => {
+    return subscribeDesktopReminderActions((act) => {
+      const {
+        notes: curNotes,
+        openReminderOrTodoEditor: openItem,
+        handleMarkPopupDone: markDone,
+        handleSnoozePopup: snooze,
+      } = desktopActionHandlersRef.current;
+
+      setActiveReminderPopups((prev) => prev.filter((p) => p.key !== act.key));
+      if (act.action === "dismiss") return;
+
+      const found = curNotes.find((n) => n.id === act.noteId);
+      if (act.action === "open") {
+        if (act.key.startsWith("test-") || !found) {
+          setNavFilter("reminders");
+          return;
+        }
+        openItem(found);
+        return;
+      }
+      if (!found && !act.key.startsWith("test-")) return;
+      const syntheticAlert: ActiveReminderPopup = {
+        key: act.key,
+        note: found ?? ({ id: act.noteId } as Note),
+        phase: "due",
+        leadMinutes: 0,
+        triggeredAt: Date.now(),
+      };
+      if (act.action === "done") {
+        void markDone(syntheticAlert);
+      } else if (act.action === "snooze") {
+        void snooze(syntheticAlert, act.snoozeMinutes ?? 10);
+      }
+    });
+  }, []);
 
   const handleToggleDesktopNotifications = useCallback(async () => {
     if (localProfile.notificationsEnabled) {
@@ -3780,15 +3967,8 @@ export default function App() {
                     onCreateReminder={handleCreateReminder}
                     onUpdateReminder={(updated) => commitNote(updated, true)}
                     onDeleteReminder={(n) => handleDeleteNote(n)}
-                    onOpenAsNote={(n) => {
-                      if (n.isEncrypted && decryptedMap[n.id] === undefined) {
-                        setOverviewNoteId(n.id);
-                        notify("Unlock this encrypted note to edit it.");
-                        return;
-                      }
-                      setOverviewNoteId(null);
-                      setEditingNoteId(n.id);
-                    }}
+                    onEditReminder={(n) => openReminderOrTodoEditor(n)}
+                    onOpenAsNote={(n) => openFullNotebookEditor(n)}
                     onChangeDefaultTone={(tone) =>
                       handleUpdateProfile({
                         ...localProfile,
@@ -3811,21 +3991,14 @@ export default function App() {
                     notes={filteredNotes}
                     isDark={isDark}
                     customPalettes={customPalettes}
-                    onSelectNote={(n) => setOverviewNoteId(n.id)}
-                    onEditNote={(n) => {
-                      if (n.isEncrypted && decryptedMap[n.id] === undefined) {
-                        setOverviewNoteId(n.id);
-                        notify("Unlock this encrypted note to edit it.");
-                        return;
-                      }
-                      setOverviewNoteId(null);
-                      setEditingNoteId(n.id);
-                    }}
+                    onSelectNote={(n) => openReminderOrTodoEditor(n)}
+                    onEditNote={(n) => openReminderOrTodoEditor(n)}
                     onChangeStatus={(n, nextStatus: BoardStatus) => {
                       void commitNote(
                         {
                           ...n,
                           boardStatus: nextStatus,
+                          reminderDone: nextStatus === "done",
                           updatedAt: Date.now(),
                           dirty: true,
                         },
@@ -3837,10 +4010,10 @@ export default function App() {
                         navFilter.startsWith("cat:")
                           ? navFilter.slice(4)
                           : "Work",
-                        "",
+                        "New To-Do",
                         "",
                         false,
-                        { boardStatus: status },
+                        { boardStatus: status, tags: ["todo"] },
                       )
                     }
                   />
@@ -3848,7 +4021,11 @@ export default function App() {
                   <CalendarNotesView
                     notes={liveNotes.filter((n) => !n.archived)}
                     customPalettes={customPalettes}
-                    onSelectNote={(n) => setOverviewNoteId(n.id)}
+                    onSelectNote={(n) =>
+                      isDedicatedReminderOrTodo(n)
+                        ? openReminderOrTodoEditor(n)
+                        : setOverviewNoteId(n.id)
+                    }
                     onOpenDailyNote={handleOpenDailyNote}
                   />
                 ) : (
@@ -4250,6 +4427,35 @@ export default function App() {
         )}
       </AnimatePresence>
 
+      {/* Unified Reminder & To-Do Editor Modal (Checklist + Schedule + MS Word Formatting) */}
+      <AnimatePresence>
+        {reminderEditorNote && (
+          <ReminderTodoEditorModal
+            key={reminderEditorNote.id}
+            note={reminderEditorNote}
+            initialContent={
+              reminderEditorNote.isEncrypted
+                ? (decryptedMap[reminderEditorNote.id] ?? "")
+                : reminderEditorNote.content
+            }
+            folders={folders}
+            customPalettes={customPalettes}
+            isDark={isDark}
+            defaultTone={localProfile.notificationTone ?? "chime"}
+            defaultLeadMinutes={localProfile.defaultReminderLeadMinutes ?? 10}
+            onSave={(updated, plain) => handleSaveEditorDraft(updated, plain)}
+            onDelete={(n) => handleDeleteNote(n)}
+            onOpenFullNotebook={(updated, plain) => {
+              void handleSaveEditorDraft(updated, plain);
+              setReminderEditorNoteId(null);
+              setEditingNoteId(updated.id);
+            }}
+            onClose={() => setReminderEditorNoteId(null)}
+            onNotify={notify}
+          />
+        )}
+      </AnimatePresence>
+
       {/* Interactive Floating Reminder & Scheduled Note Popups */}
       <ReminderPopup
         alerts={activeReminderPopups}
@@ -4258,9 +4464,10 @@ export default function App() {
         onOpenNote={handleOpenPopupNote}
         onMarkDone={(alert) => void handleMarkPopupDone(alert)}
         onSnooze={(alert, mins) => void handleSnoozePopup(alert, mins)}
-        onDismiss={(key) =>
-          setActiveReminderPopups((prev) => prev.filter((p) => p.key !== key))
-        }
+        onDismiss={(key) => {
+          dismissDesktopReminderPopup(key);
+          setActiveReminderPopups((prev) => prev.filter((p) => p.key !== key));
+        }}
       />
 
       {/* Subtle Toast Notification */}

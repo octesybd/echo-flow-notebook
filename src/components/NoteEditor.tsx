@@ -21,10 +21,12 @@ import {
   Heading1,
   Heading2,
   Headphones,
+  Highlighter,
   History,
   Italic,
   Link2,
   List,
+  ListOrdered,
   ListTree,
   Loader2,
   Lock,
@@ -39,6 +41,7 @@ import {
   Pin,
   Printer,
   Quote,
+  Redo2,
   Save,
   Share2,
   Slash,
@@ -48,6 +51,7 @@ import {
   Target,
   Trash2,
   Type as TypeIcon,
+  Underline,
   Unlock,
   Upload,
   X,
@@ -104,6 +108,7 @@ interface AutoGrowTextareaProps {
   registerRef: (el: HTMLTextAreaElement | null) => void;
   onFocus: () => void;
   onChange: (value: string) => void;
+  onKeyDown?: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
 }
 
 function AutoGrowTextarea({
@@ -115,6 +120,7 @@ function AutoGrowTextarea({
   registerRef,
   onFocus,
   onChange,
+  onKeyDown,
 }: AutoGrowTextareaProps) {
   const localRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -136,6 +142,7 @@ function AutoGrowTextarea({
       placeholder={placeholder}
       onFocus={onFocus}
       onChange={(e) => onChange(e.target.value)}
+      onKeyDown={onKeyDown}
       className={className}
       style={{ ...style, overflow: "hidden", minHeight: `${minHeightPx}px` }}
     />
@@ -728,6 +735,207 @@ export function NoteEditor({
         updatedEl.setSelectionRange(cursorStart, cursorStart + selected.length);
       }
     });
+  };
+
+  const toggleWrapFormat = (
+    before: string,
+    after: string,
+    placeholder: string,
+    segIdxOverride?: number,
+  ) => {
+    const targetIdx = segIdxOverride ?? getTargetTextIndex();
+    const seg = segments[targetIdx];
+    const el = segmentRefs.current.get(targetIdx);
+    if (!seg || seg.type !== "text") {
+      insertSnippet(before, after, placeholder);
+      return;
+    }
+
+    const start = el ? el.selectionStart : seg.value.length;
+    const end = el ? el.selectionEnd : seg.value.length;
+    const selected = seg.value.slice(start, end);
+
+    // Case 1: markers immediately surround the selection -> unwrap
+    if (
+      start >= before.length &&
+      seg.value.slice(start - before.length, start) === before &&
+      seg.value.slice(end, end + after.length) === after
+    ) {
+      const nextValue =
+        seg.value.slice(0, start - before.length) +
+        selected +
+        seg.value.slice(end + after.length);
+      updateTextSegment(targetIdx, nextValue);
+      window.requestAnimationFrame(() => {
+        const updatedEl = segmentRefs.current.get(targetIdx);
+        if (updatedEl) {
+          updatedEl.focus();
+          updatedEl.setSelectionRange(
+            start - before.length,
+            end - before.length,
+          );
+        }
+      });
+      return;
+    }
+
+    // Case 2: markers are inside the selection -> unwrap
+    if (
+      selected.startsWith(before) &&
+      selected.endsWith(after) &&
+      selected.length >= before.length + after.length
+    ) {
+      const inner = selected.slice(
+        before.length,
+        selected.length - after.length,
+      );
+      const nextValue =
+        seg.value.slice(0, start) + inner + seg.value.slice(end);
+      updateTextSegment(targetIdx, nextValue);
+      window.requestAnimationFrame(() => {
+        const updatedEl = segmentRefs.current.get(targetIdx);
+        if (updatedEl) {
+          updatedEl.focus();
+          updatedEl.setSelectionRange(start, start + inner.length);
+        }
+      });
+      return;
+    }
+
+    // Case 3: wrap selection or insert placeholder
+    const inner = selected || placeholder;
+    const nextValue =
+      seg.value.slice(0, start) + before + inner + after + seg.value.slice(end);
+    updateTextSegment(targetIdx, nextValue);
+    window.requestAnimationFrame(() => {
+      const updatedEl = segmentRefs.current.get(targetIdx);
+      if (updatedEl) {
+        updatedEl.focus();
+        const cursorStart = start + before.length;
+        updatedEl.setSelectionRange(cursorStart, cursorStart + inner.length);
+      }
+    });
+  };
+
+  const toggleLinePrefix = (prefix: string, segIdxOverride?: number) => {
+    const targetIdx = segIdxOverride ?? getTargetTextIndex();
+    const seg = segments[targetIdx];
+    const el = segmentRefs.current.get(targetIdx);
+    if (!seg || seg.type !== "text") return;
+
+    const start = el ? el.selectionStart : 0;
+    const end = el ? el.selectionEnd : 0;
+    const lineStart = seg.value.lastIndexOf("\n", Math.max(0, start - 1)) + 1;
+    const rawLineEnd = seg.value.indexOf("\n", end);
+    const lineEnd = rawLineEnd === -1 ? seg.value.length : rawLineEnd;
+
+    const block = seg.value.slice(lineStart, lineEnd);
+    const blockLines = block.split("\n");
+    const allHavePrefix = blockLines.every((l) => l.startsWith(prefix));
+    const nextBlock = blockLines
+      .map((l) => (allHavePrefix ? l.slice(prefix.length) : `${prefix}${l}`))
+      .join("\n");
+
+    const nextValue =
+      seg.value.slice(0, lineStart) + nextBlock + seg.value.slice(lineEnd);
+    updateTextSegment(targetIdx, nextValue);
+
+    window.requestAnimationFrame(() => {
+      const updatedEl = segmentRefs.current.get(targetIdx);
+      if (updatedEl) {
+        updatedEl.focus();
+        updatedEl.setSelectionRange(lineStart, lineStart + nextBlock.length);
+      }
+    });
+  };
+
+  const indentSelectionLines = (outdent: boolean, segIdxOverride?: number) => {
+    const targetIdx = segIdxOverride ?? getTargetTextIndex();
+    const seg = segments[targetIdx];
+    const el = segmentRefs.current.get(targetIdx);
+    if (!seg || seg.type !== "text") return;
+
+    const start = el ? el.selectionStart : 0;
+    const end = el ? el.selectionEnd : 0;
+    const lineStart = seg.value.lastIndexOf("\n", Math.max(0, start - 1)) + 1;
+    const rawLineEnd = seg.value.indexOf("\n", end);
+    const lineEnd = rawLineEnd === -1 ? seg.value.length : rawLineEnd;
+
+    const block = seg.value.slice(lineStart, lineEnd);
+    const blockLines = block.split("\n");
+    const nextBlock = blockLines
+      .map((l) => (outdent ? l.replace(/^ {1,2}/, "") : `  ${l}`))
+      .join("\n");
+
+    const delta = nextBlock.length - block.length;
+    const nextValue =
+      seg.value.slice(0, lineStart) + nextBlock + seg.value.slice(lineEnd);
+    updateTextSegment(targetIdx, nextValue);
+
+    window.requestAnimationFrame(() => {
+      const updatedEl = segmentRefs.current.get(targetIdx);
+      if (updatedEl) {
+        updatedEl.focus();
+        if (start === end) {
+          const pos = Math.max(lineStart, start + delta);
+          updatedEl.setSelectionRange(pos, pos);
+        } else {
+          updatedEl.setSelectionRange(lineStart, lineStart + nextBlock.length);
+        }
+      }
+    });
+  };
+
+  const handleSegmentKeyDown = (
+    segIdx: number,
+    e: React.KeyboardEvent<HTMLTextAreaElement>,
+  ) => {
+    const mod = e.ctrlKey || e.metaKey;
+    const key = e.key.toLowerCase();
+
+    if (mod && !e.shiftKey && !e.altKey) {
+      if (key === "b") {
+        e.preventDefault();
+        toggleWrapFormat("**", "**", "bold text", segIdx);
+      } else if (key === "i") {
+        e.preventDefault();
+        toggleWrapFormat("*", "*", "italic text", segIdx);
+      } else if (key === "u") {
+        e.preventDefault();
+        toggleWrapFormat("<u>", "</u>", "underlined text", segIdx);
+      } else if (key === "k") {
+        e.preventDefault();
+        insertSnippet("[", "](https://)", "link text");
+      }
+    } else if (mod && e.shiftKey) {
+      if (key === "x") {
+        e.preventDefault();
+        toggleWrapFormat("~~", "~~", "text", segIdx);
+      } else if (key === "h") {
+        e.preventDefault();
+        toggleWrapFormat("<mark>", "</mark>", "highlighted text", segIdx);
+      } else if (e.key === "7" || e.key === "&") {
+        e.preventDefault();
+        toggleLinePrefix("1. ", segIdx);
+      } else if (e.key === "8" || e.key === "*") {
+        e.preventDefault();
+        toggleLinePrefix("- ", segIdx);
+      } else if (key === "c") {
+        e.preventDefault();
+        toggleLinePrefix("- [ ] ", segIdx);
+      }
+    } else if (mod && e.altKey) {
+      if (e.key === "1") {
+        e.preventDefault();
+        toggleLinePrefix("# ", segIdx);
+      } else if (e.key === "2") {
+        e.preventDefault();
+        toggleLinePrefix("## ", segIdx);
+      }
+    } else if (e.key === "Tab") {
+      e.preventDefault();
+      indentSelectionLines(e.shiftKey, segIdx);
+    }
   };
 
   const insertVisualTable = (bodyRows: number, cols: number) => {
@@ -1680,33 +1888,44 @@ export function NoteEditor({
             {[
               {
                 icon: Heading1,
-                title: "Heading 1",
-                fn: () => insertSnippet("# ", "", "Heading"),
+                title: "Heading 1 (Ctrl+Alt+1)",
+                fn: () => toggleLinePrefix("# "),
               },
               {
                 icon: Heading2,
-                title: "Heading 2",
-                fn: () => insertSnippet("## ", "", "Subheading"),
+                title: "Heading 2 (Ctrl+Alt+2)",
+                fn: () => toggleLinePrefix("## "),
               },
               {
                 icon: Bold,
-                title: "Bold",
-                fn: () => insertSnippet("**", "**", "bold text"),
+                title: "Bold (Ctrl+B)",
+                fn: () => toggleWrapFormat("**", "**", "bold text"),
               },
               {
                 icon: Italic,
-                title: "Italic",
-                fn: () => insertSnippet("*", "*", "italic text"),
+                title: "Italic (Ctrl+I)",
+                fn: () => toggleWrapFormat("*", "*", "italic text"),
+              },
+              {
+                icon: Underline,
+                title: "Underline (Ctrl+U)",
+                fn: () => toggleWrapFormat("<u>", "</u>", "underlined text"),
               },
               {
                 icon: Strikethrough,
-                title: "Strikethrough",
-                fn: () => insertSnippet("~~", "~~", "text"),
+                title: "Strikethrough (Ctrl+Shift+X)",
+                fn: () => toggleWrapFormat("~~", "~~", "text"),
+              },
+              {
+                icon: Highlighter,
+                title: "Highlight (Ctrl+Shift+H)",
+                fn: () =>
+                  toggleWrapFormat("<mark>", "</mark>", "highlighted text"),
               },
               {
                 icon: Quote,
                 title: "Blockquote",
-                fn: () => insertSnippet("> ", "", "Quote"),
+                fn: () => toggleLinePrefix("> "),
               },
               {
                 icon: Code,
@@ -1715,17 +1934,22 @@ export function NoteEditor({
               },
               {
                 icon: List,
-                title: "Bullet list",
-                fn: () => insertSnippet("- ", "", "List item"),
+                title: "Bullet list (Ctrl+Shift+8)",
+                fn: () => toggleLinePrefix("- "),
+              },
+              {
+                icon: ListOrdered,
+                title: "Numbered list (Ctrl+Shift+7)",
+                fn: () => toggleLinePrefix("1. "),
               },
               {
                 icon: CheckSquare,
-                title: "Checklist",
-                fn: () => insertSnippet("- [ ] ", "", "Task item"),
+                title: "Checklist (Ctrl+Shift+C)",
+                fn: () => toggleLinePrefix("- [ ] "),
               },
               {
                 icon: Link2,
-                title: "Link",
+                title: "Link (Ctrl+K)",
                 fn: () => insertSnippet("[", "](https://)", "link text"),
               },
             ].map((btn) => (
@@ -2101,6 +2325,7 @@ export function NoteEditor({
                         setFocusedSegIdx(idx);
                       }}
                       onChange={(val) => updateTextSegment(idx, val)}
+                      onKeyDown={(e) => handleSegmentKeyDown(idx, e)}
                       placeholder={
                         isOnlyBlock
                           ? "Begin writing in Markdown… type / for blocks (table, callout, toggle, math, diagram, sketch), or link notes with [[Title]]."
@@ -2232,10 +2457,12 @@ export function NoteEditor({
                         } else {
                           setPaneMode("split");
                           window.setTimeout(() => {
-                            document.getElementById(h.id)?.scrollIntoView({
-                              behavior: "smooth",
-                              block: "start",
-                            });
+                            document
+                              .getElementById(h.id)
+                              ?.scrollIntoView({
+                                behavior: "smooth",
+                                block: "start",
+                              });
                           }, 80);
                         }
                       }}

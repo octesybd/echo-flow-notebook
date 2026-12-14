@@ -10,6 +10,7 @@ import {
   Clock,
   FileText,
   Music2,
+  Pencil,
   Plus,
   Repeat,
   Trash2,
@@ -54,6 +55,7 @@ interface RemindersViewProps {
   }) => Promise<void> | void;
   onUpdateReminder: (updated: Note) => Promise<void> | void;
   onDeleteReminder: (note: Note) => Promise<void> | void;
+  onEditReminder?: (note: Note) => void;
   onOpenAsNote: (note: Note) => void;
   onChangeDefaultTone: (tone: NotificationToneId) => void;
   onToggleNotifications: () => Promise<void> | void;
@@ -129,6 +131,7 @@ export function RemindersView({
   onCreateReminder,
   onUpdateReminder,
   onDeleteReminder,
+  onEditReminder,
   onOpenAsNote,
   onChangeDefaultTone,
   onToggleNotifications,
@@ -415,64 +418,70 @@ export function RemindersView({
             )}
           </button>
 
-          {/* Content */}
+          {/* Content (click to open Reminder & To-Do Editor) */}
           <div className="flex-1 min-w-0">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <h3
-                  className={`text-sm font-semibold truncate ${
-                    item.reminderDone ? "line-through opacity-75" : ""
-                  }`}
-                >
-                  {item.title}
-                </h3>
-                <span
-                  className="text-[10.5px] font-medium px-2 py-0.5 rounded-md border shrink-0"
-                  style={{
-                    borderColor: `${pal.swatch}66`,
-                    color: pal.swatch,
-                    backgroundColor: `${pal.swatch}14`,
-                  }}
-                >
-                  {pal.label}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-1.5 text-[11px] shrink-0">
-                <span
-                  className={`inline-flex items-center gap-1 font-medium tabular-nums ${
-                    !item.reminderDone && overdue
-                      ? "text-rose-500 font-semibold"
-                      : "text-[#6B7280] dark:text-[#98A0AE]"
-                  }`}
-                >
-                  <Clock className="h-3 w-3" />
-                  {dueLabel}
-                </span>
-                {(item.notifyBeforeMinutes ?? defaultLeadMinutes) > 0 && (
-                  <span
-                    title={`Popup alert ${item.notifyBeforeMinutes ?? defaultLeadMinutes} min before & at due time`}
-                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/14 text-amber-700 dark:text-amber-300 text-[10px] font-medium"
+            <div
+              onClick={() => (onEditReminder ?? onOpenAsNote)(item)}
+              className="cursor-pointer group"
+              title="Click to edit reminder, checklist & schedule"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <h3
+                    className={`text-sm font-semibold truncate group-hover:underline ${
+                      item.reminderDone ? "line-through opacity-75" : ""
+                    }`}
                   >
-                    {formatLeadLabel(
-                      item.notifyBeforeMinutes ?? defaultLeadMinutes,
-                    )}
+                    {item.title}
+                  </h3>
+                  <span
+                    className="text-[10.5px] font-medium px-2 py-0.5 rounded-md border shrink-0"
+                    style={{
+                      borderColor: `${pal.swatch}66`,
+                      color: pal.swatch,
+                      backgroundColor: `${pal.swatch}14`,
+                    }}
+                  >
+                    {pal.label}
                   </span>
-                )}
-                {item.recurrence && item.recurrence !== "none" && (
-                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/8 dark:bg-white/10 text-[10px] font-medium capitalize">
-                    <Repeat className="h-2.5 w-2.5" />
-                    {item.recurrence}
-                  </span>
-                )}
-              </div>
-            </div>
+                </div>
 
-            {item.content.trim() && (
-              <p className="mt-1 text-xs text-[#525866] dark:text-[#A5AEBD] line-clamp-2">
-                {item.content.trim()}
-              </p>
-            )}
+                <div className="flex items-center gap-1.5 text-[11px] shrink-0">
+                  <span
+                    className={`inline-flex items-center gap-1 font-medium tabular-nums ${
+                      !item.reminderDone && overdue
+                        ? "text-rose-500 font-semibold"
+                        : "text-[#6B7280] dark:text-[#98A0AE]"
+                    }`}
+                  >
+                    <Clock className="h-3 w-3" />
+                    {dueLabel}
+                  </span>
+                  {(item.notifyBeforeMinutes ?? defaultLeadMinutes) > 0 && (
+                    <span
+                      title={`Popup alert ${item.notifyBeforeMinutes ?? defaultLeadMinutes} min before & at due time`}
+                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/14 text-amber-700 dark:text-amber-300 text-[10px] font-medium"
+                    >
+                      {formatLeadLabel(
+                        item.notifyBeforeMinutes ?? defaultLeadMinutes,
+                      )}
+                    </span>
+                  )}
+                  {item.recurrence && item.recurrence !== "none" && (
+                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/8 dark:bg-white/10 text-[10px] font-medium capitalize">
+                      <Repeat className="h-2.5 w-2.5" />
+                      {item.recurrence}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {item.content.trim() && (
+                <p className="mt-1 text-xs text-[#525866] dark:text-[#A5AEBD] line-clamp-2">
+                  {item.content.trim()}
+                </p>
+              )}
+            </div>
 
             {/* Action bar */}
             <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
@@ -575,14 +584,25 @@ export function RemindersView({
               </div>
 
               <div className="flex items-center gap-1">
+                {onEditReminder && (
+                  <button
+                    type="button"
+                    onClick={() => onEditReminder(item)}
+                    title="Edit reminder, tasks & schedule"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold bg-[var(--echo-accent)]/15 text-[var(--echo-accent)] hover:bg-[var(--echo-accent)]/25 cursor-pointer"
+                  >
+                    <Pencil className="h-3 w-3" />
+                    <span>Edit</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => onOpenAsNote(item)}
-                  title="Edit full note, attachments & formatting"
+                  title="Open in Full Notebook editor"
                   className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium hover:bg-black/8 dark:hover:bg-white/10 cursor-pointer"
                 >
                   <FileText className="h-3 w-3" />
-                  <span>Open Note</span>
+                  <span>Full Note</span>
                 </button>
                 <button
                   type="button"

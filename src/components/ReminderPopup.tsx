@@ -45,6 +45,7 @@ function stripMarkdownPreview(raw: string): string {
   return raw
     .replace(/```[\s\S]*?```/g, "[Code]")
     .replace(/^#{1,6}\s+/gm, "")
+    .replace(/<\/?(?:u|mark)>/gi, "")
     .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, a, b) => b || a)
     .replace(/[*_~`>]+/g, "")
     .replace(/\s+/g, " ")
@@ -199,7 +200,7 @@ export function ReminderPopup({
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] hover:opacity-90 transition-opacity cursor-pointer"
                     >
                       <ExternalLink className="h-3 w-3" />
-                      <span>Open Note</span>
+                      <span>{note.dueAt ? "Open Reminder" : "Open Item"}</span>
                     </button>
                     <button
                       type="button"
