@@ -13,9 +13,11 @@ import {
   Pencil,
   Plus,
   Repeat,
+  Sparkles,
   Trash2,
   Volume2,
 } from "lucide-react";
+import { parseNaturalReminderInput } from "../lib/naturalDate";
 import type {
   CustomColorScheme,
   Note,
@@ -168,6 +170,12 @@ export function RemindersView({
   const [colorPickerNoteId, setColorPickerNoteId] = useState<string | null>(
     null,
   );
+  const [manualScheduleOverride, setManualScheduleOverride] = useState(false);
+
+  const parsedQuickInput = useMemo(
+    () => parseNaturalReminderInput(title, folders),
+    [title, folders],
+  );
 
   const now = Date.now();
 
@@ -223,6 +231,7 @@ export function RemindersView({
     }, [reminderItems, now]);
 
   const applyQuickPreset = (preset: "15m" | "1h" | "tonight" | "tomorrow") => {
+    setManualScheduleOverride(true);
     const d = new Date();
     if (preset === "15m") {
       setDueInput(toLocalInputValue(Date.now() + 15 * 60_000));
@@ -239,37 +248,73 @@ export function RemindersView({
     }
   };
 
+  const applyParsedSuggestion = () => {
+    if (parsedQuickInput.dueAt) {
+      setDueInput(toLocalInputValue(parsedQuickInput.dueAt));
+    }
+    if (parsedQuickInput.recurrence) {
+      setRecurrence(parsedQuickInput.recurrence);
+    }
+    if (parsedQuickInput.category) {
+      setCategory(parsedQuickInput.category);
+    }
+    if (parsedQuickInput.cleanTitle) {
+      setTitle(parsedQuickInput.cleanTitle);
+    }
+    setManualScheduleOverride(true);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleaned = title.trim();
-    if (!cleaned) {
+    const rawTrimmed = title.trim();
+    if (!rawTrimmed) {
       onNotify("Enter a reminder title first.");
       return;
     }
+
+    const useNatural =
+      !manualScheduleOverride && parsedQuickInput.summaryParts.length > 0;
+    const finalTitle =
+      useNatural && parsedQuickInput.cleanTitle
+        ? parsedQuickInput.cleanTitle
+        : rawTrimmed;
     const parsedDue = dueInput
       ? new Date(dueInput).getTime()
       : Date.now() + 60 * 60_000;
-    const dueAt = Number.isFinite(parsedDue)
-      ? parsedDue
-      : Date.now() + 60 * 60_000;
+    const dueAt =
+      useNatural && parsedQuickInput.dueAt
+        ? parsedQuickInput.dueAt
+        : Number.isFinite(parsedDue)
+          ? parsedDue
+          : Date.now() + 60 * 60_000;
+    const finalRecurrence =
+      useNatural && parsedQuickInput.recurrence
+        ? parsedQuickInput.recurrence
+        : recurrence;
+    const finalCategory =
+      useNatural && parsedQuickInput.category
+        ? parsedQuickInput.category
+        : category;
+
     const resolvedLead =
       leadSelect === "custom"
         ? Math.max(0, Math.min(1440, Math.round(customLeadMins || 0)))
         : Number(leadSelect);
 
     await onCreateReminder({
-      title: cleaned,
+      title: finalTitle,
       details: details.trim(),
       dueAt,
       color: selectedColor,
-      recurrence,
-      category,
+      recurrence: finalRecurrence,
+      category: finalCategory,
       notificationTone: tone,
       notifyBeforeMinutes: resolvedLead,
     });
 
     setTitle("");
     setDetails("");
+    setManualScheduleOverride(false);
     setDueInput(toLocalInputValue(Date.now() + 60 * 60_000));
   };
 
@@ -790,10 +835,40 @@ export function RemindersView({
               id="quick-reminder-input"
               type="text"
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Remind me to… (e.g. Call Alex, Submit project proposal)"
+              onChange={(e) => {
+                setTitle(e.target.value);
+                if (!e.target.value.trim()) {
+                  setManualScheduleOverride(false);
+                }
+              }}
+              placeholder="Try: 'Submit report tomorrow 5pm #work every week' or 'Call Alex in 20m'"
               className="w-full px-3.5 py-2.5 rounded-xl text-sm font-medium border border-black/12 dark:border-white/12 bg-white/80 dark:bg-black/25 focus:outline-none focus:ring-2 focus:ring-[var(--echo-accent)]"
             />
+            {parsedQuickInput.summaryParts.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-[var(--echo-accent)]/12 border border-[var(--echo-accent)]/25 text-[11px]">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Sparkles className="h-3 w-3 text-[var(--echo-accent)] shrink-0" />
+                  <span className="font-semibold text-[var(--echo-accent)]">
+                    Smart detect:
+                  </span>
+                  {parsedQuickInput.summaryParts.map((part: string) => (
+                    <span
+                      key={part}
+                      className="px-1.5 py-0.5 rounded bg-white/75 dark:bg-black/35 font-medium"
+                    >
+                      {part}
+                    </span>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={applyParsedSuggestion}
+                  className="font-semibold text-[var(--echo-accent)] hover:underline cursor-pointer shrink-0"
+                >
+                  Fill fields
+                </button>
+              </div>
+            )}
             <input
               type="text"
               value={details}
@@ -807,7 +882,10 @@ export function RemindersView({
             <input
               type="datetime-local"
               value={dueInput}
-              onChange={(e) => setDueInput(e.target.value)}
+              onChange={(e) => {
+                setDueInput(e.target.value);
+                setManualScheduleOverride(true);
+              }}
               aria-label="Reminder date and time"
               className="w-full px-3 py-2.5 rounded-xl text-xs font-medium border border-black/12 dark:border-white/12 bg-white/80 dark:bg-black/25 focus:outline-none focus:ring-2 focus:ring-[var(--echo-accent)]"
             />

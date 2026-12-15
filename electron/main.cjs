@@ -8,15 +8,24 @@ const {
   ipcMain,
   screen,
   Notification,
+  globalShortcut,
 } = require("electron");
 const fs = require("fs");
 const path = require("path");
+
+let autoUpdater = null;
+try {
+  autoUpdater = require("electron-updater").autoUpdater;
+} catch {
+  autoUpdater = null;
+}
 
 let mainWindow = null;
 let serverInstance = null;
 let tray = null;
 let isQuitting = false;
 let trayHintShown = false;
+let updateDownloaded = false;
 
 const popupWindows = new Map();
 
@@ -95,6 +104,18 @@ contextBridge.exposeInMainWorld("echoDesktop", {
     ipcRenderer.on("echoflow:reminder-action", listener);
     return () => ipcRenderer.removeListener("echoflow:reminder-action", listener);
   },
+  getAutoLaunch: () => ipcRenderer.invoke("echoflow:get-auto-launch"),
+  setAutoLaunch: (enabled) => ipcRenderer.invoke("echoflow:set-auto-launch", enabled),
+  pickMirrorFolder: () => ipcRenderer.invoke("echoflow:pick-mirror-folder"),
+  syncMirrorVault: (folderPath, files) =>
+    ipcRenderer.invoke("echoflow:sync-mirror-vault", { folderPath, files }),
+  onQuickCapture: (cb) => {
+    const listener = () => cb();
+    ipcRenderer.on("echoflow:quick-capture", listener);
+    return () => ipcRenderer.removeListener("echoflow:quick-capture", listener);
+  },
+  checkForUpdates: () => ipcRenderer.invoke("echoflow:check-updates"),
+  installUpdate: () => ipcRenderer.invoke("echoflow:install-update"),
 });
 `.trim();
 
@@ -273,178 +294,155 @@ function showDesktopPopupWindow(payload, popupPreloadPath, iconPath) {
     closePopupByKey(payload.key);
   }
 
-  // Cap simultaneous popups to 3 oldest-evicted
   if (popupWindows.size >= 3) {
     const oldestKey = popupWindows.keys().next().value;
     if (oldestKey) closePopupByKey(oldestKey);
   }
 
-  const hasPreview = Boolean(payload.preview && String(payload.preview).trim());
-  const winHeight = hasPreview ? 172 : 138;
-  const winWidth = 376;
+  const hasPreview = Boolean(payload.preview && payload.preview.trim());
+  const width = 376;
+  const height = hasPreview ? 156 : 124;
 
-  const popupWin = new BrowserWindow({
-    width: winWidth,
-    height: winHeight,
+  const popup = new BrowserWindow({
+    width,
+    height,
     frame: false,
     resizable: false,
-    movable: false,
     minimizable: false,
     maximizable: false,
-    skipTaskbar: true,
     alwaysOnTop: true,
+    skipTaskbar: true,
     focusable: true,
     show: false,
-    icon: fs.existsSync(iconPath) ? iconPath : undefined,
+    icon: iconPath,
+    backgroundColor: payload.isDark !== false ? "#151922" : "#FFFFFF",
     webPreferences: {
       preload: popupPreloadPath,
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false,
     },
   });
 
-  popupWin.setAlwaysOnTop(true, "screen-saver");
-  popupWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  popup.setAlwaysOnTop(true, "screen-saver");
+  popup.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  popupWindows.set(payload.key, popup);
+  layoutPopups();
 
-  const html = buildPopupHtml(payload);
-  popupWin.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
-
-  popupWin.once("ready-to-show", () => {
-    if (popupWin.isDestroyed()) return;
-    popupWindows.set(payload.key, popupWin);
-    layoutPopups();
-    popupWin.showInactive();
+  popup.loadURL(
+    "data:text/html;charset=utf-8," +
+      encodeURIComponent(buildPopupHtml(payload)),
+  );
+  popup.once("ready-to-show", () => {
+    if (!popup.isDestroyed()) {
+      popup.showInactive();
+    }
   });
-
-  popupWin.on("closed", () => {
+  popup.on("closed", () => {
     popupWindows.delete(payload.key);
     layoutPopups();
   });
+}
 
-  // Also send an OS Action Center toast as a subtle backup
-  try {
-    if (Notification.isSupported()) {
-      const osToast = new Notification({
-        title:
-          payload.phase === "due"
-            ? "EchoFlow Reminder Due"
-            : "EchoFlow Upcoming Reminder",
-        body: payload.title || "Scheduled Reminder",
-        silent: true,
-      });
-      osToast.on("click", () => {
-        showMainWindow();
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          mainWindow.webContents.send("echoflow:reminder-action", {
-            key: payload.key,
-            noteId: payload.noteId,
-            action: "open",
-          });
-        }
-        closePopupByKey(payload.key);
-      });
-      osToast.show();
-    }
-  } catch {
-    // Ignore native OS toast error; custom floating popup already displays
+function resolveBundledServerEntry() {
+  const candidates = [
+    path.join(__dirname, "server.bundle.cjs"),
+    path.join(__dirname, "..", "dist-server", "server.bundle.cjs"),
+  ];
+  for (const p of candidates) {
+    if (fs.existsSync(p)) return p;
   }
+  return null;
+}
+
+function resolveIconPath() {
+  const candidates = [
+    path.join(__dirname, "icon.ico"),
+    path.join(__dirname, "..", "build", "icon.ico"),
+    path.join(__dirname, "..", "public", "pwa-512x512.png"),
+  ];
+  for (const p of candidates) {
+    if (fs.existsSync(p)) return p;
+  }
+  return undefined;
 }
 
 function createTray(iconPath) {
   if (tray) return;
-  const trayImg = fs.existsSync(iconPath)
+  const img = iconPath
     ? nativeImage.createFromPath(iconPath).resize({ width: 16, height: 16 })
     : nativeImage.createEmpty();
+  tray = new Tray(img);
+  tray.setToolTip("EchoFlow — Powered by Octesy");
 
-  tray = new Tray(trayImg);
-  tray.setToolTip("EchoFlow — Running in background");
-
-  const contextMenu = Menu.buildFromTemplate([
-    { label: "Open EchoFlow", click: showMainWindow },
+  const menu = Menu.buildFromTemplate([
+    { label: "Open EchoFlow", click: () => showMainWindow() },
+    {
+      label: "Quick Capture (Ctrl+Shift+Space)",
+      click: () => {
+        showMainWindow();
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send("echoflow:quick-capture");
+        }
+      },
+    },
     { type: "separator" },
     {
       label: "Quit EchoFlow",
       click: () => {
         isQuitting = true;
+        stopServer();
         app.quit();
       },
     },
   ]);
-
-  tray.setContextMenu(contextMenu);
-  tray.on("click", showMainWindow);
-  tray.on("double-click", showMainWindow);
+  tray.setContextMenu(menu);
+  tray.on("click", () => showMainWindow());
 }
 
 async function createWindow() {
-  const distDir = path.join(__dirname, "..", "dist");
-  const bundlePath = path.join(__dirname, "server.bundle.cjs");
-  const iconPath = path.join(__dirname, "..", "public", "pwa-512x512.png");
-
-  if (!fs.existsSync(bundlePath)) {
-    throw new Error(
-      `Missing bundled server at ${bundlePath}. Run "npm run desktop:exe" to build first.`,
-    );
-  }
-  if (!fs.existsSync(distDir)) {
-    throw new Error(
-      `Missing built frontend at ${distDir}. Run "npm run build" first.`,
-    );
-  }
-
-  const { mainPreloadPath, popupPreloadPath } = ensurePreloadScripts();
-
-  // Start local offline Express server on an available loopback port
+  const appRoot = path.join(__dirname, "..");
   process.env.NODE_ENV = "production";
-  process.env.ECHOFLOW_EMBEDDED = "1";
-  process.env.ECHOFLOW_DIST_DIR = distDir;
-  process.env.ECHOFLOW_DATA_DIR = path.join(
-    app.getPath("userData"),
-    "echoflow-sync",
-  );
-  process.env.PORT = "0";
+  process.env.PORT = process.env.PORT || "3000";
+  process.env.APP_ROOT = appRoot;
+  process.env.ECHOFLOW_DATA_DIR = app.getPath("userData");
 
-  const serverModule = require(bundlePath);
+  const bundlePath = resolveBundledServerEntry();
+  if (!bundlePath) {
+    throw new Error(
+      "Missing compiled server.bundle.cjs. Run npm run desktop:exe or build:server first.",
+    );
+  }
+
+  const serverMod = require(bundlePath);
   const startFn =
-    serverModule.startEchoFlowServer ||
-    serverModule.default?.startEchoFlowServer;
-  if (typeof startFn !== "function") {
+    typeof serverMod.startEchoFlowServer === "function"
+      ? serverMod.startEchoFlowServer
+      : serverMod.default &&
+          typeof serverMod.default.startEchoFlowServer === "function"
+        ? serverMod.default.startEchoFlowServer
+        : null;
+
+  if (!startFn) {
     throw new Error("server.bundle.cjs did not export startEchoFlowServer");
   }
-  const started = await startFn(0);
-  serverInstance = started.server;
-  const baseUrl = `http://127.0.0.1:${started.port}`;
 
-  ipcMain.on("echoflow:reminder-popup", (_event, payload) => {
-    showDesktopPopupWindow(payload, popupPreloadPath, iconPath);
-  });
+  const { server, port } = await startFn(Number(process.env.PORT));
+  serverInstance = server;
 
-  ipcMain.on("echoflow:reminder-dismiss", (_event, key) => {
-    if (key) closePopupByKey(key);
-  });
-
-  ipcMain.on("echoflow:popup-button", (_event, data) => {
-    if (!data || !data.key) return;
-    closePopupByKey(data.key);
-    if (data.action === "open") {
-      showMainWindow();
-    }
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send("echoflow:reminder-action", data);
-    }
-  });
-
-  createTray(iconPath);
+  const { mainPreloadPath, popupPreloadPath } = ensurePreloadScripts();
+  const iconPath = resolveIconPath();
+  const launchedHidden = process.argv.includes("--hidden");
 
   mainWindow = new BrowserWindow({
-    width: 1280,
-    height: 820,
-    minWidth: 920,
-    minHeight: 640,
-    show: false,
+    width: 1320,
+    height: 860,
+    minWidth: 960,
+    minHeight: 620,
     title: "EchoFlow — Powered by Octesy",
-    icon: fs.existsSync(iconPath) ? iconPath : undefined,
+    icon: iconPath,
+    autoHideMenuBar: true,
+    show: !launchedHidden,
+    backgroundColor: "#0B0D10",
     webPreferences: {
       preload: mainPreloadPath,
       contextIsolation: true,
@@ -453,28 +451,173 @@ async function createWindow() {
     },
   });
 
-  mainWindow.setMenuBarVisibility(false);
-  mainWindow.once("ready-to-show", () => {
+  createTray(iconPath);
+
+  ipcMain.on("echoflow:reminder-popup", (_ev, payload) => {
+    showDesktopPopupWindow(payload, popupPreloadPath, iconPath);
+  });
+
+  ipcMain.on("echoflow:reminder-dismiss", (_ev, key) => {
+    if (key) closePopupByKey(String(key));
+  });
+
+  ipcMain.on("echoflow:popup-button", (_ev, data) => {
+    if (!data) return;
+    if (data.key) closePopupByKey(String(data.key));
+    if (data.action === "open") {
+      showMainWindow();
+    }
     if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.show();
+      mainWindow.webContents.send("echoflow:reminder-action", data);
     }
   });
 
-  // Closing the window hides it to System Tray instead of killing reminder timers
+  // Auto-launch at Windows login (hidden in tray)
+  ipcMain.handle("echoflow:get-auto-launch", () => {
+    try {
+      const settings = app.getLoginItemSettings({ args: ["--hidden"] });
+      return Boolean(settings.openAtLogin);
+    } catch {
+      return false;
+    }
+  });
+
+  ipcMain.handle("echoflow:set-auto-launch", (_ev, enabled) => {
+    try {
+      const openAtLogin = Boolean(enabled);
+      app.setLoginItemSettings({
+        openAtLogin,
+        path: process.execPath,
+        args: openAtLogin ? ["--hidden"] : [],
+      });
+      return openAtLogin;
+    } catch {
+      return false;
+    }
+  });
+
+  // Local Markdown Mirror Vault Folder
+  ipcMain.handle("echoflow:pick-mirror-folder", async () => {
+    const res = await dialog.showOpenDialog(mainWindow, {
+      title: "Select Local Markdown Mirror Folder",
+      properties: ["openDirectory", "createDirectory"],
+    });
+    if (res.canceled || !res.filePaths || res.filePaths.length === 0) {
+      return null;
+    }
+    return res.filePaths[0];
+  });
+
+  ipcMain.handle(
+    "echoflow:sync-mirror-vault",
+    async (_ev, { folderPath, files }) => {
+      try {
+        if (!folderPath || !Array.isArray(files)) {
+          return { ok: false, error: "Invalid mirror folder payload" };
+        }
+        const rootDir = path.resolve(String(folderPath));
+        if (!fs.existsSync(rootDir)) {
+          fs.mkdirSync(rootDir, { recursive: true });
+        }
+        const keepNames = new Set();
+        let count = 0;
+        for (const file of files) {
+          if (!file || !file.filename) continue;
+          const safeName = path.basename(String(file.filename));
+          if (!safeName.endsWith(".md")) continue;
+          const dest = path.resolve(rootDir, safeName);
+          if (!dest.startsWith(rootDir + path.sep)) continue;
+          fs.writeFileSync(dest, String(file.content || ""), "utf-8");
+          keepNames.add(safeName);
+          count += 1;
+        }
+        // Prune stale .md mirror files deleted inside EchoFlow
+        for (const existing of fs.readdirSync(rootDir)) {
+          if (
+            existing.endsWith(".md") &&
+            /__[a-z0-9]{4,8}\.md$/i.test(existing) &&
+            !keepNames.has(existing)
+          ) {
+            try {
+              fs.unlinkSync(path.join(rootDir, existing));
+            } catch {
+              // Ignore single file cleanup errors
+            }
+          }
+        }
+        return { ok: true, count };
+      } catch (err) {
+        return {
+          ok: false,
+          error: err instanceof Error ? err.message : "Failed to mirror files",
+        };
+      }
+    },
+  );
+
+  // In-app updater IPC
+  if (autoUpdater) {
+    autoUpdater.autoDownload = true;
+    autoUpdater.on("update-downloaded", () => {
+      updateDownloaded = true;
+    });
+  }
+
+  ipcMain.handle("echoflow:check-updates", async () => {
+    if (!autoUpdater || !app.isPackaged) {
+      return { supported: false };
+    }
+    try {
+      const result = await autoUpdater.checkForUpdates();
+      const latest = result?.updateInfo?.version || app.getVersion();
+      const updateAvailable = latest !== app.getVersion();
+      return {
+        supported: true,
+        updateAvailable,
+        downloaded: updateDownloaded,
+        version: latest,
+      };
+    } catch (err) {
+      return {
+        supported: true,
+        error: err instanceof Error ? err.message : "Update check failed",
+      };
+    }
+  });
+
+  ipcMain.handle("echoflow:install-update", () => {
+    if (autoUpdater && updateDownloaded) {
+      isQuitting = true;
+      stopServer();
+      autoUpdater.quitAndInstall();
+    }
+  });
+
+  // Global Quick Capture Hotkey (Ctrl+Shift+Space)
+  try {
+    globalShortcut.register("CommandOrControl+Shift+Space", () => {
+      showMainWindow();
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send("echoflow:quick-capture");
+      }
+    });
+  } catch {
+    // Ignore global shortcut registration conflicts
+  }
+
   mainWindow.on("close", (event) => {
     if (!isQuitting) {
       event.preventDefault();
       mainWindow.hide();
-      if (!trayHintShown && tray && process.platform === "win32") {
+      if (!trayHintShown && Notification.isSupported()) {
         trayHintShown = true;
         try {
-          tray.displayBalloon({
-            title: "EchoFlow is running in background",
-            content:
-              "Reminders will pop up right on your screen. Right-click the tray icon to Quit.",
-          });
+          new Notification({
+            title: "EchoFlow stays active in System Tray",
+            body: "Scheduled reminder popups will keep firing. Right-click the tray icon to quit.",
+          }).show();
         } catch {
-          // Ignore balloon errors
+          // Ignore tray notification failure
         }
       }
     }
@@ -484,37 +627,33 @@ async function createWindow() {
     mainWindow = null;
   });
 
-  await mainWindow.loadURL(baseUrl);
+  await mainWindow.loadURL(`http://127.0.0.1:${port}`);
 }
 
 app.whenReady().then(() => {
-  createWindow().catch((err) =>
-    showFatalAndExit("EchoFlow Failed to Start", err),
-  );
-});
-
-app.on("activate", () => {
-  if (!mainWindow || mainWindow.isDestroyed()) {
-    createWindow().catch((err) =>
-      showFatalAndExit("EchoFlow Failed to Start", err),
-    );
-  } else {
-    showMainWindow();
-  }
+  createWindow().catch((err) => {
+    showFatalAndExit("EchoFlow Failed to Start", err);
+  });
 });
 
 app.on("before-quit", () => {
   isQuitting = true;
-  for (const win of popupWindows.values()) {
-    if (win && !win.isDestroyed()) win.destroy();
-  }
-  popupWindows.clear();
+  globalShortcut.unregisterAll();
   stopServer();
 });
 
 app.on("window-all-closed", () => {
-  if (isQuitting) {
-    stopServer();
+  if (isQuitting && process.platform !== "darwin") {
     app.quit();
+  }
+});
+
+app.on("activate", () => {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    createWindow().catch((err) => {
+      showFatalAndExit("EchoFlow Failed to Start", err);
+    });
+  } else {
+    showMainWindow();
   }
 });

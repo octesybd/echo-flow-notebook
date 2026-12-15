@@ -86,13 +86,43 @@ function escapeHtml(text: string): string {
     .replace(/"/g, "&quot;");
 }
 
+const EDITOR_MARK_CLASSES: Record<string, string> = {
+  amber: "px-1 rounded bg-amber-300/55 dark:bg-amber-400/35 text-inherit",
+  emerald: "px-1 rounded bg-emerald-300/55 dark:bg-emerald-400/30 text-inherit",
+  rose: "px-1 rounded bg-rose-300/55 dark:bg-rose-400/35 text-inherit",
+  sky: "px-1 rounded bg-sky-300/55 dark:bg-sky-400/35 text-inherit",
+};
+
+const EDITOR_INK_CLASSES: Record<string, string> = {
+  amber: "font-medium text-amber-700 dark:text-amber-300",
+  emerald: "font-medium text-emerald-700 dark:text-emerald-300",
+  rose: "font-medium text-rose-700 dark:text-rose-300",
+  sky: "font-medium text-sky-700 dark:text-sky-300",
+  violet: "font-medium text-violet-700 dark:text-violet-300",
+};
+
 function inlineMarkdownToHtml(raw: string): string {
   let out = escapeHtml(raw);
   // Restore supported inline tags cleanly after escaping arbitrary HTML
   out = out.replace(/&lt;u&gt;([\s\S]*?)&lt;\/u&gt;/gi, "<u>$1</u>");
   out = out.replace(
-    /&lt;mark&gt;([\s\S]*?)&lt;\/mark&gt;/gi,
-    "<mark>$1</mark>",
+    /&lt;mark(?:\s+data-color=(?:&quot;|')([a-z]+)(?:&quot;|'))?&gt;([\s\S]*?)&lt;\/mark&gt;/gi,
+    (_, color: string | undefined, inner: string) => {
+      const c =
+        color && EDITOR_MARK_CLASSES[color.toLowerCase()]
+          ? color.toLowerCase()
+          : "amber";
+      return `<mark data-color="${c}" class="${EDITOR_MARK_CLASSES[c]}">${inner}</mark>`;
+    },
+  );
+  out = out.replace(
+    /&lt;span\s+data-color=(?:&quot;|')([a-z]+)(?:&quot;|')&gt;([\s\S]*?)&lt;\/span&gt;/gi,
+    (_, color: string, inner: string) => {
+      const c = EDITOR_INK_CLASSES[color.toLowerCase()]
+        ? color.toLowerCase()
+        : "amber";
+      return `<span data-color="${c}" class="${EDITOR_INK_CLASSES[c]}">${inner}</span>`;
+    },
   );
   out = out.replace(/`([^`\n]+)`/g, "<code>$1</code>");
   out = out.replace(/\*\*([^\n*]+?)\*\*/g, "<strong>$1</strong>");
@@ -212,7 +242,9 @@ function serializeInlineNode(node: Node): string {
     return inner.trim() ? `~~${inner}~~` : inner;
   }
   if (tag === "MARK") {
-    return inner.trim() ? `<mark>${inner}</mark>` : inner;
+    const color = el.getAttribute("data-color");
+    const attr = color && color !== "amber" ? ` data-color="${color}"` : "";
+    return inner.trim() ? `<mark${attr}>${inner}</mark>` : inner;
   }
   if (tag === "CODE") {
     return inner ? `\`${inner}\`` : "";
@@ -222,6 +254,12 @@ function serializeInlineNode(node: Node): string {
     return href ? `[${inner || href}](${href})` : inner;
   }
   if (tag === "SPAN") {
+    const dataColor = el.getAttribute("data-color");
+    if (dataColor && EDITOR_INK_CLASSES[dataColor]) {
+      return inner.trim()
+        ? `<span data-color="${dataColor}">${inner}</span>`
+        : inner;
+    }
     const st = el.style;
     if (st.backgroundColor && st.backgroundColor !== "transparent") {
       inner = inner.trim() ? `<mark>${inner}</mark>` : inner;
@@ -508,56 +546,124 @@ export function ReminderTodoEditorModal({
     [refreshActiveMarks],
   );
 
-  const toggleHighlight = useCallback(() => {
-    focusEditor();
-    const sel = window.getSelection();
-    if (!sel || sel.rangeCount === 0) return;
+  const toggleHighlight = useCallback(
+    (color: "amber" | "emerald" | "rose" | "sky" = "amber") => {
+      focusEditor();
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0) return;
 
-    // Check if selection is already inside a <mark> tag -> unwrap it
-    let node: Node | null = sel.anchorNode;
-    let markParent: HTMLElement | null = null;
-    while (node && node !== editorRef.current) {
-      if (
-        node.nodeType === Node.ELEMENT_NODE &&
-        (node as HTMLElement).tagName.toUpperCase() === "MARK"
-      ) {
-        markParent = node as HTMLElement;
-        break;
-      }
-      node = node.parentNode;
-    }
-
-    if (markParent) {
-      const parent = markParent.parentNode;
-      if (parent) {
-        while (markParent.firstChild) {
-          parent.insertBefore(markParent.firstChild, markParent);
+      // Check if selection is already inside a <mark> tag -> unwrap or recolor it
+      let node: Node | null = sel.anchorNode;
+      let markParent: HTMLElement | null = null;
+      while (node && node !== editorRef.current) {
+        if (
+          node.nodeType === Node.ELEMENT_NODE &&
+          (node as HTMLElement).tagName.toUpperCase() === "MARK"
+        ) {
+          markParent = node as HTMLElement;
+          break;
         }
-        parent.removeChild(markParent);
+        node = node.parentNode;
       }
+
+      if (markParent) {
+        if (markParent.getAttribute("data-color") !== color) {
+          markParent.setAttribute("data-color", color);
+          markParent.className =
+            EDITOR_MARK_CLASSES[color] ?? EDITOR_MARK_CLASSES.amber;
+          refreshActiveMarks();
+          return;
+        }
+        const parent = markParent.parentNode;
+        if (parent) {
+          while (markParent.firstChild) {
+            parent.insertBefore(markParent.firstChild, markParent);
+          }
+          parent.removeChild(markParent);
+        }
+        refreshActiveMarks();
+        return;
+      }
+
+      const range = sel.getRangeAt(0);
+      if (range.collapsed) return;
+
+      const mark = document.createElement("mark");
+      mark.setAttribute("data-color", color);
+      mark.className = EDITOR_MARK_CLASSES[color] ?? EDITOR_MARK_CLASSES.amber;
+      try {
+        range.surroundContents(mark);
+      } catch {
+        const fragment = range.extractContents();
+        mark.appendChild(fragment);
+        range.insertNode(mark);
+      }
+      sel.removeAllRanges();
+      const nextRange = document.createRange();
+      nextRange.selectNodeContents(mark);
+      sel.addRange(nextRange);
       refreshActiveMarks();
-      return;
-    }
+    },
+    [refreshActiveMarks],
+  );
 
-    const range = sel.getRangeAt(0);
-    if (range.collapsed) return;
+  const toggleTextColor = useCallback(
+    (color: "amber" | "emerald" | "rose" | "sky" | "violet") => {
+      focusEditor();
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0) return;
 
-    const mark = document.createElement("mark");
-    mark.className =
-      "px-1 rounded bg-amber-300/55 dark:bg-amber-400/35 text-inherit";
-    try {
-      range.surroundContents(mark);
-    } catch {
-      const fragment = range.extractContents();
-      mark.appendChild(fragment);
-      range.insertNode(mark);
-    }
-    sel.removeAllRanges();
-    const nextRange = document.createRange();
-    nextRange.selectNodeContents(mark);
-    sel.addRange(nextRange);
-    refreshActiveMarks();
-  }, [refreshActiveMarks]);
+      let node: Node | null = sel.anchorNode;
+      let spanParent: HTMLElement | null = null;
+      while (node && node !== editorRef.current) {
+        if (
+          node.nodeType === Node.ELEMENT_NODE &&
+          (node as HTMLElement).hasAttribute("data-color") &&
+          (node as HTMLElement).tagName.toUpperCase() === "SPAN"
+        ) {
+          spanParent = node as HTMLElement;
+          break;
+        }
+        node = node.parentNode;
+      }
+
+      if (spanParent) {
+        if (spanParent.getAttribute("data-color") !== color) {
+          spanParent.setAttribute("data-color", color);
+          spanParent.className =
+            EDITOR_INK_CLASSES[color] ?? EDITOR_INK_CLASSES.amber;
+          return;
+        }
+        const parent = spanParent.parentNode;
+        if (parent) {
+          while (spanParent.firstChild) {
+            parent.insertBefore(spanParent.firstChild, spanParent);
+          }
+          parent.removeChild(spanParent);
+        }
+        return;
+      }
+
+      const range = sel.getRangeAt(0);
+      if (range.collapsed) return;
+
+      const span = document.createElement("span");
+      span.setAttribute("data-color", color);
+      span.className = EDITOR_INK_CLASSES[color] ?? EDITOR_INK_CLASSES.amber;
+      try {
+        range.surroundContents(span);
+      } catch {
+        const fragment = range.extractContents();
+        span.appendChild(fragment);
+        range.insertNode(span);
+      }
+      sel.removeAllRanges();
+      const nextRange = document.createRange();
+      nextRange.selectNodeContents(span);
+      sel.addRange(nextRange);
+    },
+    [],
+  );
 
   const applyHeadingBlock = (tag: "H1" | "H2" | "P") => {
     runExec("formatBlock", tag);
@@ -1266,7 +1372,7 @@ export function ReminderTodoEditorModal({
                 type="button"
                 onMouseDown={(e) => {
                   e.preventDefault();
-                  toggleHighlight();
+                  toggleHighlight("amber");
                 }}
                 title="Highlight Text (Ctrl+Shift+H)"
                 className={`p-1.5 rounded cursor-pointer ${
@@ -1277,6 +1383,55 @@ export function ReminderTodoEditorModal({
               >
                 <Highlighter className="h-3.5 w-3.5" />
               </button>
+
+              {/* Highlight & Text Color Swatches */}
+              <div
+                className="inline-flex items-center gap-1 px-1.5"
+                title="Highlight & Text Color"
+              >
+                {(
+                  [
+                    { id: "emerald", bg: "#6EE7B7" },
+                    { id: "rose", bg: "#FDA4AF" },
+                    { id: "sky", bg: "#7DD3FC" },
+                  ] as const
+                ).map((hc) => (
+                  <button
+                    key={hc.id}
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      toggleHighlight(hc.id);
+                    }}
+                    title={`Highlight ${hc.id}`}
+                    className="h-3.5 w-3.5 rounded-sm border border-black/15 cursor-pointer hover:scale-110 transition-transform"
+                    style={{ backgroundColor: hc.bg }}
+                  />
+                ))}
+                <span className="h-3.5 w-px bg-black/15 dark:bg-white/15 mx-0.5" />
+                {(
+                  [
+                    { id: "amber", hex: "#D97706" },
+                    { id: "emerald", hex: "#059669" },
+                    { id: "rose", hex: "#E11D48" },
+                    { id: "sky", hex: "#0284C7" },
+                  ] as const
+                ).map((tc) => (
+                  <button
+                    key={`ink-${tc.id}`}
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      toggleTextColor(tc.id);
+                    }}
+                    title={`Text color: ${tc.id}`}
+                    className="h-3.5 w-3.5 rounded-full border border-black/15 cursor-pointer hover:scale-110 transition-transform flex items-center justify-center text-[8px] font-bold text-white"
+                    style={{ backgroundColor: tc.hex }}
+                  >
+                    A
+                  </button>
+                ))}
+              </div>
 
               <div className="h-4 w-px bg-black/12 dark:bg-white/12 mx-1" />
 

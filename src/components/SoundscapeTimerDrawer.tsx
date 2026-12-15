@@ -1,7 +1,16 @@
-import { motion } from 'motion/react';
-import { Pause, Play, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
-import type { SoundscapeId } from '../types';
-import { SOUNDSCAPES } from '../lib/soundscapes';
+import { motion } from "motion/react";
+import {
+  CheckCircle2,
+  Pause,
+  Play,
+  RotateCcw,
+  Target,
+  Volume2,
+  VolumeX,
+  X,
+} from "lucide-react";
+import type { Note, SoundscapeId } from "../types";
+import { SOUNDSCAPES } from "../lib/soundscapes";
 
 interface SoundscapeTimerDrawerProps {
   volumes: Record<SoundscapeId, number>;
@@ -21,13 +30,19 @@ interface SoundscapeTimerDrawerProps {
   onToggleTimer: () => void;
   onResetTimer: () => void;
 
+  activeTasks?: Note[];
+  linkedTaskId?: string | null;
+  onSelectLinkedTask?: (noteId: string | null) => void;
+  customWorkMinutes?: number;
+  customBreakMinutes?: number;
+
   onClose: () => void;
 }
 
 function formatClock(secs: number): string {
   const m = Math.floor(secs / 60);
   const s = secs % 60;
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
 export function SoundscapeTimerDrawer({
@@ -45,9 +60,16 @@ export function SoundscapeTimerDrawer({
   onSelectTimerPreset,
   onToggleTimer,
   onResetTimer,
+  activeTasks = [],
+  linkedTaskId = null,
+  onSelectLinkedTask,
+  customWorkMinutes = 25,
+  customBreakMinutes = 5,
   onClose,
 }: SoundscapeTimerDrawerProps) {
-  const progress = timerTotal > 0 ? ((timerTotal - timerSeconds) / timerTotal) * 100 : 0;
+  const linkedTask = activeTasks.find((t) => t.id === linkedTaskId) ?? null;
+  const progress =
+    timerTotal > 0 ? ((timerTotal - timerSeconds) / timerTotal) * 100 : 0;
   const anyPlaying = Object.values(volumes).some((v) => v > 0.01);
 
   return (
@@ -59,9 +81,9 @@ export function SoundscapeTimerDrawer({
       onClick={onClose}
     >
       <motion.aside
-        initial={{ x: '100%' }}
+        initial={{ x: "100%" }}
         animate={{ x: 0 }}
-        exit={{ x: '100%' }}
+        exit={{ x: "100%" }}
         transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-sm h-full flex flex-col bg-white dark:bg-[#12151B] text-[#14161A] dark:text-[#F1F3F5] border-l border-black/10 dark:border-white/10 shadow-2xl"
@@ -70,7 +92,7 @@ export function SoundscapeTimerDrawer({
           <div>
             <h3
               className="text-base font-semibold"
-              style={{ fontFamily: 'var(--font-display)' }}
+              style={{ fontFamily: "var(--font-display)" }}
             >
               Focus & Soundscapes
             </h3>
@@ -121,8 +143,12 @@ export function SoundscapeTimerDrawer({
                   onClick={onToggleTimer}
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-[#E5A235] text-[#171208] hover:bg-[#EDA93D] cursor-pointer whitespace-nowrap"
                 >
-                  {timerRunning ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-                  {timerRunning ? 'Pause' : 'Start Focus'}
+                  {timerRunning ? (
+                    <Pause className="h-3.5 w-3.5" />
+                  ) : (
+                    <Play className="h-3.5 w-3.5" />
+                  )}
+                  {timerRunning ? "Pause" : "Start Focus"}
                 </button>
                 <button
                   type="button"
@@ -137,25 +163,62 @@ export function SoundscapeTimerDrawer({
 
             <div className="mt-2.5 grid grid-cols-4 gap-1.5">
               {[
-                { m: 25, label: 'Pomodoro' },
-                { m: 50, label: 'Deep Work' },
-                { m: 5, label: 'Short Break' },
-                { m: 15, label: 'Long Break' },
+                { m: customWorkMinutes, label: "Pomodoro" },
+                { m: Math.max(45, customWorkMinutes * 2), label: "Deep Work" },
+                { m: customBreakMinutes, label: "Short Break" },
+                {
+                  m: Math.max(15, customBreakMinutes * 3),
+                  label: "Long Break",
+                },
               ].map((p) => (
                 <button
                   key={p.label}
                   type="button"
                   onClick={() => onSelectTimerPreset(p.m, p.label)}
-                  className={`py-2 px-1 rounded-lg text-xs font-medium border transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`py-2 px-1 rounded-lg text-xs font-medium border transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
                     timerLabel === p.label
-                      ? 'border-[#E5A235] bg-[#E5A235]/15 text-[#14161A] dark:text-[#F8ECD4]'
-                      : 'border-black/10 dark:border-white/10 text-[#6B7280] dark:text-[#98A0AE] hover:text-[#14161A] dark:hover:text-white'
+                      ? "border-[#E5A235] bg-[#E5A235]/15 text-[#14161A] dark:text-[#F8ECD4]"
+                      : "border-black/10 dark:border-white/10 text-[#6B7280] dark:text-[#98A0AE] hover:text-[#14161A] dark:hover:text-white"
                   }`}
                 >
                   {p.m}m
                 </button>
               ))}
             </div>
+
+            {/* Task-Linked Pomodoro Target */}
+            {onSelectLinkedTask && (
+              <div className="mt-3 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.025] p-3 space-y-1.5">
+                <div className="flex items-center justify-between text-[11px] font-semibold text-[#6B7280] dark:text-[#98A0AE]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Target className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                    Link Focus Session to Task / Note
+                  </span>
+                  {linkedTask && (linkedTask.pomodoroCount ?? 0) > 0 && (
+                    <span className="inline-flex items-center gap-1 text-[var(--echo-accent)] tabular-nums">
+                      <CheckCircle2 className="h-3 w-3" />
+                      {linkedTask.pomodoroCount} (
+                      {linkedTask.focusMinutes ??
+                        (linkedTask.pomodoroCount ?? 0) * 25}
+                      m)
+                    </span>
+                  )}
+                </div>
+                <select
+                  value={linkedTaskId ?? ""}
+                  onChange={(e) => onSelectLinkedTask(e.target.value || null)}
+                  aria-label="Link Pomodoro to task"
+                  className="w-full px-2.5 py-1.5 rounded-lg border border-black/10 dark:border-white/12 bg-white dark:bg-[#161A22] text-xs focus:outline-none cursor-pointer"
+                >
+                  <option value="">General writing session (unlinked)</option>
+                  {activeTasks.map((task) => (
+                    <option key={task.id} value={task.id}>
+                      {task.title || "Untitled"} ({task.category})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </section>
 
           {/* Ambient Soundscapes */}
@@ -214,7 +277,10 @@ export function SoundscapeTimerDrawer({
                         className="text-left cursor-pointer"
                       >
                         <span className="font-medium">{s.label}</span>
-                        <span className="text-[#6B7280] dark:text-[#8E96A4]"> · {s.description}</span>
+                        <span className="text-[#6B7280] dark:text-[#8E96A4]">
+                          {" "}
+                          · {s.description}
+                        </span>
                       </button>
                       <span className="font-mono tabular-nums text-[11px] text-[#6B7280] dark:text-[#8E96A4]">
                         {val}%
@@ -225,7 +291,9 @@ export function SoundscapeTimerDrawer({
                       min={0}
                       max={100}
                       value={val}
-                      onChange={(e) => onChangeVolume(s.id, Number(e.target.value) / 100)}
+                      onChange={(e) =>
+                        onChangeVolume(s.id, Number(e.target.value) / 100)
+                      }
                       aria-label={`${s.label} volume`}
                       className="w-full h-1.5 rounded-lg appearance-none bg-black/12 dark:bg-white/12 accent-[#E5A235] cursor-pointer"
                     />
@@ -250,7 +318,9 @@ export function SoundscapeTimerDrawer({
                 min={0}
                 max={100}
                 value={Math.round(masterVolume * 100)}
-                onChange={(e) => onChangeMasterVolume(Number(e.target.value) / 100)}
+                onChange={(e) =>
+                  onChangeMasterVolume(Number(e.target.value) / 100)
+                }
                 aria-label="Master volume"
                 className="w-full h-1.5 rounded-lg appearance-none bg-black/12 dark:bg-white/12 accent-[#E5A235] cursor-pointer"
               />

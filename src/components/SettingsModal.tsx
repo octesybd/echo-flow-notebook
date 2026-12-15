@@ -1,12 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import {
   Bell,
   CalendarDays,
   Check,
+  Clock,
   Cloud,
   Columns3,
+  Database,
   Download,
+  FolderSync,
   HardDrive,
   Heart,
   Info,
@@ -17,7 +20,10 @@ import {
   Lock,
   LogIn,
   LogOut,
+  MonitorSmartphone,
   Moon,
+  MoonStar,
+  Music2,
   Network,
   Palette,
   RefreshCw,
@@ -26,10 +32,14 @@ import {
   SlidersHorizontal,
   Sparkles,
   Sun,
+  Timer,
+  Trash2,
+  Type,
   Upload,
   User,
   Volume2,
   X,
+  Zap,
 } from "lucide-react";
 import type {
   AuthUser,
@@ -37,11 +47,26 @@ import type {
   CustomColorScheme,
   Note,
   NoteFolder,
+  NoteFontKey,
   NotificationToneId,
   ViewMode,
 } from "../types";
-import { BUILT_IN_COLOR_KEYS, BUILT_IN_PALETTES } from "../lib/palettes";
+import {
+  BUILT_IN_COLOR_KEYS,
+  BUILT_IN_PALETTES,
+  getFontOption,
+  NOTE_FONTS,
+  resolvePalette,
+} from "../lib/palettes";
 import { NOTIFICATION_TONES, soundscapeEngine } from "../lib/soundscapes";
+import {
+  checkDesktopUpdates,
+  getDesktopAutoLaunch,
+  installDesktopUpdate,
+  isDesktopApp,
+  pickDesktopMirrorFolder,
+  setDesktopAutoLaunch,
+} from "../lib/desktopBridge";
 import { REMINDER_LEAD_OPTIONS } from "./ReminderPopup";
 import {
   exportEncryptedVault,
@@ -58,6 +83,7 @@ import {
   getGreeting,
   getInitials,
   hashVaultPin,
+  type EditorWidthPreset,
   type LocalProfile,
   type SurfaceTintKey,
 } from "../lib/profile";
@@ -95,13 +121,22 @@ interface SettingsModalProps {
   onReopenWelcome: () => void;
   onOpenSupport?: () => void;
   onTestReminderPopup?: () => void;
+  onSyncMirrorNow?: () => Promise<void>;
+  onEmptyTrash?: () => Promise<void>;
+  onClearReminderCache?: () => void;
   onClose: () => void;
 }
 
 const GOAL_PRESETS = [250, 500, 750, 1000, 1500, 2000];
+const POMODORO_WORK_PRESETS = [15, 25, 45, 60];
+const POMODORO_BREAK_PRESETS = [3, 5, 10, 15];
 
 const SHORTCUTS = [
+  { keys: "Ctrl + Shift + Space", label: "Global Quick Capture (Desktop)" },
   { keys: "Ctrl + K", label: "Focus search bar" },
+  { keys: "Ctrl + F / Ctrl + H", label: "Find & Replace in Editor" },
+  { keys: "Ctrl + B / I / U", label: "Bold, Italic, Underline" },
+  { keys: "Ctrl + Shift + H", label: "Highlight selected text" },
   { keys: "Ctrl + Shift + P", label: "Open Command Palette" },
   { keys: "Ctrl + Shift + N", label: "Toggle Quick Scratchpad" },
   { keys: "/", label: "Slash commands inside editor" },
@@ -131,6 +166,9 @@ export function SettingsModal({
   onReopenWelcome,
   onOpenSupport,
   onTestReminderPopup,
+  onSyncMirrorNow,
+  onEmptyTrash,
+  onClearReminderCache,
   onClose,
 }: SettingsModalProps) {
   const [tab, setTab] = useState<SettingsTab>(initialTab);
@@ -143,13 +181,23 @@ export function SettingsModal({
   const [confirmPin, setConfirmPin] = useState("");
   const [pinError, setPinError] = useState("");
 
-  // Encrypted backup / restore state
+  // Encrypted backup / restore & maintenance confirm state
   const [showEncExport, setShowEncExport] = useState(false);
   const [encPassphrase, setEncPassphrase] = useState("");
   const [pendingBackupRaw, setPendingBackupRaw] = useState<string | null>(null);
   const [importPassphrase, setImportPassphrase] = useState("");
   const [importError, setImportError] = useState("");
+  const [confirmResetPrefs, setConfirmResetPrefs] = useState(false);
+  const [confirmPurgeTrash, setConfirmPurgeTrash] = useState(false);
   const backupFileRef = useRef<HTMLInputElement>(null);
+  const customToneFileRef = useRef<HTMLInputElement>(null);
+
+  // Desktop preferences state
+  const desktopMode = isDesktopApp();
+  const [autoLaunch, setAutoLaunch] = useState(
+    Boolean(profile.launchAtStartup),
+  );
+  const [mirroringBusy, setMirroringBusy] = useState(false);
 
   // Release / update checker state
   const [repoInput, setRepoInput] = useState(profile.githubRepo || "");
@@ -158,7 +206,15 @@ export function SettingsModal({
     kind: "latest" | "available" | "error";
     text: string;
     url?: string;
+    downloaded?: boolean;
   } | null>(null);
+
+  useEffect(() => {
+    if (!desktopMode) return;
+    void getDesktopAutoLaunch().then((enabled) => {
+      setAutoLaunch(enabled);
+    });
+  }, [desktopMode]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -173,6 +229,44 @@ export function SettingsModal({
   const isCustomAccent = !ACCENT_PRESETS.some(
     (p) => p.hex.toLowerCase() === profile.accentHex.toLowerCase(),
   );
+
+  const previewTint =
+    SURFACE_TINTS.find((t) => t.id === profile.surfaceTint) ?? SURFACE_TINTS[0];
+  const previewCardPalette = resolvePalette(
+    profile.defaultNoteColor,
+    customPalettes,
+  );
+  const previewFontOption = getFontOption(profile.defaultEditorFont ?? "sans");
+
+  const vaultStats = useMemo(() => {
+    let activeCount = 0;
+    let encryptedCount = 0;
+    let trashedCount = 0;
+    let wordCount = 0;
+    for (const n of notes) {
+      if (n.deletedAt) {
+        trashedCount += 1;
+        continue;
+      }
+      activeCount += 1;
+      if (n.isEncrypted) {
+        encryptedCount += 1;
+      } else if (n.content.trim()) {
+        wordCount += n.content.trim().split(/\s+/).length;
+      }
+    }
+    let approxBytes = 0;
+    try {
+      approxBytes = new Blob([JSON.stringify(notes)]).size;
+    } catch {
+      approxBytes = JSON.stringify(notes).length;
+    }
+    const sizeLabel =
+      approxBytes >= 1024 * 1024
+        ? `${(approxBytes / (1024 * 1024)).toFixed(2)} MB`
+        : `${Math.max(1, Math.round(approxBytes / 1024))} KB`;
+    return { activeCount, encryptedCount, trashedCount, wordCount, sizeLabel };
+  }, [notes]);
 
   const patchProfile = (partial: Partial<LocalProfile>) => {
     const next: LocalProfile = {
@@ -190,8 +284,29 @@ export function SettingsModal({
       accentHex: DEFAULT_LOCAL_PROFILE.accentHex,
       surfaceTint: DEFAULT_LOCAL_PROFILE.surfaceTint,
       defaultNoteColor: DEFAULT_LOCAL_PROFILE.defaultNoteColor,
+      defaultEditorFont: DEFAULT_LOCAL_PROFILE.defaultEditorFont,
+      defaultEditorFontSize: DEFAULT_LOCAL_PROFILE.defaultEditorFontSize,
+      editorMaxWidth: DEFAULT_LOCAL_PROFILE.editorMaxWidth,
       theme: "dark",
     });
+    onNotify("Appearance colors & typography reset to defaults.");
+  };
+
+  const handleResetAllPreferences = () => {
+    patchProfile({
+      ...DEFAULT_LOCAL_PROFILE,
+      displayName: profile.displayName,
+      pinHash: profile.pinHash,
+      pinSalt: profile.pinSalt,
+      autoLockMinutes: profile.autoLockMinutes,
+      localAutoSave: profile.localAutoSave,
+      mirrorFolderPath: profile.mirrorFolderPath,
+      onboarded: true,
+    });
+    onChangeViewMode(DEFAULT_LOCAL_PROFILE.defaultViewMode ?? "stacked");
+    onChangeDailyWordGoal(DEFAULT_LOCAL_PROFILE.dailyWordGoal ?? 500);
+    setConfirmResetPrefs(false);
+    onNotify("Studio preferences reset (notes & Vault PIN preserved).");
   };
 
   const handleSavePin = async (e: React.FormEvent) => {
@@ -300,6 +415,60 @@ export function SettingsModal({
     }
   };
 
+  const handleUploadCustomTone = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (file.size > 450 * 1024) {
+      onNotify("Custom alert sound must be under 450 KB.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === "string" ? reader.result : "";
+      if (!result.startsWith("data:audio/")) {
+        onNotify("Please choose an audio file (MP3, WAV, OGG, or M4A).");
+        return;
+      }
+      soundscapeEngine.setCustomAlertToneUrl(result);
+      patchProfile({
+        notificationTone: "custom",
+        customAlertToneUrl: result,
+        customAlertToneName: file.name,
+      });
+      soundscapeEngine.playNotificationTone("custom");
+      onNotify(`Custom alert sound "${file.name}" saved.`);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleToggleAutoLaunch = async () => {
+    const next = !autoLaunch;
+    const applied = await setDesktopAutoLaunch(next);
+    setAutoLaunch(applied);
+    patchProfile({ launchAtStartup: applied });
+    onNotify(
+      applied
+        ? "EchoFlow will launch quietly to System Tray on Windows startup."
+        : "Disabled Windows startup launch.",
+    );
+  };
+
+  const handlePickMirrorFolder = async () => {
+    const picked = await pickDesktopMirrorFolder();
+    if (!picked) return;
+    patchProfile({ mirrorFolderPath: picked });
+    onNotify("Local Markdown mirror folder selected. Syncing notes...");
+    if (onSyncMirrorNow) {
+      setMirroringBusy(true);
+      try {
+        await onSyncMirrorNow();
+      } finally {
+        setMirroringBusy(false);
+      }
+    }
+  };
+
   const handleCheckUpdates = async () => {
     const cleanRepo = repoInput
       .trim()
@@ -309,29 +478,32 @@ export function SettingsModal({
     setCheckingUpdate(true);
     setUpdateStatus(null);
     try {
-      const desktopBridge = (
-        window as unknown as {
-          echoflowDesktop?: {
-            checkForUpdates?: () => Promise<{ version: string; url?: string }>;
-          };
+      const desktopRes = await checkDesktopUpdates();
+      if (desktopRes.supported) {
+        if (desktopRes.error && (!cleanRepo || !cleanRepo.includes("/"))) {
+          setUpdateStatus({ kind: "error", text: desktopRes.error });
+          return;
         }
-      ).echoflowDesktop;
-      if (desktopBridge?.checkForUpdates) {
-        const res = await desktopBridge.checkForUpdates();
-        const latest = res.version.replace(/^v/i, "");
-        if (latest && latest !== appVersion) {
-          setUpdateStatus({
-            kind: "available",
-            text: `Version v${latest} is available.`,
-            url: res.url,
-          });
-        } else {
-          setUpdateStatus({
-            kind: "latest",
-            text: `You are on the latest version (v${appVersion}).`,
-          });
+        if (!desktopRes.error) {
+          const latest = (desktopRes.version ?? "").replace(/^v/i, "");
+          if (desktopRes.updateAvailable && latest && latest !== appVersion) {
+            setUpdateStatus({
+              kind: "available",
+              text: desktopRes.downloaded
+                ? `Update v${latest} downloaded and ready to install.`
+                : `Version v${latest} is available.`,
+              url: desktopRes.url,
+              downloaded: desktopRes.downloaded,
+            });
+          } else {
+            setUpdateStatus({
+              kind: "latest",
+              text: `You are on the latest version (v${appVersion}).`,
+              url: desktopRes.url,
+            });
+          }
+          return;
         }
-        return;
       }
 
       if (!cleanRepo || !cleanRepo.includes("/")) {
@@ -412,10 +584,10 @@ export function SettingsModal({
         exit={{ opacity: 0, y: 10, scale: 0.98 }}
         transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-3xl max-h-[86vh] rounded-2xl overflow-hidden border border-black/10 dark:border-white/10 bg-[var(--echo-bg-light)] dark:bg-[var(--echo-bg-dark)] text-[#14161A] dark:text-[#F1F3F5] shadow-2xl flex flex-col sm:flex-row"
+        className="w-full max-w-4xl max-h-[88vh] rounded-2xl overflow-hidden border border-black/10 dark:border-white/10 bg-[var(--echo-bg-light)] dark:bg-[var(--echo-bg-dark)] text-[#14161A] dark:text-[#F1F3F5] shadow-2xl flex flex-col sm:flex-row"
       >
         {/* Left Settings Rail */}
-        <div className="sm:w-56 shrink-0 border-b sm:border-b-0 sm:border-r border-black/8 dark:border-white/8 bg-[var(--echo-sidebar-light)] dark:bg-[var(--echo-sidebar-dark)] p-4 flex flex-col justify-between">
+        <div className="sm:w-60 shrink-0 border-b sm:border-b-0 sm:border-r border-black/8 dark:border-white/8 bg-[var(--echo-sidebar-light)] dark:bg-[var(--echo-sidebar-dark)] p-4 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between px-2 mb-4">
               <div>
@@ -490,6 +662,102 @@ export function SettingsModal({
           <div className="flex-1 overflow-y-auto p-6 space-y-6">
             {tab === "appearance" && (
               <>
+                {/* Live Studio Theme & Typography Preview */}
+                <section
+                  className="rounded-xl border overflow-hidden transition-colors"
+                  style={{
+                    backgroundColor: isDark
+                      ? previewTint.darkBg
+                      : previewTint.lightBg,
+                    borderColor: isDark
+                      ? "rgba(255,255,255,0.12)"
+                      : "rgba(17,24,39,0.12)",
+                  }}
+                >
+                  <div className="grid grid-cols-1 sm:grid-cols-[128px_1fr]">
+                    <div
+                      className="p-3 border-b sm:border-b-0 sm:border-r flex sm:flex-col justify-between gap-2"
+                      style={{
+                        backgroundColor: isDark
+                          ? previewTint.darkSidebar
+                          : previewTint.lightSidebar,
+                        borderColor: isDark
+                          ? "rgba(255,255,255,0.08)"
+                          : "rgba(17,24,39,0.08)",
+                      }}
+                    >
+                      <div className="flex items-center gap-2">
+                        <span
+                          className="h-6 w-6 rounded-md flex items-center justify-center text-[10px] font-bold shrink-0"
+                          style={{
+                            backgroundColor: profile.accentHex,
+                            color: accentFg,
+                          }}
+                        >
+                          {getInitials(liveName)}
+                        </span>
+                        <span className="text-xs font-semibold truncate">
+                          {liveName || "EchoFlow"}
+                        </span>
+                      </div>
+                      <span
+                        className="inline-flex items-center justify-center px-2.5 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap"
+                        style={{
+                          backgroundColor: profile.accentHex,
+                          color: accentFg,
+                        }}
+                      >
+                        New Note
+                      </span>
+                    </div>
+
+                    <div className="p-3.5">
+                      <div
+                        className="rounded-lg border p-3 transition-colors"
+                        style={{
+                          backgroundColor: isDark
+                            ? previewCardPalette.darkBg
+                            : previewCardPalette.lightBg,
+                          borderColor: isDark
+                            ? previewCardPalette.darkBorder
+                            : previewCardPalette.lightBorder,
+                          color: isDark
+                            ? previewCardPalette.darkText
+                            : previewCardPalette.lightText,
+                        }}
+                      >
+                        <div className="flex items-center justify-between gap-2 text-[11px] opacity-75 mb-1">
+                          <span>
+                            {previewCardPalette.label} ·{" "}
+                            {previewFontOption.label}
+                          </span>
+                          <span className="font-mono tabular-nums">
+                            {profile.defaultEditorFontSize ?? 16}px
+                          </span>
+                        </div>
+                        <div
+                          className="font-semibold truncate"
+                          style={{
+                            fontFamily: previewFontOption.cssFamily,
+                            fontSize: `${Math.min(19, Math.max(13, (profile.defaultEditorFontSize ?? 16) + 1))}px`,
+                          }}
+                        >
+                          Live Workspace Preview
+                        </div>
+                        <p
+                          className="mt-0.5 opacity-85 truncate"
+                          style={{
+                            fontFamily: previewFontOption.cssFamily,
+                            fontSize: `${Math.min(16, Math.max(12, (profile.defaultEditorFontSize ?? 16) - 2))}px`,
+                          }}
+                        >
+                          {previewFontOption.sample}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
                 {/* Theme Mode */}
                 <section>
                   <div className="text-xs font-semibold uppercase tracking-[0.12em] text-[#6B7280] dark:text-[#8E96A4] mb-2.5">
@@ -687,6 +955,170 @@ export function SettingsModal({
                   </div>
                 </section>
 
+                {/* Default Editor Typography & Motion */}
+                <section className="p-4 rounded-2xl border border-black/8 dark:border-white/10 space-y-4">
+                  <div className="text-xs font-semibold flex items-center gap-1.5">
+                    <Type className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                    Default Editor Typography &amp; Canvas
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label
+                        htmlFor="settings-default-font"
+                        className="block text-[11px] text-[#6B7280] dark:text-[#8E96A4] mb-1"
+                      >
+                        Default Font for New Notes
+                      </label>
+                      <select
+                        id="settings-default-font"
+                        value={profile.defaultEditorFont ?? "sans"}
+                        onChange={(e) =>
+                          patchProfile({
+                            defaultEditorFont: e.target.value as NoteFontKey,
+                          })
+                        }
+                        className="w-full px-3 py-2 rounded-lg text-xs border border-black/12 dark:border-white/12 bg-white dark:bg-[#181B24] cursor-pointer"
+                      >
+                        <optgroup label="Standard">
+                          {NOTE_FONTS.filter((f) => f.group === "Standard").map(
+                            (f) => (
+                              <option key={f.key} value={f.key}>
+                                {f.label}
+                              </option>
+                            ),
+                          )}
+                        </optgroup>
+                        <optgroup label="Handwriting">
+                          {NOTE_FONTS.filter(
+                            (f) => f.group === "Handwriting",
+                          ).map((f) => (
+                            <option key={f.key} value={f.key}>
+                              {f.label}
+                            </option>
+                          ))}
+                        </optgroup>
+                      </select>
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between text-[11px] text-[#6B7280] dark:text-[#8E96A4] mb-1">
+                        <span>Default Font Size</span>
+                        <span className="font-mono font-semibold tabular-nums text-[var(--echo-accent)]">
+                          {profile.defaultEditorFontSize ?? 16}px
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={13}
+                        max={22}
+                        step={1}
+                        value={profile.defaultEditorFontSize ?? 16}
+                        onChange={(e) =>
+                          patchProfile({
+                            defaultEditorFontSize: Number(e.target.value),
+                          })
+                        }
+                        aria-label="Default editor font size"
+                        className="w-full mt-2 accent-[var(--echo-accent)] cursor-pointer"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t border-black/8 dark:border-white/8 flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs text-[#6B7280] dark:text-[#8E96A4]">
+                      Writing Column Width
+                    </span>
+                    <div className="inline-flex items-center gap-1 p-0.5 rounded-lg border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.04]">
+                      {(
+                        [
+                          {
+                            id: "narrow" as EditorWidthPreset,
+                            label: "Focused",
+                          },
+                          {
+                            id: "standard" as EditorWidthPreset,
+                            label: "Balanced",
+                          },
+                          { id: "wide" as EditorWidthPreset, label: "Wide" },
+                        ] as const
+                      ).map((w) => {
+                        const active =
+                          (profile.editorMaxWidth ?? "standard") === w.id;
+                        return (
+                          <button
+                            key={w.id}
+                            type="button"
+                            onClick={() =>
+                              patchProfile({ editorMaxWidth: w.id })
+                            }
+                            className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                              active
+                                ? "bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] font-semibold"
+                                : "text-[#6B7280] dark:text-[#8E96A4] hover:text-[#14161A] dark:hover:text-white"
+                            }`}
+                          >
+                            {w.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t border-black/8 dark:border-white/8 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <span className="text-xs font-medium block">
+                          Editor Spellcheck
+                        </span>
+                        <span className="text-[11px] text-[#6B7280] dark:text-[#8E96A4]">
+                          Underline typos while typing
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          patchProfile({
+                            editorSpellCheck:
+                              profile.editorSpellCheck === false,
+                          })
+                        }
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer shrink-0 ${
+                          profile.editorSpellCheck !== false
+                            ? "border-transparent bg-[var(--echo-accent)] text-[var(--echo-accent-fg)]"
+                            : "border-black/12 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8"
+                        }`}
+                      >
+                        {profile.editorSpellCheck !== false ? "On" : "Off"}
+                      </button>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <span className="text-xs font-medium block">
+                          Reduce Animations
+                        </span>
+                        <span className="text-[11px] text-[#6B7280] dark:text-[#8E96A4]">
+                          Snappier instant UI transitions
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          patchProfile({ reduceMotion: !profile.reduceMotion })
+                        }
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer shrink-0 ${
+                          profile.reduceMotion
+                            ? "border-transparent bg-[var(--echo-accent)] text-[var(--echo-accent-fg)]"
+                            : "border-black/12 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8"
+                        }`}
+                      >
+                        {profile.reduceMotion ? "Reduced" : "Normal"}
+                      </button>
+                    </div>
+                  </div>
+                </section>
+
                 <div className="pt-2 border-t border-black/8 dark:border-white/8 flex items-center justify-between">
                   <button
                     type="button"
@@ -694,7 +1126,7 @@ export function SettingsModal({
                     className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6B7280] dark:text-[#8E96A4] hover:text-[#14161A] dark:hover:text-white cursor-pointer"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
-                    Reset default colors
+                    Reset appearance defaults
                   </button>
                   <span className="text-[11px] text-[#6B7280] dark:text-[#8E96A4]">
                     Changes apply immediately
@@ -933,6 +1365,82 @@ export function SettingsModal({
                   </div>
                 </section>
 
+                {/* Focus Timer & Pomodoro Durations */}
+                <section className="p-4 rounded-2xl border border-black/8 dark:border-white/10 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="text-xs font-semibold flex items-center gap-1.5">
+                      <Timer className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                      Focus &amp; Pomodoro Timings
+                    </div>
+                    <span className="text-[11px] font-mono tabular-nums text-[#6B7280] dark:text-[#8E96A4]">
+                      {profile.pomodoroWorkMinutes ?? 25}m work ·{" "}
+                      {profile.pomodoroBreakMinutes ?? 5}m break
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div>
+                      <span className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] block mb-1.5">
+                        Focus Session Length
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {POMODORO_WORK_PRESETS.map((mins) => {
+                          const active =
+                            (profile.pomodoroWorkMinutes ?? 25) === mins;
+                          return (
+                            <button
+                              key={mins}
+                              type="button"
+                              onClick={() => {
+                                patchProfile({ pomodoroWorkMinutes: mins });
+                                onNotify(
+                                  `Focus timer default set to ${mins} minutes.`,
+                                );
+                              }}
+                              className={`px-2.5 py-1 rounded-lg text-[11px] font-mono tabular-nums border cursor-pointer ${
+                                active
+                                  ? "border-transparent bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] font-semibold"
+                                  : "border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/8"
+                              }`}
+                            >
+                              {mins}m
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    <div>
+                      <span className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] block mb-1.5">
+                        Short Break Length
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {POMODORO_BREAK_PRESETS.map((mins) => {
+                          const active =
+                            (profile.pomodoroBreakMinutes ?? 5) === mins;
+                          return (
+                            <button
+                              key={mins}
+                              type="button"
+                              onClick={() => {
+                                patchProfile({ pomodoroBreakMinutes: mins });
+                                onNotify(
+                                  `Short break default set to ${mins} minutes.`,
+                                );
+                              }}
+                              className={`px-2.5 py-1 rounded-lg text-[11px] font-mono tabular-nums border cursor-pointer ${
+                                active
+                                  ? "border-transparent bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] font-semibold"
+                                  : "border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/8"
+                              }`}
+                            >
+                              {mins}m
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
                 {/* Desktop Reminder Notifications & Alert Tone */}
                 <section className="p-4 rounded-2xl border border-black/8 dark:border-white/10 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1010,6 +1518,61 @@ export function SettingsModal({
                   <div className="pt-3 border-t border-black/8 dark:border-white/8 flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <span className="text-xs text-[#6B7280] dark:text-[#8E96A4] block">
+                        Custom Alert Sound
+                      </span>
+                      <span className="text-[11px] text-[#6B7280]/80 dark:text-[#8E96A4]/80">
+                        {profile.customAlertToneName
+                          ? `Loaded: ${profile.customAlertToneName}`
+                          : "Upload MP3, WAV, or OGG (max 450 KB)"}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input
+                        ref={customToneFileRef}
+                        type="file"
+                        accept="audio/*"
+                        onChange={handleUploadCustomTone}
+                        className="hidden"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => customToneFileRef.current?.click()}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-black/12 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
+                      >
+                        <Music2 className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                        <span>
+                          {profile.customAlertToneUrl
+                            ? "Replace Audio"
+                            : "Upload Audio"}
+                        </span>
+                      </button>
+                      {profile.customAlertToneUrl && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundscapeEngine.setCustomAlertToneUrl(null);
+                            patchProfile({
+                              customAlertToneUrl: undefined,
+                              customAlertToneName: undefined,
+                              notificationTone:
+                                profile.notificationTone === "custom"
+                                  ? "chime"
+                                  : profile.notificationTone,
+                            });
+                            onNotify("Custom alert sound removed.");
+                          }}
+                          title="Remove custom alert sound"
+                          className="p-1.5 rounded-lg text-rose-500 border border-rose-500/25 hover:bg-rose-500/10 cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t border-black/8 dark:border-white/8 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span className="text-xs text-[#6B7280] dark:text-[#8E96A4] block">
                         Default Early Alert
                       </span>
                       <span className="text-[11px] text-[#6B7280]/80 dark:text-[#8E96A4]/80">
@@ -1036,6 +1599,115 @@ export function SettingsModal({
                         </option>
                       ))}
                     </select>
+                  </div>
+
+                  {/* Quiet Hours / Do Not Disturb */}
+                  <div className="pt-3 border-t border-black/8 dark:border-white/8 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span className="text-xs text-[#6B7280] dark:text-[#8E96A4] inline-flex items-center gap-1.5">
+                          <MoonStar className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                          Quiet Hours (Mute Alert Chimes)
+                        </span>
+                        <span className="text-[11px] text-[#6B7280]/80 dark:text-[#8E96A4]/80 block">
+                          Popups stay visible silently without ringing during
+                          your rest window
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = !profile.quietHoursEnabled;
+                          patchProfile({ quietHoursEnabled: next });
+                          onNotify(
+                            next
+                              ? "Quiet Hours enabled."
+                              : "Quiet Hours turned off.",
+                          );
+                        }}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                          profile.quietHoursEnabled
+                            ? "border-transparent bg-[var(--echo-accent)] text-[var(--echo-accent-fg)]"
+                            : "border-black/12 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8"
+                        }`}
+                      >
+                        {profile.quietHoursEnabled ? "Active" : "Off"}
+                      </button>
+                    </div>
+                    {profile.quietHoursEnabled && (
+                      <div className="flex flex-wrap items-center gap-3 text-xs pl-1">
+                        <label className="inline-flex items-center gap-1.5">
+                          <Clock className="h-3 w-3 opacity-70" />
+                          <span className="text-[#6B7280] dark:text-[#8E96A4]">
+                            From
+                          </span>
+                          <input
+                            type="time"
+                            value={profile.quietHoursStart ?? "22:00"}
+                            onChange={(e) =>
+                              patchProfile({ quietHoursStart: e.target.value })
+                            }
+                            className="px-2 py-1 rounded-md border border-black/12 dark:border-white/12 bg-white dark:bg-[#181B24] font-mono text-xs"
+                          />
+                        </label>
+                        <label className="inline-flex items-center gap-1.5">
+                          <span className="text-[#6B7280] dark:text-[#8E96A4]">
+                            Until
+                          </span>
+                          <input
+                            type="time"
+                            value={profile.quietHoursEnd ?? "07:00"}
+                            onChange={(e) =>
+                              patchProfile({ quietHoursEnd: e.target.value })
+                            }
+                            className="px-2 py-1 rounded-md border border-black/12 dark:border-white/12 bg-white dark:bg-[#181B24] font-mono text-xs"
+                          />
+                        </label>
+                      </div>
+                    )}
+                  </div>
+                </section>
+
+                {/* Desktop App Integration (Startup & Global Hotkey) */}
+                <section className="p-4 rounded-2xl border border-black/8 dark:border-white/10 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div className="text-xs font-semibold flex items-center gap-1.5">
+                        <MonitorSmartphone className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                        Windows Startup &amp; Global Quick Capture
+                      </div>
+                      <p className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] mt-0.5">
+                        Start EchoFlow quietly in the System Tray at login so
+                        scheduled reminder popups work immediately.
+                      </p>
+                    </div>
+                    {desktopMode ? (
+                      <button
+                        type="button"
+                        onClick={() => void handleToggleAutoLaunch()}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                          autoLaunch
+                            ? "border-transparent bg-[var(--echo-accent)] text-[var(--echo-accent-fg)]"
+                            : "border-black/12 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8"
+                        }`}
+                      >
+                        {autoLaunch ? "Start on Login" : "Manual Start"}
+                      </button>
+                    ) : (
+                      <span className="px-2.5 py-1 rounded-md text-[11px] font-medium border border-black/10 dark:border-white/10 text-[#6B7280] dark:text-[#8E96A4]">
+                        Desktop App
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="pt-3 border-t border-black/8 dark:border-white/8 flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs text-[#6B7280] dark:text-[#8E96A4]">
+                      <Zap className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                      System-wide Quick Capture hotkey
+                    </span>
+                    <kbd className="px-2 py-0.5 rounded-md font-mono text-[11px] bg-black/[0.06] dark:bg-white/[0.08] border border-black/10 dark:border-white/10">
+                      Ctrl + Shift + Space
+                    </kbd>
                   </div>
                 </section>
 
@@ -1112,6 +1784,53 @@ export function SettingsModal({
 
             {tab === "security" && (
               <>
+                {/* Vault Storage Overview */}
+                <section className="p-4 rounded-2xl border border-black/8 dark:border-white/10 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-xs font-semibold flex items-center gap-1.5">
+                      <Database className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                      Local Vault Summary
+                    </div>
+                    <span className="text-[11px] font-mono tabular-nums text-[#6B7280] dark:text-[#8E96A4]">
+                      {folders.length} folders · {vaultStats.sizeLabel} stored
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                    <div className="px-3 py-2 rounded-xl border border-black/8 dark:border-white/8 bg-black/[0.02] dark:bg-white/[0.02]">
+                      <div className="text-[11px] text-[#6B7280] dark:text-[#8E96A4]">
+                        Notes &amp; Tasks
+                      </div>
+                      <div className="text-base font-semibold font-mono tabular-nums mt-0.5">
+                        {vaultStats.activeCount}
+                      </div>
+                    </div>
+                    <div className="px-3 py-2 rounded-xl border border-black/8 dark:border-white/8 bg-black/[0.02] dark:bg-white/[0.02]">
+                      <div className="text-[11px] text-[#6B7280] dark:text-[#8E96A4]">
+                        Total Words
+                      </div>
+                      <div className="text-base font-semibold font-mono tabular-nums mt-0.5">
+                        {vaultStats.wordCount.toLocaleString()}
+                      </div>
+                    </div>
+                    <div className="px-3 py-2 rounded-xl border border-black/8 dark:border-white/8 bg-black/[0.02] dark:bg-white/[0.02]">
+                      <div className="text-[11px] text-[#6B7280] dark:text-[#8E96A4]">
+                        Encrypted
+                      </div>
+                      <div className="text-base font-semibold font-mono tabular-nums mt-0.5">
+                        {vaultStats.encryptedCount}
+                      </div>
+                    </div>
+                    <div className="px-3 py-2 rounded-xl border border-black/8 dark:border-white/8 bg-black/[0.02] dark:bg-white/[0.02]">
+                      <div className="text-[11px] text-[#6B7280] dark:text-[#8E96A4]">
+                        In Trash
+                      </div>
+                      <div className="text-base font-semibold font-mono tabular-nums mt-0.5">
+                        {vaultStats.trashedCount}
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
                 {/* Local PC Auto-Save */}
                 <section className="p-4 rounded-2xl border border-black/8 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
                   <div className="max-w-md">
@@ -1369,6 +2088,168 @@ export function SettingsModal({
                     </form>
                   )}
                 </section>
+
+                {/* Local Markdown Mirror Vault Folder (Desktop) */}
+                <section className="p-4 rounded-2xl border border-black/8 dark:border-white/10 space-y-3">
+                  <div>
+                    <div className="text-xs font-semibold flex items-center gap-1.5">
+                      <FolderSync className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                      Local Markdown Mirror Folder
+                    </div>
+                    <p className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] mt-0.5 leading-relaxed">
+                      Automatically mirror all unencrypted notes as
+                      human-readable <code className="font-mono">.md</code>{" "}
+                      files inside any folder on your PC (Obsidian, OneDrive, or
+                      Dropbox compatible).
+                    </p>
+                  </div>
+
+                  {desktopMode ? (
+                    <>
+                      {profile.mirrorFolderPath ? (
+                        <div className="px-3 py-2 rounded-lg text-[11px] font-mono bg-black/[0.04] dark:bg-white/[0.05] border border-black/8 dark:border-white/8 truncate">
+                          {profile.mirrorFolderPath}
+                        </div>
+                      ) : null}
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => void handlePickMirrorFolder()}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] hover:opacity-90 cursor-pointer"
+                        >
+                          <FolderSync className="h-3.5 w-3.5" />
+                          {profile.mirrorFolderPath
+                            ? "Change Folder"
+                            : "Choose Mirror Folder"}
+                        </button>
+                        {profile.mirrorFolderPath && onSyncMirrorNow && (
+                          <button
+                            type="button"
+                            disabled={mirroringBusy}
+                            onClick={() => {
+                              setMirroringBusy(true);
+                              void onSyncMirrorNow().finally(() =>
+                                setMirroringBusy(false),
+                              );
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-black/12 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8 disabled:opacity-50 cursor-pointer"
+                          >
+                            <RefreshCw
+                              className={`h-3.5 w-3.5 ${mirroringBusy ? "animate-spin" : ""}`}
+                            />
+                            Sync Now
+                          </button>
+                        )}
+                        {profile.mirrorFolderPath && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              patchProfile({ mirrorFolderPath: undefined });
+                              onNotify(
+                                "Stopped local Markdown folder mirroring.",
+                              );
+                            }}
+                            className="px-3 py-1.5 rounded-lg text-xs font-medium text-rose-500 border border-rose-500/30 hover:bg-rose-500/10 cursor-pointer"
+                          >
+                            Stop Mirroring
+                          </button>
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <div className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] px-3 py-2 rounded-lg bg-black/[0.03] dark:bg-white/[0.04]">
+                      Available in the EchoFlow Windows Desktop app (uses native
+                      folder access). In the web app, use Export JSON or
+                      .echoflow backups above.
+                    </div>
+                  )}
+                </section>
+
+                {/* Vault Maintenance & Reset */}
+                <section className="p-4 rounded-2xl border border-black/8 dark:border-white/10 space-y-3">
+                  <div>
+                    <div className="text-xs font-semibold flex items-center gap-1.5">
+                      <RotateCcw className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                      Maintenance &amp; Reset
+                    </div>
+                    <p className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] mt-0.5">
+                      Clean up reminder history, permanently purge trashed
+                      notes, or reset studio preferences without touching your
+                      notes.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {onClearReminderCache && (
+                      <button
+                        type="button"
+                        onClick={onClearReminderCache}
+                        className="px-3 py-1.5 rounded-lg text-xs font-medium border border-black/12 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
+                      >
+                        Reset Reminder Alert Cache
+                      </button>
+                    )}
+
+                    {onEmptyTrash &&
+                      vaultStats.trashedCount > 0 &&
+                      (!confirmPurgeTrash ? (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmPurgeTrash(true)}
+                          className="px-3 py-1.5 rounded-lg text-xs font-medium text-rose-500 border border-rose-500/30 hover:bg-rose-500/10 cursor-pointer"
+                        >
+                          Empty Trash ({vaultStats.trashedCount})
+                        </button>
+                      ) : (
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              void onEmptyTrash().then(() =>
+                                setConfirmPurgeTrash(false),
+                              );
+                            }}
+                            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700 cursor-pointer"
+                          >
+                            Confirm Purge ({vaultStats.trashedCount})
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmPurgeTrash(false)}
+                            className="px-2 py-1.5 text-xs opacity-70 hover:opacity-100 cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ))}
+
+                    {!confirmResetPrefs ? (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmResetPrefs(true)}
+                        className="px-3 py-1.5 rounded-lg text-xs font-medium border border-black/12 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
+                      >
+                        Reset Studio Preferences
+                      </button>
+                    ) : (
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={handleResetAllPreferences}
+                          className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-600 text-white hover:bg-amber-700 cursor-pointer"
+                        >
+                          Confirm Reset Settings
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmResetPrefs(false)}
+                          className="px-2 py-1.5 text-xs opacity-70 hover:opacity-100 cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </section>
               </>
             )}
 
@@ -1456,7 +2337,7 @@ export function SettingsModal({
                   </div>
                   {updateStatus && (
                     <div
-                      className={`text-xs flex flex-wrap items-center gap-2 ${
+                      className={`text-xs flex flex-wrap items-center gap-2.5 ${
                         updateStatus.kind === "available"
                           ? "text-amber-500"
                           : updateStatus.kind === "latest"
@@ -1465,6 +2346,15 @@ export function SettingsModal({
                       }`}
                     >
                       <span>{updateStatus.text}</span>
+                      {updateStatus.downloaded && (
+                        <button
+                          type="button"
+                          onClick={() => void installDesktopUpdate()}
+                          className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer"
+                        >
+                          Restart &amp; Install Update
+                        </button>
+                      )}
                       {updateStatus.url && (
                         <a
                           href={updateStatus.url}

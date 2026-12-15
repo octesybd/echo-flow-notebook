@@ -43,12 +43,13 @@ export type NotificationToneId =
   | "zen"
   | "pulse"
   | "aurora"
+  | "custom"
   | "silent";
 
 export interface NoteAttachment {
   id: string;
   name: string;
-  type: "image" | "video" | "audio";
+  type: "image" | "video" | "audio" | "pdf";
   mimeType: string;
   url: string; // Either generated asset path or base64 data URL stored offline in IndexedDB
   size?: number;
@@ -96,6 +97,8 @@ export interface Note {
   notificationTone?: NotificationToneId; // Optional per-reminder notification sound
   notifyBeforeMinutes?: number; // Minutes before dueAt for advance popup alert (e.g. 5, 10, 15, custom)
   wordGoal?: number; // Optional per-note writing goal
+  pomodoroCount?: number; // Completed focus Pomodoro sessions linked to this note/task
+  focusMinutes?: number; // Total focus minutes logged on this note/task
   sortOrder?: number; // Manual drag-and-drop ordering
   snapshots?: NoteSnapshot[]; // Version history snapshots
   isEncrypted: boolean;

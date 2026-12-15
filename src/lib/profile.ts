@@ -1,6 +1,13 @@
-import type { BuiltInColorKey, NotificationToneId, ViewMode } from "../types";
+import type {
+  BuiltInColorKey,
+  NoteFontKey,
+  NotificationToneId,
+  ViewMode,
+} from "../types";
+import { NOTE_FONTS } from "./palettes";
 
 export type SurfaceTintKey = "default" | "warm" | "cool" | "forest";
+export type EditorWidthPreset = "narrow" | "standard" | "wide";
 
 export interface LocalProfile {
   displayName: string;
@@ -10,6 +17,16 @@ export interface LocalProfile {
   defaultNoteColor: BuiltInColorKey;
   defaultViewMode?: ViewMode;
   dailyWordGoal?: number;
+  defaultEditorFont?: NoteFontKey;
+  defaultEditorFontSize?: number;
+  editorMaxWidth?: EditorWidthPreset;
+  editorSpellCheck?: boolean;
+  reduceMotion?: boolean;
+  pomodoroWorkMinutes?: number;
+  pomodoroBreakMinutes?: number;
+  quietHoursEnabled?: boolean;
+  quietHoursStart?: string;
+  quietHoursEnd?: string;
   localAutoSave?: boolean;
   startupSoundEnabled?: boolean;
   notificationsEnabled?: boolean;
@@ -19,6 +36,10 @@ export interface LocalProfile {
   pinSalt?: string;
   autoLockMinutes?: number;
   githubRepo?: string;
+  launchAtStartup?: boolean;
+  mirrorFolderPath?: string;
+  customAlertToneUrl?: string;
+  customAlertToneName?: string;
   onboarded: boolean;
 }
 
@@ -98,6 +119,7 @@ const VALID_TONES: NotificationToneId[] = [
   "zen",
   "pulse",
   "aurora",
+  "custom",
   "silent",
 ];
 
@@ -109,6 +131,16 @@ export const DEFAULT_LOCAL_PROFILE: LocalProfile = {
   defaultNoteColor: "amber",
   defaultViewMode: "stacked",
   dailyWordGoal: 500,
+  defaultEditorFont: "sans",
+  defaultEditorFontSize: 16,
+  editorMaxWidth: "standard",
+  editorSpellCheck: true,
+  reduceMotion: false,
+  pomodoroWorkMinutes: 25,
+  pomodoroBreakMinutes: 5,
+  quietHoursEnabled: false,
+  quietHoursStart: "22:00",
+  quietHoursEnd: "07:00",
   localAutoSave: true,
   startupSoundEnabled: true,
   notificationsEnabled: true,
@@ -116,6 +148,10 @@ export const DEFAULT_LOCAL_PROFILE: LocalProfile = {
   defaultReminderLeadMinutes: 10,
   autoLockMinutes: 0,
   githubRepo: "",
+  launchAtStartup: false,
+  mirrorFolderPath: "",
+  customAlertToneUrl: "",
+  customAlertToneName: "",
   onboarded: false,
 };
 
@@ -222,6 +258,58 @@ export function loadLocalProfile(): LocalProfile {
         parsed.dailyWordGoal <= 10000
           ? Math.round(parsed.dailyWordGoal)
           : DEFAULT_LOCAL_PROFILE.dailyWordGoal,
+      defaultEditorFont:
+        typeof parsed.defaultEditorFont === "string" &&
+        NOTE_FONTS.some((f) => f.key === parsed.defaultEditorFont)
+          ? (parsed.defaultEditorFont as NoteFontKey)
+          : DEFAULT_LOCAL_PROFILE.defaultEditorFont,
+      defaultEditorFontSize:
+        typeof parsed.defaultEditorFontSize === "number" &&
+        Number.isFinite(parsed.defaultEditorFontSize) &&
+        parsed.defaultEditorFontSize >= 13 &&
+        parsed.defaultEditorFontSize <= 24
+          ? Math.round(parsed.defaultEditorFontSize)
+          : DEFAULT_LOCAL_PROFILE.defaultEditorFontSize,
+      editorMaxWidth:
+        parsed.editorMaxWidth === "narrow" ||
+        parsed.editorMaxWidth === "standard" ||
+        parsed.editorMaxWidth === "wide"
+          ? parsed.editorMaxWidth
+          : DEFAULT_LOCAL_PROFILE.editorMaxWidth,
+      editorSpellCheck:
+        typeof parsed.editorSpellCheck === "boolean"
+          ? parsed.editorSpellCheck
+          : true,
+      reduceMotion:
+        typeof parsed.reduceMotion === "boolean" ? parsed.reduceMotion : false,
+      pomodoroWorkMinutes:
+        typeof parsed.pomodoroWorkMinutes === "number" &&
+        Number.isFinite(parsed.pomodoroWorkMinutes) &&
+        parsed.pomodoroWorkMinutes >= 5 &&
+        parsed.pomodoroWorkMinutes <= 90
+          ? Math.round(parsed.pomodoroWorkMinutes)
+          : DEFAULT_LOCAL_PROFILE.pomodoroWorkMinutes,
+      pomodoroBreakMinutes:
+        typeof parsed.pomodoroBreakMinutes === "number" &&
+        Number.isFinite(parsed.pomodoroBreakMinutes) &&
+        parsed.pomodoroBreakMinutes >= 1 &&
+        parsed.pomodoroBreakMinutes <= 45
+          ? Math.round(parsed.pomodoroBreakMinutes)
+          : DEFAULT_LOCAL_PROFILE.pomodoroBreakMinutes,
+      quietHoursEnabled:
+        typeof parsed.quietHoursEnabled === "boolean"
+          ? parsed.quietHoursEnabled
+          : false,
+      quietHoursStart:
+        typeof parsed.quietHoursStart === "string" &&
+        /^\d{2}:\d{2}$/.test(parsed.quietHoursStart)
+          ? parsed.quietHoursStart
+          : "22:00",
+      quietHoursEnd:
+        typeof parsed.quietHoursEnd === "string" &&
+        /^\d{2}:\d{2}$/.test(parsed.quietHoursEnd)
+          ? parsed.quietHoursEnd
+          : "07:00",
       localAutoSave: resolvedAutoSave,
       startupSoundEnabled:
         typeof parsed.startupSoundEnabled === "boolean"
@@ -254,6 +342,23 @@ export function loadLocalProfile(): LocalProfile {
       githubRepo:
         typeof parsed.githubRepo === "string"
           ? parsed.githubRepo.slice(0, 120)
+          : "",
+      launchAtStartup:
+        typeof parsed.launchAtStartup === "boolean"
+          ? parsed.launchAtStartup
+          : false,
+      mirrorFolderPath:
+        typeof parsed.mirrorFolderPath === "string"
+          ? parsed.mirrorFolderPath.slice(0, 320)
+          : "",
+      customAlertToneUrl:
+        typeof parsed.customAlertToneUrl === "string" &&
+        parsed.customAlertToneUrl.startsWith("data:audio/")
+          ? parsed.customAlertToneUrl
+          : "",
+      customAlertToneName:
+        typeof parsed.customAlertToneName === "string"
+          ? parsed.customAlertToneName.slice(0, 120)
           : "",
       onboarded: Boolean(parsed.onboarded),
     };
@@ -289,4 +394,32 @@ export function applyProfileThemeVars(profile: LocalProfile): void {
   root.style.setProperty("--echo-sidebar-dark", tint.darkSidebar);
   root.style.setProperty("--echo-bg-light", tint.lightBg);
   root.style.setProperty("--echo-sidebar-light", tint.lightSidebar);
+}
+
+export function isInQuietHours(
+  profile: LocalProfile,
+  now = new Date(),
+): boolean {
+  if (!profile.quietHoursEnabled) return false;
+  const startStr = profile.quietHoursStart ?? "22:00";
+  const endStr = profile.quietHoursEnd ?? "07:00";
+  const [sh, sm] = startStr.split(":").map(Number);
+  const [eh, em] = endStr.split(":").map(Number);
+  if (
+    !Number.isFinite(sh) ||
+    !Number.isFinite(sm) ||
+    !Number.isFinite(eh) ||
+    !Number.isFinite(em)
+  ) {
+    return false;
+  }
+  const curMins = now.getHours() * 60 + now.getMinutes();
+  const startMins = sh * 60 + sm;
+  const endMins = eh * 60 + em;
+  if (startMins === endMins) return false;
+  if (startMins < endMins) {
+    return curMins >= startMins && curMins < endMins;
+  }
+  // Overnight span (e.g., 22:00 -> 07:00)
+  return curMins >= startMins || curMins < endMins;
 }

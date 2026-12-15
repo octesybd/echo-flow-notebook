@@ -9,6 +9,8 @@ import {
   Brain,
   CalendarClock,
   CheckSquare,
+  ChevronDown,
+  ChevronUp,
   Code,
   Columns2,
   Download,
@@ -42,7 +44,9 @@ import {
   Printer,
   Quote,
   Redo2,
+  Replace,
   Save,
+  Search,
   Share2,
   Slash,
   Square,
@@ -105,8 +109,10 @@ interface AutoGrowTextareaProps {
   className?: string;
   style?: React.CSSProperties;
   minHeightPx?: number;
+  spellCheck?: boolean;
   registerRef: (el: HTMLTextAreaElement | null) => void;
   onFocus: () => void;
+  onSelect?: () => void;
   onChange: (value: string) => void;
   onKeyDown?: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
 }
@@ -117,8 +123,10 @@ function AutoGrowTextarea({
   className,
   style,
   minHeightPx = 36,
+  spellCheck = true,
   registerRef,
   onFocus,
+  onSelect,
   onChange,
   onKeyDown,
 }: AutoGrowTextareaProps) {
@@ -140,7 +148,11 @@ function AutoGrowTextarea({
       rows={1}
       value={value}
       placeholder={placeholder}
+      spellCheck={spellCheck}
       onFocus={onFocus}
+      onSelect={onSelect}
+      onMouseUp={onSelect}
+      onKeyUp={onSelect}
       onChange={(e) => onChange(e.target.value)}
       onKeyDown={onKeyDown}
       className={className}
@@ -174,6 +186,11 @@ interface NoteEditorProps {
   onStudyFlashcards?: (cards: FlashcardItem[], title: string) => void;
   onOpenSoundscapes: () => void;
   onNotify: (msg: string) => void;
+  openTabs?: Note[];
+  onSelectTab?: (note: Note) => void;
+  onCloseTab?: (noteId: string) => void;
+  editorMaxWidth?: "narrow" | "standard" | "wide";
+  spellCheck?: boolean;
 }
 
 type EditorPaneMode = "write" | "split" | "preview";
@@ -261,6 +278,11 @@ export function NoteEditor({
   onStudyFlashcards,
   onOpenSoundscapes,
   onNotify,
+  openTabs = [],
+  onSelectTab,
+  onCloseTab,
+  editorMaxWidth = "standard",
+  spellCheck = true,
 }: NoteEditorProps) {
   const [title, setTitle] = useState(note.title);
   const [content, setContent] = useState(initialContent);
@@ -310,6 +332,21 @@ export function NoteEditor({
   const [showVoiceMenu, setShowVoiceMenu] = useState(false);
   const [showTablePicker, setShowTablePicker] = useState(false);
   const [dragOver, setDragOver] = useState(false);
+
+  // Find & Replace + Floating Selection Toolbar state
+  const [showFindReplace, setShowFindReplace] = useState(false);
+  const [showReplaceRow, setShowReplaceRow] = useState(false);
+  const [findQuery, setFindQuery] = useState("");
+  const [replaceQuery, setReplaceQuery] = useState("");
+  const [findCaseSensitive, setFindCaseSensitive] = useState(false);
+  const [activeMatchIdx, setActiveMatchIdx] = useState(0);
+  const findInputRef = useRef<HTMLInputElement | null>(null);
+  const [selectionBar, setSelectionBar] = useState<{
+    segIdx: number;
+    start: number;
+    end: number;
+    text: string;
+  } | null>(null);
 
   // Voice-to-text & offline Voice Memo state
   const [dictating, setDictating] = useState(false);
@@ -566,6 +603,111 @@ export function NoteEditor({
       null,
     [comparableNotes, compareNoteId],
   );
+
+  // Find & Replace match scanning across markdown content
+  const findMatches = useMemo(() => {
+    const q = findQuery;
+    if (!q) return [];
+    const hay = findCaseSensitive ? content : content.toLowerCase();
+    const needle = findCaseSensitive ? q : q.toLowerCase();
+    const hits: Array<{ start: number; end: number }> = [];
+    let pos = 0;
+    while (pos <= hay.length - needle.length) {
+      const idx = hay.indexOf(needle, pos);
+      if (idx === -1) break;
+      hits.push({ start: idx, end: idx + needle.length });
+      pos = idx + Math.max(1, needle.length);
+      if (hits.length >= 500) break;
+    }
+    return hits;
+  }, [content, findQuery, findCaseSensitive]);
+
+  const jumpToMatch = (targetIdx: number) => {
+    if (findMatches.length === 0) return;
+    const wrapped =
+      ((targetIdx % findMatches.length) + findMatches.length) %
+      findMatches.length;
+    setActiveMatchIdx(wrapped);
+    const match = findMatches[wrapped];
+    if (!match) return;
+
+    // Locate which text segment contains match.start
+    let cursor = 0;
+    for (let i = 0; i < segments.length; i += 1) {
+      const seg = segments[i];
+      if (seg.type === "text") {
+        const segStart = cursor;
+        const segEnd = segStart + seg.value.length;
+        if (match.start >= segStart && match.start <= segEnd) {
+          const el = segmentRefs.current.get(i);
+          if (el) {
+            const localStart = match.start - segStart;
+            const localEnd = Math.min(seg.value.length, match.end - segStart);
+            el.focus();
+            el.setSelectionRange(localStart, localEnd);
+            el.scrollIntoView({ behavior: "smooth", block: "center" });
+          }
+          break;
+        }
+        cursor = segEnd;
+      } else {
+        // Approximate serialized table length when skipping table segments
+        const serializedTable = serializeSegmentsToMarkdown([seg]);
+        const foundInContent = content.indexOf(serializedTable, cursor);
+        cursor =
+          foundInContent >= 0
+            ? foundInContent + serializedTable.length
+            : cursor;
+      }
+      // Account for separator newlines between segments
+      while (cursor < content.length && content[cursor] === "\n") {
+        cursor += 1;
+      }
+    }
+  };
+
+  const handleReplaceOne = () => {
+    if (findMatches.length === 0) return;
+    const idx = Math.min(activeMatchIdx, findMatches.length - 1);
+    const hit = findMatches[idx];
+    const nextContent =
+      content.slice(0, hit.start) + replaceQuery + content.slice(hit.end);
+    setContent(nextContent);
+    onNotify("Replaced 1 match.");
+  };
+
+  const handleReplaceAll = () => {
+    if (findMatches.length === 0 || !findQuery) return;
+    const count = findMatches.length;
+    let out = "";
+    let last = 0;
+    for (const hit of findMatches) {
+      out += content.slice(last, hit.start) + replaceQuery;
+      last = hit.end;
+    }
+    out += content.slice(last);
+    setContent(out);
+    setActiveMatchIdx(0);
+    onNotify(`Replaced ${count} ${count === 1 ? "match" : "matches"}.`);
+  };
+
+  const syncSelectionBar = (segIdx: number) => {
+    const el = segmentRefs.current.get(segIdx);
+    if (!el) {
+      setSelectionBar(null);
+      return;
+    }
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    if (end > start) {
+      const selected = el.value.slice(start, end);
+      if (selected.trim().length > 0) {
+        setSelectionBar({ segIdx, start, end, text: selected });
+        return;
+      }
+    }
+    setSelectionBar(null);
+  };
 
   const handleCreateManualSnapshot = (label = "Manual snapshot") => {
     const now = Date.now();
@@ -972,9 +1114,12 @@ export function NoteEditor({
       const isImg = file.type.startsWith("image/");
       const isVid = file.type.startsWith("video/");
       const isAud = file.type.startsWith("audio/");
-      if (!isImg && !isVid && !isAud) {
+      const isPdf =
+        file.type === "application/pdf" ||
+        file.name.toLowerCase().endsWith(".pdf");
+      if (!isImg && !isVid && !isAud && !isPdf) {
         onNotify(
-          `Skipped "${file.name}" — attach image, video, or audio files.`,
+          `Skipped "${file.name}" — attach image, video, audio, or PDF files.`,
         );
         continue;
       }
@@ -986,8 +1131,9 @@ export function NoteEditor({
       added.push({
         id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         name: file.name,
-        type: isImg ? "image" : isAud ? "audio" : "video",
-        mimeType: file.type,
+        type: isPdf ? "pdf" : isImg ? "image" : isAud ? "audio" : "video",
+        mimeType:
+          file.type || (isPdf ? "application/pdf" : "application/octet-stream"),
         url,
         size: file.size,
         addedAt: Date.now(),
@@ -996,7 +1142,7 @@ export function NoteEditor({
     if (added.length > 0) {
       setAttachments((prev) => [...prev, ...added]);
       onNotify(
-        `Attached ${added.length} media ${added.length === 1 ? "file" : "files"} offline.`,
+        `Attached ${added.length} ${added.length === 1 ? "file" : "files"} offline.`,
       );
     }
   };
@@ -1253,29 +1399,41 @@ export function NoteEditor({
     }
   };
 
-  // Support Ctrl/Cmd + S inside editor to explicitly save
+  // Support Ctrl/Cmd + S, Ctrl/Cmd + F, Ctrl/Cmd + H inside editor
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (
-        (e.ctrlKey || e.metaKey) &&
-        !e.shiftKey &&
-        e.key.toLowerCase() === "s"
-      ) {
+      const mod = e.ctrlKey || e.metaKey;
+      if (!mod || e.shiftKey) return;
+      const key = e.key.toLowerCase();
+      if (key === "s") {
         e.preventDefault();
         handleExplicitSave(isDraft);
+      } else if (key === "f") {
+        e.preventDefault();
+        setShowFindReplace(true);
+        window.requestAnimationFrame(() => findInputRef.current?.focus());
+      } else if (key === "h") {
+        e.preventDefault();
+        setShowFindReplace(true);
+        setShowReplaceRow(true);
+        window.requestAnimationFrame(() => findInputRef.current?.focus());
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   });
 
-  const flushAndBack = () => {
+  const flushPendingNow = () => {
     if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
     if (hasPendingChangesRef.current) {
       const { updated, plainContent } = buildPendingSavePayload();
       hasPendingChangesRef.current = false;
       onSaveDraft(updated, plainContent);
     }
+  };
+
+  const flushAndBack = () => {
+    flushPendingNow();
     onBack();
   };
 
@@ -1878,6 +2036,57 @@ export function NoteEditor({
         </div>
       </header>
 
+      {/* Multi-Note Tab Strip */}
+      {!zenMode && openTabs.length > 0 && (
+        <div
+          className="flex items-center gap-1 px-4 sm:px-6 py-1.5 border-b overflow-x-auto shrink-0 no-print bg-black/[0.02] dark:bg-black/15"
+          style={{ borderColor: `${border}77` }}
+        >
+          {openTabs.map((tab) => {
+            const active = tab.id === note.id;
+            return (
+              <div
+                key={tab.id}
+                className={`group inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-lg text-xs border transition-colors shrink-0 max-w-[200px] ${
+                  active
+                    ? "bg-[var(--echo-accent)]/18 border-[var(--echo-accent)]/45 font-semibold"
+                    : "border-transparent hover:bg-black/6 dark:hover:bg-white/8 opacity-75 hover:opacity-100"
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!active && onSelectTab) {
+                      flushPendingNow();
+                      onSelectTab(tab);
+                    }
+                  }}
+                  className="truncate cursor-pointer text-left"
+                  title={tab.title || "Untitled Note"}
+                >
+                  {tab.title || "Untitled Note"}
+                </button>
+                {openTabs.length > 1 && onCloseTab && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (active) flushPendingNow();
+                      onCloseTab(tab.id);
+                    }}
+                    title="Close tab"
+                    aria-label={`Close ${tab.title || "Untitled Note"}`}
+                    className="p-0.5 rounded hover:bg-black/12 dark:hover:bg-white/14 opacity-60 group-hover:opacity-100 cursor-pointer"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
       {/* Subtle Markdown Toolbar */}
       {paneMode !== "preview" && !zenMode && (
         <div
@@ -2032,7 +2241,27 @@ export function NoteEditor({
 
             <button
               type="button"
+              onClick={() => {
+                setShowFindReplace((v) => !v);
+                window.requestAnimationFrame(() =>
+                  findInputRef.current?.focus(),
+                );
+              }}
+              title="Find & Replace (Ctrl+F / Ctrl+H)"
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
+                showFindReplace
+                  ? "bg-[#E5A235]/20 text-[#E5A235] font-medium"
+                  : "hover:bg-black/10 dark:hover:bg-white/10"
+              }`}
+            >
+              <Search className="h-3.5 w-3.5" />
+              <span className="hidden md:inline">Find</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => mediaInputRef.current?.click()}
+              title="Attach image, video, audio, or PDF"
               className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-xs hover:bg-black/10 dark:hover:bg-white/10 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               <Paperclip className="h-3.5 w-3.5" />
@@ -2112,13 +2341,134 @@ export function NoteEditor({
             ref={mediaInputRef}
             type="file"
             multiple
-            accept="image/*,video/*,audio/*"
+            accept="image/*,video/*,audio/*,application/pdf,.pdf"
             className="hidden"
             onChange={(e) => {
               void handleAttachFiles(e.target.files);
               e.target.value = "";
             }}
           />
+        </div>
+      )}
+
+      {/* Find & Replace Bar (Ctrl+F / Ctrl+H) */}
+      {showFindReplace && !zenMode && paneMode !== "preview" && (
+        <div
+          className="px-4 sm:px-6 py-2 border-b bg-black/[0.03] dark:bg-black/25 flex flex-wrap items-center gap-2 text-xs shrink-0 no-print"
+          style={{ borderColor: `${border}88` }}
+        >
+          <div className="flex items-center gap-1.5 bg-white/75 dark:bg-black/30 border border-black/12 dark:border-white/14 rounded-lg px-2.5 py-1">
+            <Search className="h-3.5 w-3.5 opacity-60 shrink-0" />
+            <input
+              ref={findInputRef}
+              type="text"
+              value={findQuery}
+              onChange={(e) => {
+                setFindQuery(e.target.value);
+                setActiveMatchIdx(0);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  jumpToMatch(
+                    e.shiftKey ? activeMatchIdx - 1 : activeMatchIdx + 1,
+                  );
+                } else if (e.key === "Escape") {
+                  setShowFindReplace(false);
+                }
+              }}
+              placeholder="Find in note…"
+              className="w-40 sm:w-52 bg-transparent focus:outline-none text-xs"
+            />
+            <span className="text-[11px] opacity-65 tabular-nums shrink-0">
+              {findQuery
+                ? findMatches.length > 0
+                  ? `${Math.min(activeMatchIdx + 1, findMatches.length)}/${findMatches.length}`
+                  : "0/0"
+                : ""}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => jumpToMatch(activeMatchIdx - 1)}
+            disabled={findMatches.length === 0}
+            title="Previous match"
+            className="p-1.5 rounded-lg border border-black/10 dark:border-white/12 hover:bg-black/6 dark:hover:bg-white/10 disabled:opacity-40 cursor-pointer"
+          >
+            <ChevronUp className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => jumpToMatch(activeMatchIdx + 1)}
+            disabled={findMatches.length === 0}
+            title="Next match"
+            className="p-1.5 rounded-lg border border-black/10 dark:border-white/12 hover:bg-black/6 dark:hover:bg-white/10 disabled:opacity-40 cursor-pointer"
+          >
+            <ChevronDown className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setFindCaseSensitive((v) => !v)}
+            title="Match case"
+            className={`px-2 py-1 rounded-lg border text-[11px] font-mono cursor-pointer ${
+              findCaseSensitive
+                ? "border-[var(--echo-accent)] bg-[var(--echo-accent)]/18 text-[var(--echo-accent)] font-semibold"
+                : "border-black/10 dark:border-white/12 opacity-75 hover:opacity-100"
+            }`}
+          >
+            Aa
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowReplaceRow((v) => !v)}
+            title="Toggle Replace"
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] cursor-pointer ${
+              showReplaceRow
+                ? "border-[var(--echo-accent)] bg-[var(--echo-accent)]/15"
+                : "border-black/10 dark:border-white/12"
+            }`}
+          >
+            <Replace className="h-3 w-3" />
+            <span>Replace</span>
+          </button>
+
+          {showReplaceRow && (
+            <div className="flex items-center gap-1.5">
+              <input
+                type="text"
+                value={replaceQuery}
+                onChange={(e) => setReplaceQuery(e.target.value)}
+                placeholder="Replace with…"
+                className="w-36 sm:w-44 bg-white/75 dark:bg-black/30 border border-black/12 dark:border-white/14 rounded-lg px-2.5 py-1 text-xs focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={handleReplaceOne}
+                disabled={findMatches.length === 0}
+                className="px-2.5 py-1 rounded-lg bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] font-semibold text-[11px] disabled:opacity-40 cursor-pointer"
+              >
+                One
+              </button>
+              <button
+                type="button"
+                onClick={handleReplaceAll}
+                disabled={findMatches.length === 0}
+                className="px-2.5 py-1 rounded-lg border border-black/12 dark:border-white/14 hover:bg-black/6 dark:hover:bg-white/10 font-medium text-[11px] disabled:opacity-40 cursor-pointer"
+              >
+                All
+              </button>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setShowFindReplace(false)}
+            aria-label="Close find bar"
+            className="ml-auto p-1 rounded hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>
       )}
 
@@ -2198,8 +2548,149 @@ export function NoteEditor({
             }`}
           >
             <div
-              className={`${paneMode === "split" ? "max-w-2xl" : "max-w-3xl"} mx-auto`}
+              className={`${
+                paneMode === "split"
+                  ? "max-w-2xl"
+                  : editorMaxWidth === "narrow"
+                    ? "max-w-2xl"
+                    : editorMaxWidth === "wide"
+                      ? "max-w-5xl"
+                      : "max-w-3xl"
+              } mx-auto`}
             >
+              {/* Floating Selection Formatting & Color Bar */}
+              {selectionBar && (
+                <div className="sticky top-2 z-30 mb-3 inline-flex flex-wrap items-center gap-1 px-2.5 py-1.5 rounded-xl border border-black/15 dark:border-white/15 bg-white/95 dark:bg-[#161B24]/95 text-[#14161A] dark:text-[#F3F4F6] shadow-xl backdrop-blur-md text-xs">
+                  <button
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      toggleWrapFormat("**", "**", "bold", selectionBar.segIdx);
+                    }}
+                    title="Bold"
+                    className="p-1.5 rounded hover:bg-black/8 dark:hover:bg-white/10 cursor-pointer"
+                  >
+                    <Bold className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      toggleWrapFormat("*", "*", "italic", selectionBar.segIdx);
+                    }}
+                    title="Italic"
+                    className="p-1.5 rounded hover:bg-black/8 dark:hover:bg-white/10 cursor-pointer"
+                  >
+                    <Italic className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      toggleWrapFormat(
+                        "<u>",
+                        "</u>",
+                        "underline",
+                        selectionBar.segIdx,
+                      );
+                    }}
+                    title="Underline"
+                    className="p-1.5 rounded hover:bg-black/8 dark:hover:bg-white/10 cursor-pointer"
+                  >
+                    <Underline className="h-3.5 w-3.5" />
+                  </button>
+                  <div className="h-4 w-px bg-black/12 dark:bg-white/12 mx-0.5" />
+                  {/* Highlight Swatches */}
+                  {(
+                    [
+                      { id: "amber", hex: "#FCD34D" },
+                      { id: "emerald", hex: "#6EE7B7" },
+                      { id: "rose", hex: "#FDA4AF" },
+                      { id: "sky", hex: "#7DD3FC" },
+                    ] as const
+                  ).map((hl) => (
+                    <button
+                      key={`hl-${hl.id}`}
+                      type="button"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        const openTag =
+                          hl.id === "amber"
+                            ? "<mark>"
+                            : `<mark data-color="${hl.id}">`;
+                        toggleWrapFormat(
+                          openTag,
+                          "</mark>",
+                          "highlight",
+                          selectionBar.segIdx,
+                        );
+                      }}
+                      title={`Highlight ${hl.id}`}
+                      className="h-4 w-4 rounded-sm border border-black/15 cursor-pointer hover:scale-110 transition-transform"
+                      style={{ backgroundColor: hl.hex }}
+                    />
+                  ))}
+                  <div className="h-4 w-px bg-black/12 dark:bg-white/12 mx-0.5" />
+                  {/* Text Color Swatches */}
+                  {(
+                    [
+                      { id: "amber", hex: "#D97706" },
+                      { id: "emerald", hex: "#059669" },
+                      { id: "rose", hex: "#E11D48" },
+                      { id: "sky", hex: "#0284C7" },
+                      { id: "violet", hex: "#7C3AED" },
+                    ] as const
+                  ).map((ink) => (
+                    <button
+                      key={`ink-${ink.id}`}
+                      type="button"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        toggleWrapFormat(
+                          `<span data-color="${ink.id}">`,
+                          "</span>",
+                          "text",
+                          selectionBar.segIdx,
+                        );
+                      }}
+                      title={`Text color ${ink.id}`}
+                      className="h-4 w-4 rounded-full border border-black/15 cursor-pointer hover:scale-110 transition-transform flex items-center justify-center text-[9px] font-bold text-white"
+                      style={{ backgroundColor: ink.hex }}
+                    >
+                      A
+                    </button>
+                  ))}
+                  <div className="h-4 w-px bg-black/12 dark:bg-white/12 mx-0.5" />
+                  <button
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      toggleLinePrefix("- [ ] ", selectionBar.segIdx);
+                    }}
+                    title="Convert to To-Do item"
+                    className="px-2 py-1 rounded hover:bg-black/8 dark:hover:bg-white/10 text-[11px] font-medium cursor-pointer"
+                  >
+                    To-Do
+                  </button>
+                  <button
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      toggleWrapFormat(
+                        "[[",
+                        "]]",
+                        "Note Title",
+                        selectionBar.segIdx,
+                      );
+                    }}
+                    title="Turn selection into [[WikiLink]]"
+                    className="px-2 py-1 rounded hover:bg-black/8 dark:hover:bg-white/10 text-[11px] font-medium cursor-pointer"
+                  >
+                    [[Link]]
+                  </button>
+                </div>
+              )}
+
               {/* Title input */}
               <input
                 type="text"
@@ -2210,7 +2701,7 @@ export function NoteEditor({
                 style={{ fontFamily: "var(--font-display)" }}
               />
 
-              {/* Attached media strip */}
+              {/* Attached media & PDF strip */}
               {attachments.length > 0 && (
                 <div className="mb-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {attachments.map((att) => (
@@ -2219,7 +2710,9 @@ export function NoteEditor({
                       className={`relative group rounded-xl overflow-hidden border ${
                         att.type === "audio"
                           ? "sm:col-span-2 px-3.5 py-2.5 bg-black/[0.04] dark:bg-white/[0.04]"
-                          : ""
+                          : att.type === "pdf"
+                            ? "sm:col-span-2 bg-black/[0.04] dark:bg-white/[0.04]"
+                            : ""
                       }`}
                       style={{ borderColor: border }}
                     >
@@ -2248,6 +2741,31 @@ export function NoteEditor({
                             src={att.url}
                             controls
                             className="w-full h-8"
+                          />
+                        </div>
+                      ) : att.type === "pdf" ? (
+                        <div>
+                          <div
+                            className="flex items-center justify-between gap-2 px-3.5 py-2 border-b text-xs pr-10"
+                            style={{ borderColor: border }}
+                          >
+                            <span className="inline-flex items-center gap-1.5 font-medium truncate">
+                              <FileText className="h-3.5 w-3.5 text-[var(--echo-accent)] shrink-0" />
+                              <span className="truncate">{att.name}</span>
+                            </span>
+                            <a
+                              href={att.url}
+                              download={att.name}
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--echo-accent)] hover:underline shrink-0"
+                            >
+                              <Download className="h-3 w-3" />
+                              Save PDF
+                            </a>
+                          </div>
+                          <iframe
+                            src={att.url}
+                            title={att.name}
+                            className="w-full h-72 bg-white"
                           />
                         </div>
                       ) : (
@@ -2316,6 +2834,7 @@ export function NoteEditor({
                       key={`txt-${idx}`}
                       value={seg.value}
                       minHeightPx={isOnlyBlock ? 380 : isLastBlock ? 180 : 32}
+                      spellCheck={spellCheck}
                       registerRef={(el) => {
                         if (el) segmentRefs.current.set(idx, el);
                         else segmentRefs.current.delete(idx);
@@ -2324,6 +2843,7 @@ export function NoteEditor({
                         activeSegIdxRef.current = idx;
                         setFocusedSegIdx(idx);
                       }}
+                      onSelect={() => syncSelectionBar(idx)}
                       onChange={(val) => updateTextSegment(idx, val)}
                       onKeyDown={(e) => handleSegmentKeyDown(idx, e)}
                       placeholder={
@@ -2383,6 +2903,35 @@ export function NoteEditor({
                           <span>{att.name}</span>
                         </div>
                         <audio src={att.url} controls className="w-full h-8" />
+                      </div>
+                    ) : att.type === "pdf" ? (
+                      <div
+                        key={att.id}
+                        className="sm:col-span-2 rounded-xl border overflow-hidden bg-black/[0.04] dark:bg-white/[0.04]"
+                        style={{ borderColor: border }}
+                      >
+                        <div
+                          className="flex items-center justify-between gap-2 px-3.5 py-2 border-b text-xs"
+                          style={{ borderColor: border }}
+                        >
+                          <span className="inline-flex items-center gap-1.5 font-medium truncate">
+                            <FileText className="h-3.5 w-3.5 text-[var(--echo-accent)] shrink-0" />
+                            <span className="truncate">{att.name}</span>
+                          </span>
+                          <a
+                            href={att.url}
+                            download={att.name}
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--echo-accent)] hover:underline shrink-0"
+                          >
+                            <Download className="h-3 w-3" />
+                            Download PDF
+                          </a>
+                        </div>
+                        <iframe
+                          src={att.url}
+                          title={att.name}
+                          className="w-full h-80 bg-white"
+                        />
                       </div>
                     ) : (
                       <video
@@ -2457,12 +3006,10 @@ export function NoteEditor({
                         } else {
                           setPaneMode("split");
                           window.setTimeout(() => {
-                            document
-                              .getElementById(h.id)
-                              ?.scrollIntoView({
-                                behavior: "smooth",
-                                block: "start",
-                              });
+                            document.getElementById(h.id)?.scrollIntoView({
+                              behavior: "smooth",
+                              block: "start",
+                            });
                           }, 80);
                         }
                       }}

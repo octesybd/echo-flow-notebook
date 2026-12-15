@@ -40,6 +40,11 @@ export const NOTIFICATION_TONES: NotificationToneMeta[] = [
   },
   { id: "aurora", label: "Soft Aurora", description: "Airy shimmering chord" },
   {
+    id: "custom",
+    label: "Custom Sound",
+    description: "Your uploaded alert audio",
+  },
+  {
     id: "silent",
     label: "Silent (Visual Only)",
     description: "Show alert without sound",
@@ -77,6 +82,11 @@ class SoundscapeEngine {
     drone: 0,
   };
   private masterVolume = 0.7;
+  private customAlertToneUrl: string | null = null;
+
+  setCustomAlertToneUrl(url?: string | null): void {
+    this.customAlertToneUrl = url && url.startsWith("data:audio/") ? url : null;
+  }
 
   private ensureContext(): AudioContext {
     if (!this.ctx) {
@@ -353,6 +363,21 @@ class SoundscapeEngine {
 
   playNotificationTone(id: NotificationToneId = "chime"): void {
     if (id === "silent") return;
+    if (id === "custom") {
+      if (this.customAlertToneUrl) {
+        try {
+          const audio = new Audio(this.customAlertToneUrl);
+          audio.volume = 0.85;
+          void audio.play().catch(() => {
+            this.playNotificationTone("chime");
+          });
+          return;
+        } catch {
+          // Fall back to chime if audio decode fails
+        }
+      }
+      id = "chime";
+    }
     try {
       const ctx = this.ensureContext();
       const playTone = (

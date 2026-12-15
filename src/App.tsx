@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import {
   Archive,
   Brain,
@@ -103,13 +103,17 @@ import {
 import { SettingsModal, type SettingsTab } from "./components/SettingsModal";
 import {
   dismissDesktopReminderPopup,
+  isDesktopApp,
   sendDesktopReminderPopup,
+  subscribeDesktopQuickCapture,
   subscribeDesktopReminderActions,
+  syncDesktopMirrorVault,
 } from "./lib/desktopBridge";
 import {
   applyProfileThemeVars,
   getGreeting,
   getInitials,
+  isInQuietHours,
   loadLocalProfile,
   saveLocalProfile,
   type LocalProfile,
@@ -231,6 +235,7 @@ export default function App() {
   // Active modals / editor
   const [overviewNoteId, setOverviewNoteId] = useState<string | null>(null);
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
+  const [openTabIds, setOpenTabIds] = useState<string[]>([]);
   const [reminderEditorNoteId, setReminderEditorNoteId] = useState<
     string | null
   >(null);
@@ -293,11 +298,18 @@ export default function App() {
   );
 
   // Focus timer state
-  const [timerTotal, setTimerTotal] = useState(25 * 60);
-  const [timerSeconds, setTimerSeconds] = useState(25 * 60);
+  const [timerTotal, setTimerTotal] = useState(
+    () => (loadLocalProfile().pomodoroWorkMinutes ?? 25) * 60,
+  );
+  const [timerSeconds, setTimerSeconds] = useState(
+    () => (loadLocalProfile().pomodoroWorkMinutes ?? 25) * 60,
+  );
   const [timerRunning, setTimerRunning] = useState(false);
   const [timerLabel, setTimerLabel] = useState("Pomodoro");
   const [sessionsCompleted, setSessionsCompleted] = useState(0);
+  const [linkedFocusTaskId, setLinkedFocusTaskId] = useState<string | null>(
+    null,
+  );
 
   // Toast feedback
   const [toast, setToast] = useState<string | null>(null);
@@ -335,22 +347,22 @@ export default function App() {
     return () => window.clearTimeout(t);
   }, []);
 
-  // Optional desktop quick-capture listener (deep link / Electron hotkey)
+  // Sync uploaded custom notification audio URL into SoundscapeEngine
+  useEffect(() => {
+    soundscapeEngine.setCustomAlertToneUrl(localProfile.customAlertToneUrl);
+  }, [localProfile.customAlertToneUrl]);
+
+  // Optional desktop quick-capture listener (deep link / Electron Ctrl+Shift+Space hotkey)
   useEffect(() => {
     const openCapture = () => {
       setBooting(false);
       setShowScratchpad(true);
     };
     window.addEventListener("echoflow:quick-capture", openCapture);
-    const bridge = (
-      window as unknown as {
-        echoflowDesktop?: { onQuickCapture?: (cb: () => void) => () => void };
-      }
-    ).echoflowDesktop;
-    const off = bridge?.onQuickCapture?.(openCapture);
+    const off = subscribeDesktopQuickCapture(openCapture);
     return () => {
       window.removeEventListener("echoflow:quick-capture", openCapture);
-      if (typeof off === "function") off();
+      off();
     };
   }, []);
 
@@ -1074,7 +1086,7 @@ export default function App() {
         }
       }
 
-      if (loudestTone) {
+      if (loudestTone && !isInQuietHours(localProfile)) {
         soundscapeEngine.playNotificationTone(loudestTone);
       }
 
@@ -1112,6 +1124,9 @@ export default function App() {
     localProfile.notificationsEnabled,
     localProfile.notificationTone,
     localProfile.defaultReminderLeadMinutes,
+    localProfile.quietHoursEnabled,
+    localProfile.quietHoursStart,
+    localProfile.quietHoursEnd,
     commitNote,
   ]);
 
@@ -1149,8 +1164,8 @@ export default function App() {
           ? localProfile.defaultNoteColor
           : paletteByCategory[category]) ??
         localProfile.defaultNoteColor,
-      font: "sans",
-      fontSize: 16,
+      font: localProfile.defaultEditorFont ?? "sans",
+      fontSize: localProfile.defaultEditorFontSize ?? 16,
       lineHeight: 1.72,
       pinned: false,
       archived: false,
@@ -1171,7 +1186,7 @@ export default function App() {
       setReminderEditorNoteId(fresh.id);
     } else {
       setReminderEditorNoteId(null);
-      setEditingNoteId(fresh.id);
+      openNoteTab(fresh.id);
     }
     setMobileMenuOpen(false);
   };
@@ -1190,7 +1205,7 @@ export default function App() {
     );
     if (existing) {
       setOverviewNoteId(null);
-      setEditingNoteId(existing.id);
+      openNoteTab(existing.id);
       return;
     }
     const targetCategory =
@@ -1275,7 +1290,7 @@ export default function App() {
       };
       await commitNote(trashed, true);
       setOverviewNoteId(null);
-      if (editingNoteId === note.id) setEditingNoteId(null);
+      closeNoteTab(note.id);
       if (reminderEditorNoteId === note.id) setReminderEditorNoteId(null);
       notify(`Moved "${note.title}" to Trash (restorable for 30 days).`);
       return;
@@ -1283,7 +1298,7 @@ export default function App() {
 
     setNotes((prev) => prev.filter((n) => n.id !== note.id));
     setOverviewNoteId(null);
-    if (editingNoteId === note.id) setEditingNoteId(null);
+    closeNoteTab(note.id);
     if (reminderEditorNoteId === note.id) setReminderEditorNoteId(null);
     notify(`Permanently deleted "${note.title}".`);
 
@@ -1404,7 +1419,7 @@ export default function App() {
     );
     if (found) {
       if (editingNoteId) {
-        setEditingNoteId(found.id);
+        openNoteTab(found.id);
       } else {
         setOverviewNoteId(found.id);
       }
@@ -1442,7 +1457,7 @@ export default function App() {
     };
     await commitNote(fresh, true);
     setOverviewNoteId(null);
-    setEditingNoteId(fresh.id);
+    openNoteTab(fresh.id);
     notify(`Created "${tpl.name}"${asDraft ? " as draft" : ""}.`);
   };
 
@@ -1461,9 +1476,9 @@ export default function App() {
         content: it.content,
         category: folderName,
         tags: it.tags,
-        color: matchedFolder?.color ?? "amber",
-        font: "sans",
-        fontSize: 16,
+        color: matchedFolder?.color ?? localProfile.defaultNoteColor ?? "amber",
+        font: localProfile.defaultEditorFont ?? "sans",
+        fontSize: localProfile.defaultEditorFontSize ?? 16,
         lineHeight: 1.72,
         pinned: false,
         archived: false,
@@ -2122,6 +2137,123 @@ export default function App() {
     () => notes.find((n) => n.id === editingNoteId) ?? null,
     [notes, editingNoteId],
   );
+
+  const openNoteTab = useCallback((noteId: string) => {
+    setEditingNoteId(noteId);
+    setOpenTabIds((prev) => {
+      const filtered = prev.filter((id) => id !== noteId);
+      const next = [...filtered, noteId];
+      return next.length > 5 ? next.slice(next.length - 5) : next;
+    });
+  }, []);
+
+  const closeNoteTab = useCallback((noteId: string) => {
+    setOpenTabIds((prev) => {
+      const idx = prev.indexOf(noteId);
+      const next = prev.filter((id) => id !== noteId);
+      setEditingNoteId((cur) => {
+        if (cur !== noteId) return cur;
+        if (next.length === 0) return null;
+        const fallbackIdx = Math.min(idx, next.length - 1);
+        return next[Math.max(0, fallbackIdx)] ?? null;
+      });
+      return next;
+    });
+  }, []);
+
+  const openTabsList = useMemo(
+    () =>
+      openTabIds
+        .map((id) => notes.find((n) => n.id === id && !n.deletedAt))
+        .filter((n): n is Note => Boolean(n)),
+    [openTabIds, notes],
+  );
+
+  // Log completed Pomodoro work intervals onto the linked task/note
+  const lastLoggedSessionRef = useRef(0);
+  useEffect(() => {
+    if (sessionsCompleted <= lastLoggedSessionRef.current) return;
+    lastLoggedSessionRef.current = sessionsCompleted;
+    if (timerLabel.toLowerCase().includes("break") || !linkedFocusTaskId)
+      return;
+    const targetTask = notes.find(
+      (n) => n.id === linkedFocusTaskId && !n.deletedAt,
+    );
+    if (!targetTask) return;
+    const mins = Math.max(1, Math.round(timerTotal / 60));
+    void commitNote(
+      {
+        ...targetTask,
+        pomodoroCount: (targetTask.pomodoroCount ?? 0) + 1,
+        focusMinutes: (targetTask.focusMinutes ?? 0) + mins,
+        updatedAt: Date.now(),
+        dirty: true,
+      },
+      true,
+    );
+    notify(`Logged +1 Pomodoro (${mins}m) to "${targetTask.title}".`);
+  }, [
+    sessionsCompleted,
+    timerLabel,
+    timerTotal,
+    linkedFocusTaskId,
+    notes,
+    commitNote,
+    notify,
+  ]);
+
+  // Mirror unencrypted notes as local .md files in a user-selected desktop folder
+  const syncMirrorFolderNow = useCallback(
+    async (explicitFolder?: string) => {
+      const targetFolder = (
+        explicitFolder ??
+        localProfile.mirrorFolderPath ??
+        ""
+      ).trim();
+      if (!targetFolder || !isDesktopApp()) {
+        return { ok: false, error: "No mirror folder selected" };
+      }
+      const files = liveNotes
+        .filter((n) => !n.isEncrypted)
+        .map((n) => {
+          const safeSlug =
+            (n.title || "untitled")
+              .replace(/[<>:"/\\|?*\u0000-\u001F]/g, "")
+              .replace(/\s+/g, "-")
+              .slice(0, 60)
+              .replace(/^-+|-+$/g, "") || "note";
+          const shortId = n.id.slice(-6);
+          const fmLines = [
+            "---",
+            `title: "${(n.title || "Untitled").replace(/"/g, '\\"')}"`,
+            `folder: "${(n.category || "Ideas").replace(/"/g, '\\"')}"`,
+            n.tags.length > 0
+              ? `tags: [${n.tags.map((t) => `"${t}"`).join(", ")}]`
+              : null,
+            `updatedAt: "${new Date(n.updatedAt).toISOString()}"`,
+            n.dueAt ? `dueAt: "${new Date(n.dueAt).toISOString()}"` : null,
+            "---",
+            "",
+          ].filter((l): l is string => l !== null);
+          return {
+            filename: `${safeSlug}__${shortId}.md`,
+            content: `${fmLines.join("\n")}${n.content || ""}`,
+          };
+        });
+      return syncDesktopMirrorVault(targetFolder, files);
+    },
+    [liveNotes, localProfile.mirrorFolderPath],
+  );
+
+  useEffect(() => {
+    const folder = localProfile.mirrorFolderPath?.trim();
+    if (!folder || !isDesktopApp() || booting) return;
+    const t = window.setTimeout(() => {
+      void syncMirrorFolderNow(folder);
+    }, 1400);
+    return () => window.clearTimeout(t);
+  }, [booting, liveNotes, localProfile.mirrorFolderPath, syncMirrorFolderNow]);
+
   const reminderEditorNote = useMemo(
     () => notes.find((n) => n.id === reminderEditorNoteId) ?? null,
     [notes, reminderEditorNoteId],
@@ -2209,15 +2341,31 @@ export default function App() {
     (next: LocalProfile) => {
       const enablingLocal =
         !localProfile.localAutoSave && Boolean(next.localAutoSave);
+      const nextWorkMins = next.pomodoroWorkMinutes ?? 25;
+      const prevWorkMins = localProfile.pomodoroWorkMinutes ?? 25;
       setLocalProfile(next);
       setTheme(next.theme);
       saveLocalProfile(next);
       applyProfileThemeVars(next);
+      if (
+        nextWorkMins !== prevWorkMins &&
+        !timerRunning &&
+        timerLabel === "Pomodoro"
+      ) {
+        setTimerTotal(nextWorkMins * 60);
+        setTimerSeconds(nextWorkMins * 60);
+      }
       if (enablingLocal) {
         void flushLocalVaultSnapshot();
       }
     },
-    [localProfile.localAutoSave, flushLocalVaultSnapshot],
+    [
+      localProfile.localAutoSave,
+      localProfile.pomodoroWorkMinutes,
+      timerRunning,
+      timerLabel,
+      flushLocalVaultSnapshot,
+    ],
   );
 
   const handleCreateReminder = useCallback(
@@ -2243,8 +2391,8 @@ export default function App() {
         category: input.category || "Work",
         tags: ["reminder"],
         color: input.color,
-        font: "sans",
-        fontSize: 16,
+        font: localProfile.defaultEditorFont ?? "sans",
+        fontSize: localProfile.defaultEditorFontSize ?? 16,
         lineHeight: 1.72,
         pinned: false,
         archived: false,
@@ -2272,7 +2420,13 @@ export default function App() {
           : `Reminder scheduled for ${timeLabel}.`,
       );
     },
-    [commitNote, localProfile.defaultReminderLeadMinutes, notify],
+    [
+      commitNote,
+      localProfile.defaultEditorFont,
+      localProfile.defaultEditorFontSize,
+      localProfile.defaultReminderLeadMinutes,
+      notify,
+    ],
   );
 
   const openReminderOrTodoEditor = useCallback(
@@ -2298,9 +2452,9 @@ export default function App() {
       }
       setOverviewNoteId(null);
       setReminderEditorNoteId(null);
-      setEditingNoteId(target.id);
+      openNoteTab(target.id);
     },
-    [decryptedMap, notify],
+    [decryptedMap, notify, openNoteTab],
   );
 
   const handleTestReminderPopup = useCallback(() => {
@@ -2593,1898 +2747,1957 @@ export default function App() {
   }, [booting, vaultLocked, showWelcome]);
 
   return (
-    <motion.div
-      animate={
-        booting ? { scale: 0.985, opacity: 0.92 } : { scale: 1, opacity: 1 }
-      }
-      transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-      className="h-screen w-screen overflow-hidden flex bg-[var(--echo-bg-light)] dark:bg-[var(--echo-bg-dark)] text-[#14161A] dark:text-[#F1F3F5]"
-    >
-      {/* Animated Boot Loader */}
-      <AnimatePresence>
-        {booting && (
-          <BootLoader
-            startupSoundEnabled={localProfile.startupSoundEnabled !== false}
-            onSkip={() => setBooting(false)}
-          />
-        )}
-      </AnimatePresence>
-
-      {/* Master Vault PIN Lock Overlay */}
-      <AnimatePresence>
-        {!booting && vaultLocked && localProfile.pinHash && (
-          <VaultLockScreen
-            displayName={activeDisplayName}
-            pinSalt={localProfile.pinSalt}
-            pinHash={localProfile.pinHash}
-            onUnlock={() => {
-              setVaultLocked(false);
-              notify("Vault unlocked.");
-            }}
-          />
-        )}
-      </AnimatePresence>
-
-      {/* First-Launch Welcome & Color Customizer */}
-      <AnimatePresence>
-        {!booting && !vaultLocked && showWelcome && (
-          <WelcomeScreen
-            initialProfile={{ ...localProfile, theme }}
-            isEditing={welcomeEditing}
-            isAuthenticated={isAuthenticated}
-            authUserName={authUser?.name}
-            onComplete={handleCompleteWelcome}
-            onOpenAuth={handleWelcomeOpenAuth}
-            onCancel={
-              welcomeEditing
-                ? () => {
-                    setShowWelcome(false);
-                    setWelcomeEditing(false);
-                  }
-                : undefined
-            }
-          />
-        )}
-      </AnimatePresence>
-
-      {/* Full Settings Modal (works offline without login) */}
-      <AnimatePresence>
-        {settingsTab && (
-          <SettingsModal
-            initialTab={settingsTab}
-            profile={localProfile}
-            theme={theme}
-            viewMode={viewMode}
-            dailyWordGoal={dailyWordGoal}
-            authUser={authUser}
-            appVersion={APP_VERSION}
-            notes={notes}
-            folders={folders}
-            customPalettes={customPalettes}
-            onUpdateProfile={handleUpdateProfile}
-            onChangeViewMode={setViewMode}
-            onChangeDailyWordGoal={setDailyWordGoal}
-            onOpenAuth={(mode) => setAuthModalMode(mode)}
-            onSignOut={() => void handleSignOut()}
-            onLockNow={() => setVaultLocked(true)}
-            onImportVault={handleImportVault}
-            onNotify={notify}
-            onReopenWelcome={() => {
-              setWelcomeEditing(true);
-              setShowWelcome(true);
-            }}
-            onOpenSupport={() => setShowSupportModal(true)}
-            onTestReminderPopup={handleTestReminderPopup}
-            onClose={() => setSettingsTab(null)}
-          />
-        )}
-      </AnimatePresence>
-
-      {/* Mobile Sidebar Backdrop */}
-      {mobileMenuOpen && (
-        <div
-          className="fixed inset-0 z-30 bg-black/50 lg:hidden"
-          onClick={() => setMobileMenuOpen(false)}
-        />
-      )}
-
-      {/* Left Windows-Style Navigation Rail */}
-      <aside
-        className={`fixed lg:static inset-y-0 left-0 z-30 w-64 shrink-0 flex flex-col border-r border-black/8 dark:border-white/8 bg-[var(--echo-sidebar-light)] dark:bg-[var(--echo-sidebar-dark)] transition-transform duration-200 ease-out no-print ${
-          mobileMenuOpen
-            ? "translate-x-0"
-            : "-translate-x-full lg:translate-x-0"
-        }`}
+    <MotionConfig reducedMotion={localProfile.reduceMotion ? "always" : "user"}>
+      <motion.div
+        animate={
+          booting ? { scale: 0.985, opacity: 0.92 } : { scale: 1, opacity: 1 }
+        }
+        transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+        className="h-screen w-screen overflow-hidden flex bg-[var(--echo-bg-light)] dark:bg-[var(--echo-bg-dark)] text-[#14161A] dark:text-[#F1F3F5]"
       >
-        {/* Brand lockup */}
-        <div className="flex items-center justify-between px-5 h-16 border-b border-black/8 dark:border-white/8 shrink-0">
-          <button
-            type="button"
-            onClick={() => {
-              setEditingNoteId(null);
-              setNavFilter("all");
-              setColorFilter(null);
-              setSearchQuery("");
-            }}
-            className="flex items-center gap-2.5 text-left cursor-pointer"
-          >
-            {/* Geometric stacked-cards icon */}
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              aria-hidden="true"
-            >
-              <rect
-                x="2"
-                y="7"
-                width="14"
-                height="14"
-                rx="3"
-                fill="#4F86E8"
-                opacity="0.7"
-                transform="rotate(-10 9 14)"
-              />
-              <rect
-                x="6"
-                y="5"
-                width="14"
-                height="14"
-                rx="3"
-                fill="#5EA37A"
-                opacity="0.85"
-                transform="rotate(6 13 12)"
-              />
-              <rect
-                x="5"
-                y="4"
-                width="14"
-                height="14"
-                rx="3"
-                fill="var(--echo-accent)"
-              />
-            </svg>
-            <div className="flex flex-col leading-none">
-              <span
-                className="text-lg font-bold tracking-tight whitespace-nowrap"
-                style={{ fontFamily: "var(--font-display)" }}
-              >
-                EchoFlow
-              </span>
-              <span className="mt-0.5 text-[10px] font-mono tracking-wider text-[#6B7280] dark:text-[#8E96A4]">
-                v{APP_VERSION}
-              </span>
-            </div>
-          </button>
-          <button
-            type="button"
+        {/* Animated Boot Loader */}
+        <AnimatePresence>
+          {booting && (
+            <BootLoader
+              startupSoundEnabled={localProfile.startupSoundEnabled !== false}
+              onSkip={() => setBooting(false)}
+            />
+          )}
+        </AnimatePresence>
+
+        {/* Master Vault PIN Lock Overlay */}
+        <AnimatePresence>
+          {!booting && vaultLocked && localProfile.pinHash && (
+            <VaultLockScreen
+              displayName={activeDisplayName}
+              pinSalt={localProfile.pinSalt}
+              pinHash={localProfile.pinHash}
+              onUnlock={() => {
+                setVaultLocked(false);
+                notify("Vault unlocked.");
+              }}
+            />
+          )}
+        </AnimatePresence>
+
+        {/* First-Launch Welcome & Color Customizer */}
+        <AnimatePresence>
+          {!booting && !vaultLocked && showWelcome && (
+            <WelcomeScreen
+              initialProfile={{ ...localProfile, theme }}
+              isEditing={welcomeEditing}
+              isAuthenticated={isAuthenticated}
+              authUserName={authUser?.name}
+              onComplete={handleCompleteWelcome}
+              onOpenAuth={handleWelcomeOpenAuth}
+              onCancel={
+                welcomeEditing
+                  ? () => {
+                      setShowWelcome(false);
+                      setWelcomeEditing(false);
+                    }
+                  : undefined
+              }
+            />
+          )}
+        </AnimatePresence>
+
+        {/* Full Settings Modal (works offline without login) */}
+        <AnimatePresence>
+          {settingsTab && (
+            <SettingsModal
+              initialTab={settingsTab}
+              profile={localProfile}
+              theme={theme}
+              viewMode={viewMode}
+              dailyWordGoal={dailyWordGoal}
+              authUser={authUser}
+              appVersion={APP_VERSION}
+              notes={notes}
+              folders={folders}
+              customPalettes={customPalettes}
+              onUpdateProfile={handleUpdateProfile}
+              onChangeViewMode={setViewMode}
+              onChangeDailyWordGoal={setDailyWordGoal}
+              onOpenAuth={(mode) => setAuthModalMode(mode)}
+              onSignOut={() => void handleSignOut()}
+              onLockNow={() => setVaultLocked(true)}
+              onImportVault={handleImportVault}
+              onNotify={notify}
+              onReopenWelcome={() => {
+                setWelcomeEditing(true);
+                setShowWelcome(true);
+              }}
+              onOpenSupport={() => setShowSupportModal(true)}
+              onTestReminderPopup={handleTestReminderPopup}
+              onSyncMirrorNow={async () => {
+                const res = await syncMirrorFolderNow();
+                if (res.ok) {
+                  notify(`Mirrored ${res.count ?? 0} notes as .md files.`);
+                } else {
+                  notify(res.error || "Could not mirror notes to folder.");
+                }
+              }}
+              onEmptyTrash={handleEmptyTrash}
+              onClearReminderCache={() => {
+                try {
+                  window.localStorage.removeItem(NOTIFIED_REMINDERS_KEY);
+                } catch {
+                  // ignore storage failure
+                }
+                notify("Reminder alert history cache cleared.");
+              }}
+              onClose={() => setSettingsTab(null)}
+            />
+          )}
+        </AnimatePresence>
+
+        {/* Mobile Sidebar Backdrop */}
+        {mobileMenuOpen && (
+          <div
+            className="fixed inset-0 z-30 bg-black/50 lg:hidden"
             onClick={() => setMobileMenuOpen(false)}
-            aria-label="Close sidebar"
-            className="lg:hidden p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
+          />
+        )}
 
-        {/* Scrollable nav content */}
-        <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
-          {/* Primary views */}
-          <nav className="space-y-0.5" aria-label="Library views">
-            {[
-              {
-                id: "all" as NavFilter,
-                label: "All Notes",
-                icon: Layers,
-                count: activeNotes.length,
-              },
-              {
-                id: "drafts" as NavFilter,
-                label: "Drafts",
-                icon: FilePenLine,
-                count: draftCount,
-              },
-              {
-                id: "pinned" as NavFilter,
-                label: "Pinned",
-                icon: Pin,
-                count: activeNotes.filter((n) => n.pinned).length,
-              },
-              {
-                id: "reminders" as NavFilter,
-                label: "Reminders",
-                icon: CalendarClock,
-                count: reminderCount,
-              },
-              {
-                id: "encrypted" as NavFilter,
-                label: "Encrypted Vault",
-                icon: Lock,
-                count: activeNotes.filter((n) => n.isEncrypted).length,
-              },
-              {
-                id: "media" as NavFilter,
-                label: "Media & Clips",
-                icon: ImageIcon,
-                count: activeNotes.filter((n) => n.attachments.length > 0)
-                  .length,
-              },
-              {
-                id: "archived" as NavFilter,
-                label: "Archive",
-                icon: Archive,
-                count: archivedCount,
-              },
-              {
-                id: "trash" as NavFilter,
-                label: "Trash",
-                icon: Trash2,
-                count: trashCount,
-              },
-            ].map((item) => {
-              const active = !editingNoteId && navFilter === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    setEditingNoteId(null);
-                    setNavFilter(item.id);
-                    setMobileMenuOpen(false);
-                  }}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors cursor-pointer ${
-                    active
-                      ? "bg-black/8 dark:bg-white/10 font-semibold text-[#14161A] dark:text-white"
-                      : "text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white"
-                  }`}
-                >
-                  <span className="flex items-center gap-2.5 truncate">
-                    <item.icon className="h-4 w-4 shrink-0 opacity-80" />
-                    <span className="truncate">{item.label}</span>
-                  </span>
-                  {item.count > 0 && (
-                    <span className="text-xs opacity-65 tabular-nums">
-                      {item.count}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* Custom Colored Folders (Nested Tree) */}
-          <div>
-            <div className="flex items-center justify-between px-3 mb-2">
-              <span className="text-xs font-medium text-[#6B7280] dark:text-[#7E8796]">
-                Folders
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setFolderModalState({ open: true, editing: null });
-                  setMobileMenuOpen(false);
-                }}
-                title="Create new folder"
-                aria-label="Create new folder"
-                className="p-1 -mr-1 rounded-md text-[#6B7280] dark:text-[#7E8796] hover:bg-black/6 dark:hover:bg-white/10 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
+        {/* Left Windows-Style Navigation Rail */}
+        <aside
+          className={`fixed lg:static inset-y-0 left-0 z-30 w-64 shrink-0 flex flex-col border-r border-black/8 dark:border-white/8 bg-[var(--echo-sidebar-light)] dark:bg-[var(--echo-sidebar-dark)] transition-transform duration-200 ease-out no-print ${
+            mobileMenuOpen
+              ? "translate-x-0"
+              : "-translate-x-full lg:translate-x-0"
+          }`}
+        >
+          {/* Brand lockup */}
+          <div className="flex items-center justify-between px-5 h-16 border-b border-black/8 dark:border-white/8 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setEditingNoteId(null);
+                setNavFilter("all");
+                setColorFilter(null);
+                setSearchQuery("");
+              }}
+              className="flex items-center gap-2.5 text-left cursor-pointer"
+            >
+              {/* Geometric stacked-cards icon */}
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
               >
-                <FolderPlus className="h-3.5 w-3.5" />
-              </button>
-            </div>
-            <div className="space-y-0.5">
-              {(() => {
-                const renderFolderTree = (
-                  folder: NoteFolder,
-                  depth = 0,
-                ): React.ReactNode => {
-                  const key: NavFilter = `cat:${folder.name}`;
-                  const active = !editingNoteId && navFilter === key;
-                  const descNames = descendantNamesByFolderName.get(
-                    folder.name,
-                  );
-                  let count = folderCounts.get(folder.name) ?? 0;
-                  if (descNames && descNames.size > 1) {
-                    count = 0;
-                    descNames.forEach((n) => {
-                      count += folderCounts.get(n) ?? 0;
-                    });
-                  }
-                  const kids = childrenByParent.get(folder.id) ?? [];
-                  const expanded = expandedFolderIds.has(folder.id);
-                  const swatch =
-                    folder.customHex ??
-                    resolvePalette(folder.color, customPalettes).swatch;
-                  const isDropTarget = dropFolderId === folder.id;
+                <rect
+                  x="2"
+                  y="7"
+                  width="14"
+                  height="14"
+                  rx="3"
+                  fill="#4F86E8"
+                  opacity="0.7"
+                  transform="rotate(-10 9 14)"
+                />
+                <rect
+                  x="6"
+                  y="5"
+                  width="14"
+                  height="14"
+                  rx="3"
+                  fill="#5EA37A"
+                  opacity="0.85"
+                  transform="rotate(6 13 12)"
+                />
+                <rect
+                  x="5"
+                  y="4"
+                  width="14"
+                  height="14"
+                  rx="3"
+                  fill="var(--echo-accent)"
+                />
+              </svg>
+              <div className="flex flex-col leading-none">
+                <span
+                  className="text-lg font-bold tracking-tight whitespace-nowrap"
+                  style={{ fontFamily: "var(--font-display)" }}
+                >
+                  EchoFlow
+                </span>
+                <span className="mt-0.5 text-[10px] font-mono tracking-wider text-[#6B7280] dark:text-[#8E96A4]">
+                  v{APP_VERSION}
+                </span>
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-label="Close sidebar"
+              className="lg:hidden p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
 
-                  return (
-                    <div key={folder.id}>
-                      <div
-                        className="group relative flex items-center"
-                        style={{ paddingLeft: `${depth * 14}px` }}
-                        onDragOver={(e) => {
-                          if (
-                            e.dataTransfer.types.includes(
-                              "text/echoflow-note-id",
-                            )
-                          ) {
-                            e.preventDefault();
-                            setDropFolderId(folder.id);
-                          }
-                        }}
-                        onDragLeave={() => {
-                          if (dropFolderId === folder.id) setDropFolderId(null);
-                        }}
-                        onDrop={(e) => {
-                          e.preventDefault();
-                          setDropFolderId(null);
-                          const noteId = e.dataTransfer.getData(
-                            "text/echoflow-note-id",
-                          );
-                          const target = notes.find((n) => n.id === noteId);
-                          if (target) void handleMoveFolder(target, folder);
-                        }}
-                      >
-                        {kids.length > 0 && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setExpandedFolderIds((prev) => {
-                                const next = new Set(prev);
-                                if (next.has(folder.id)) next.delete(folder.id);
-                                else next.add(folder.id);
-                                return next;
-                              });
-                            }}
-                            aria-label={
-                              expanded
-                                ? "Collapse sub-folders"
-                                : "Expand sub-folders"
-                            }
-                            className="p-0.5 mr-0.5 rounded hover:bg-black/8 dark:hover:bg-white/10 text-[#6B7280] dark:text-[#9BA3B0] cursor-pointer shrink-0"
-                          >
-                            {expanded ? (
-                              <ChevronDown className="h-3 w-3" />
-                            ) : (
-                              <ChevronRight className="h-3 w-3" />
-                            )}
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingNoteId(null);
-                            setNavFilter(key);
-                            setMobileMenuOpen(false);
-                          }}
-                          className={`flex-1 min-w-0 flex items-center justify-between pl-2.5 pr-2 py-1.5 rounded-lg text-sm transition-colors cursor-pointer ${
-                            isDropTarget
-                              ? "ring-2 ring-[#E5A235] bg-[#E5A235]/15 font-medium text-[#14161A] dark:text-white"
-                              : active
-                                ? "bg-black/8 dark:bg-white/10 font-medium text-[#14161A] dark:text-white"
-                                : "text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5"
-                          }`}
-                        >
-                          <span className="flex items-center gap-2.5 truncate pr-5">
-                            <span
-                              className="h-2.5 w-2.5 rounded-sm shrink-0"
-                              style={{ backgroundColor: swatch }}
-                            />
-                            <span className="truncate">{folder.name}</span>
-                          </span>
-                          {count > 0 && (
-                            <span className="text-xs opacity-60 tabular-nums group-hover:opacity-0 transition-opacity">
-                              {count}
-                            </span>
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setFolderModalState({
-                              open: true,
-                              editing: folder,
-                            });
-                            setMobileMenuOpen(false);
-                          }}
-                          title={`Edit "${folder.name}" folder`}
-                          aria-label={`Edit ${folder.name} folder`}
-                          className="absolute right-1.5 p-1 rounded-md opacity-0 group-hover:opacity-100 focus:opacity-100 text-[#6B7280] dark:text-[#9BA3B0] hover:bg-black/8 dark:hover:bg-white/12 hover:text-[#14161A] dark:hover:text-white transition-opacity cursor-pointer"
-                        >
-                          <Pencil className="h-3 w-3" />
-                        </button>
-                      </div>
-                      {kids.length > 0 && expanded && (
-                        <div className="space-y-0.5 mt-0.5">
-                          {kids.map((kid) => renderFolderTree(kid, depth + 1))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                };
-
-                return rootFolders.map((rf) => renderFolderTree(rf, 0));
-              })()}
-
-              {orphanCategories.map(([cat, count]) => {
-                const key: NavFilter = `cat:${cat}`;
-                const active = !editingNoteId && navFilter === key;
-                const leadNote = activeNotes.find((n) => n.category === cat);
-                const swatch = resolvePalette(
-                  leadNote?.color ?? "amber",
-                  customPalettes,
-                ).swatch;
+          {/* Scrollable nav content */}
+          <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+            {/* Primary views */}
+            <nav className="space-y-0.5" aria-label="Library views">
+              {[
+                {
+                  id: "all" as NavFilter,
+                  label: "All Notes",
+                  icon: Layers,
+                  count: activeNotes.length,
+                },
+                {
+                  id: "drafts" as NavFilter,
+                  label: "Drafts",
+                  icon: FilePenLine,
+                  count: draftCount,
+                },
+                {
+                  id: "pinned" as NavFilter,
+                  label: "Pinned",
+                  icon: Pin,
+                  count: activeNotes.filter((n) => n.pinned).length,
+                },
+                {
+                  id: "reminders" as NavFilter,
+                  label: "Reminders",
+                  icon: CalendarClock,
+                  count: reminderCount,
+                },
+                {
+                  id: "encrypted" as NavFilter,
+                  label: "Encrypted Vault",
+                  icon: Lock,
+                  count: activeNotes.filter((n) => n.isEncrypted).length,
+                },
+                {
+                  id: "media" as NavFilter,
+                  label: "Media & Clips",
+                  icon: ImageIcon,
+                  count: activeNotes.filter((n) => n.attachments.length > 0)
+                    .length,
+                },
+                {
+                  id: "archived" as NavFilter,
+                  label: "Archive",
+                  icon: Archive,
+                  count: archivedCount,
+                },
+                {
+                  id: "trash" as NavFilter,
+                  label: "Trash",
+                  icon: Trash2,
+                  count: trashCount,
+                },
+              ].map((item) => {
+                const active = !editingNoteId && navFilter === item.id;
                 return (
                   <button
-                    key={cat}
+                    key={item.id}
                     type="button"
                     onClick={() => {
                       setEditingNoteId(null);
-                      setNavFilter(key);
+                      setNavFilter(item.id);
                       setMobileMenuOpen(false);
                     }}
-                    className={`w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-sm transition-colors cursor-pointer ${
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors cursor-pointer ${
                       active
-                        ? "bg-black/8 dark:bg-white/10 font-medium text-[#14161A] dark:text-white"
-                        : "text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5"
+                        ? "bg-black/8 dark:bg-white/10 font-semibold text-[#14161A] dark:text-white"
+                        : "text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white"
                     }`}
                   >
                     <span className="flex items-center gap-2.5 truncate">
-                      <span
-                        className="h-2.5 w-2.5 rounded-sm shrink-0"
-                        style={{ backgroundColor: swatch }}
-                      />
-                      <span className="truncate">{cat}</span>
+                      <item.icon className="h-4 w-4 shrink-0 opacity-80" />
+                      <span className="truncate">{item.label}</span>
                     </span>
-                    {count > 0 && (
-                      <span className="text-xs opacity-60 tabular-nums">
-                        {count}
+                    {item.count > 0 && (
+                      <span className="text-xs opacity-65 tabular-nums">
+                        {item.count}
                       </span>
                     )}
                   </button>
                 );
               })}
-            </div>
-          </div>
+            </nav>
 
-          {/* Clickable Tag Browser */}
-          {uniqueTags.length > 0 && (
-            <div className="px-3">
-              <div className="flex items-center justify-between mb-2">
+            {/* Custom Colored Folders (Nested Tree) */}
+            <div>
+              <div className="flex items-center justify-between px-3 mb-2">
                 <span className="text-xs font-medium text-[#6B7280] dark:text-[#7E8796]">
-                  Tags
+                  Folders
                 </span>
-                {tagFilter && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFolderModalState({ open: true, editing: null });
+                    setMobileMenuOpen(false);
+                  }}
+                  title="Create new folder"
+                  aria-label="Create new folder"
+                  className="p-1 -mr-1 rounded-md text-[#6B7280] dark:text-[#7E8796] hover:bg-black/6 dark:hover:bg-white/10 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
+                >
+                  <FolderPlus className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <div className="space-y-0.5">
+                {(() => {
+                  const renderFolderTree = (
+                    folder: NoteFolder,
+                    depth = 0,
+                  ): React.ReactNode => {
+                    const key: NavFilter = `cat:${folder.name}`;
+                    const active = !editingNoteId && navFilter === key;
+                    const descNames = descendantNamesByFolderName.get(
+                      folder.name,
+                    );
+                    let count = folderCounts.get(folder.name) ?? 0;
+                    if (descNames && descNames.size > 1) {
+                      count = 0;
+                      descNames.forEach((n) => {
+                        count += folderCounts.get(n) ?? 0;
+                      });
+                    }
+                    const kids = childrenByParent.get(folder.id) ?? [];
+                    const expanded = expandedFolderIds.has(folder.id);
+                    const swatch =
+                      folder.customHex ??
+                      resolvePalette(folder.color, customPalettes).swatch;
+                    const isDropTarget = dropFolderId === folder.id;
+
+                    return (
+                      <div key={folder.id}>
+                        <div
+                          className="group relative flex items-center"
+                          style={{ paddingLeft: `${depth * 14}px` }}
+                          onDragOver={(e) => {
+                            if (
+                              e.dataTransfer.types.includes(
+                                "text/echoflow-note-id",
+                              )
+                            ) {
+                              e.preventDefault();
+                              setDropFolderId(folder.id);
+                            }
+                          }}
+                          onDragLeave={() => {
+                            if (dropFolderId === folder.id)
+                              setDropFolderId(null);
+                          }}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            setDropFolderId(null);
+                            const noteId = e.dataTransfer.getData(
+                              "text/echoflow-note-id",
+                            );
+                            const target = notes.find((n) => n.id === noteId);
+                            if (target) void handleMoveFolder(target, folder);
+                          }}
+                        >
+                          {kids.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setExpandedFolderIds((prev) => {
+                                  const next = new Set(prev);
+                                  if (next.has(folder.id))
+                                    next.delete(folder.id);
+                                  else next.add(folder.id);
+                                  return next;
+                                });
+                              }}
+                              aria-label={
+                                expanded
+                                  ? "Collapse sub-folders"
+                                  : "Expand sub-folders"
+                              }
+                              className="p-0.5 mr-0.5 rounded hover:bg-black/8 dark:hover:bg-white/10 text-[#6B7280] dark:text-[#9BA3B0] cursor-pointer shrink-0"
+                            >
+                              {expanded ? (
+                                <ChevronDown className="h-3 w-3" />
+                              ) : (
+                                <ChevronRight className="h-3 w-3" />
+                              )}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingNoteId(null);
+                              setNavFilter(key);
+                              setMobileMenuOpen(false);
+                            }}
+                            className={`flex-1 min-w-0 flex items-center justify-between pl-2.5 pr-2 py-1.5 rounded-lg text-sm transition-colors cursor-pointer ${
+                              isDropTarget
+                                ? "ring-2 ring-[#E5A235] bg-[#E5A235]/15 font-medium text-[#14161A] dark:text-white"
+                                : active
+                                  ? "bg-black/8 dark:bg-white/10 font-medium text-[#14161A] dark:text-white"
+                                  : "text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5"
+                            }`}
+                          >
+                            <span className="flex items-center gap-2.5 truncate pr-5">
+                              <span
+                                className="h-2.5 w-2.5 rounded-sm shrink-0"
+                                style={{ backgroundColor: swatch }}
+                              />
+                              <span className="truncate">{folder.name}</span>
+                            </span>
+                            {count > 0 && (
+                              <span className="text-xs opacity-60 tabular-nums group-hover:opacity-0 transition-opacity">
+                                {count}
+                              </span>
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setFolderModalState({
+                                open: true,
+                                editing: folder,
+                              });
+                              setMobileMenuOpen(false);
+                            }}
+                            title={`Edit "${folder.name}" folder`}
+                            aria-label={`Edit ${folder.name} folder`}
+                            className="absolute right-1.5 p-1 rounded-md opacity-0 group-hover:opacity-100 focus:opacity-100 text-[#6B7280] dark:text-[#9BA3B0] hover:bg-black/8 dark:hover:bg-white/12 hover:text-[#14161A] dark:hover:text-white transition-opacity cursor-pointer"
+                          >
+                            <Pencil className="h-3 w-3" />
+                          </button>
+                        </div>
+                        {kids.length > 0 && expanded && (
+                          <div className="space-y-0.5 mt-0.5">
+                            {kids.map((kid) =>
+                              renderFolderTree(kid, depth + 1),
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  };
+
+                  return rootFolders.map((rf) => renderFolderTree(rf, 0));
+                })()}
+
+                {orphanCategories.map(([cat, count]) => {
+                  const key: NavFilter = `cat:${cat}`;
+                  const active = !editingNoteId && navFilter === key;
+                  const leadNote = activeNotes.find((n) => n.category === cat);
+                  const swatch = resolvePalette(
+                    leadNote?.color ?? "amber",
+                    customPalettes,
+                  ).swatch;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => {
+                        setEditingNoteId(null);
+                        setNavFilter(key);
+                        setMobileMenuOpen(false);
+                      }}
+                      className={`w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-sm transition-colors cursor-pointer ${
+                        active
+                          ? "bg-black/8 dark:bg-white/10 font-medium text-[#14161A] dark:text-white"
+                          : "text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5"
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5 truncate">
+                        <span
+                          className="h-2.5 w-2.5 rounded-sm shrink-0"
+                          style={{ backgroundColor: swatch }}
+                        />
+                        <span className="truncate">{cat}</span>
+                      </span>
+                      {count > 0 && (
+                        <span className="text-xs opacity-60 tabular-nums">
+                          {count}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Clickable Tag Browser */}
+            {uniqueTags.length > 0 && (
+              <div className="px-3">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-medium text-[#6B7280] dark:text-[#7E8796]">
+                    Tags
+                  </span>
+                  {tagFilter && (
+                    <button
+                      type="button"
+                      onClick={() => setTagFilter(null)}
+                      className="text-[11px] text-[#E5A235] hover:underline cursor-pointer"
+                    >
+                      Reset
+                    </button>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {uniqueTags.slice(0, 14).map(([tag, count]) => {
+                    const selected =
+                      tagFilter?.toLowerCase() === tag.toLowerCase();
+                    return (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => {
+                          setEditingNoteId(null);
+                          setTagFilter(selected ? null : tag);
+                          setMobileMenuOpen(false);
+                        }}
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] transition-colors cursor-pointer ${
+                          selected
+                            ? "bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] font-semibold"
+                            : "bg-black/[0.05] dark:bg-white/[0.07] text-[#525866] dark:text-[#9BA3B0] hover:text-[#14161A] dark:hover:text-white"
+                        }`}
+                      >
+                        <Hash className="h-2.5 w-2.5 opacity-70" />
+                        <span>{tag}</span>
+                        <span className="opacity-60 tabular-nums">{count}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Color Palette Filter */}
+            <div className="px-3">
+              <div className="flex items-center justify-between mb-2.5">
+                <span className="text-xs font-medium text-[#6B7280] dark:text-[#7E8796]">
+                  Palette Filter
+                </span>
+                {colorFilter && (
                   <button
                     type="button"
-                    onClick={() => setTagFilter(null)}
+                    onClick={() => setColorFilter(null)}
                     className="text-[11px] text-[#E5A235] hover:underline cursor-pointer"
                   >
                     Reset
                   </button>
                 )}
               </div>
-              <div className="flex flex-wrap gap-1.5">
-                {uniqueTags.slice(0, 14).map(([tag, count]) => {
-                  const selected =
-                    tagFilter?.toLowerCase() === tag.toLowerCase();
+              <div className="flex flex-wrap gap-2">
+                {BUILT_IN_COLOR_KEYS.map((k) => {
+                  const p = BUILT_IN_PALETTES[k];
+                  const selected = colorFilter === k;
                   return (
                     <button
-                      key={tag}
+                      key={k}
                       type="button"
+                      title={`${p.label} · ${p.suggestedTag}`}
                       onClick={() => {
                         setEditingNoteId(null);
-                        setTagFilter(selected ? null : tag);
-                        setMobileMenuOpen(false);
+                        setColorFilter(selected ? null : k);
                       }}
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] transition-colors cursor-pointer ${
+                      className={`h-5 w-5 rounded-md cursor-pointer transition-transform ${
                         selected
-                          ? "bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] font-semibold"
-                          : "bg-black/[0.05] dark:bg-white/[0.07] text-[#525866] dark:text-[#9BA3B0] hover:text-[#14161A] dark:hover:text-white"
+                          ? "ring-2 ring-[#E5A235] ring-offset-2 ring-offset-[#EFECE5] dark:ring-offset-[#111419] scale-110"
+                          : "hover:scale-110 opacity-85 hover:opacity-100"
                       }`}
-                    >
-                      <Hash className="h-2.5 w-2.5 opacity-70" />
-                      <span>{tag}</span>
-                      <span className="opacity-60 tabular-nums">{count}</span>
-                    </button>
+                      style={{ backgroundColor: p.swatch }}
+                    />
+                  );
+                })}
+                {customPalettes.map((cp) => {
+                  const key: NoteColorKey = `custom:${cp.id}`;
+                  const selected = colorFilter === key;
+                  return (
+                    <button
+                      key={cp.id}
+                      type="button"
+                      title={cp.name}
+                      onClick={() => {
+                        setEditingNoteId(null);
+                        setColorFilter(selected ? null : key);
+                      }}
+                      className={`h-5 w-5 rounded-md cursor-pointer transition-transform ${
+                        selected
+                          ? "ring-2 ring-[#E5A235] ring-offset-2 scale-110"
+                          : "hover:scale-110 opacity-85 hover:opacity-100"
+                      }`}
+                      style={{ backgroundColor: cp.accent }}
+                    />
                   );
                 })}
               </div>
             </div>
-          )}
 
-          {/* Color Palette Filter */}
-          <div className="px-3">
-            <div className="flex items-center justify-between mb-2.5">
-              <span className="text-xs font-medium text-[#6B7280] dark:text-[#7E8796]">
-                Palette Filter
-              </span>
-              {colorFilter && (
-                <button
-                  type="button"
-                  onClick={() => setColorFilter(null)}
-                  className="text-[11px] text-[#E5A235] hover:underline cursor-pointer"
-                >
-                  Reset
-                </button>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {BUILT_IN_COLOR_KEYS.map((k) => {
-                const p = BUILT_IN_PALETTES[k];
-                const selected = colorFilter === k;
-                return (
-                  <button
-                    key={k}
-                    type="button"
-                    title={`${p.label} · ${p.suggestedTag}`}
-                    onClick={() => {
-                      setEditingNoteId(null);
-                      setColorFilter(selected ? null : k);
-                    }}
-                    className={`h-5 w-5 rounded-md cursor-pointer transition-transform ${
-                      selected
-                        ? "ring-2 ring-[#E5A235] ring-offset-2 ring-offset-[#EFECE5] dark:ring-offset-[#111419] scale-110"
-                        : "hover:scale-110 opacity-85 hover:opacity-100"
-                    }`}
-                    style={{ backgroundColor: p.swatch }}
-                  />
-                );
-              })}
-              {customPalettes.map((cp) => {
-                const key: NoteColorKey = `custom:${cp.id}`;
-                const selected = colorFilter === key;
-                return (
-                  <button
-                    key={cp.id}
-                    type="button"
-                    title={cp.name}
-                    onClick={() => {
-                      setEditingNoteId(null);
-                      setColorFilter(selected ? null : key);
-                    }}
-                    className={`h-5 w-5 rounded-md cursor-pointer transition-transform ${
-                      selected
-                        ? "ring-2 ring-[#E5A235] ring-offset-2 scale-110"
-                        : "hover:scale-110 opacity-85 hover:opacity-100"
-                    }`}
-                    style={{ backgroundColor: cp.accent }}
-                  />
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Studio Tools */}
-          <div className="pt-3 border-t border-black/8 dark:border-white/8 space-y-1">
-            <button
-              type="button"
-              onClick={() => {
-                setShowTemplates(true);
-                setMobileMenuOpen(false);
-              }}
-              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
-            >
-              <Sparkles className="h-4 w-4 shrink-0 text-[#E5A235]" />
-              <span className="truncate">Templates</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                handleOpenGlobalFlashcards();
-                setMobileMenuOpen(false);
-              }}
-              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
-            >
-              <GraduationCap className="h-4 w-4 shrink-0 opacity-80" />
-              <span className="truncate">Study Flashcards</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setShowScratchpad((v) => !v);
-                setMobileMenuOpen(false);
-              }}
-              className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
-            >
-              <span className="flex items-center gap-2.5 truncate">
-                <StickyNote className="h-4 w-4 shrink-0 opacity-80" />
-                <span className="truncate">Scratchpad</span>
-              </span>
-              {scratchpad.trim() && (
-                <span className="h-1.5 w-1.5 rounded-full bg-[#E5A235]" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setShowImportModal(true);
-                setMobileMenuOpen(false);
-              }}
-              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
-            >
-              <FolderInput className="h-4 w-4 shrink-0 opacity-80" />
-              <span className="truncate">Import Markdown</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setShowSoundscapes(true);
-                setMobileMenuOpen(false);
-              }}
-              className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
-            >
-              <span className="flex items-center gap-2.5 truncate">
-                <Headphones
-                  className={`h-4 w-4 shrink-0 ${audioPlaying ? "text-[#E5A235]" : ""}`}
-                />
-                <span className="truncate">Focus & Audio</span>
-              </span>
-              {timerRunning && (
-                <span className="font-mono tabular-nums text-xs text-[#E5A235]">
-                  {formatClock(timerSeconds)}
-                </span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setThinkTarget({ note: null, content: "" });
-                setMobileMenuOpen(false);
-              }}
-              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
-            >
-              <Brain className="h-4 w-4 shrink-0 text-[#E5A235]" />
-              <span className="truncate">Deep Think</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setShowSyncModal(true);
-                setMobileMenuOpen(false);
-              }}
-              className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
-            >
-              <span className="flex items-center gap-2.5 truncate">
-                {isOnline ? (
-                  <Cloud className="h-4 w-4 shrink-0 text-emerald-500" />
-                ) : (
-                  <CloudOff className="h-4 w-4 shrink-0 text-amber-500" />
-                )}
-                <span className="truncate">
-                  {isOnline ? "Cloud Sync" : "Offline Mode"}
-                </span>
-              </span>
-              {pendingCount > 0 && (
-                <span className="text-xs font-mono tabular-nums text-amber-500">
-                  {pendingCount}
-                </span>
-              )}
-            </button>
-
-            <PWAInstallButton onNotify={notify} />
-          </div>
-
-          {/* Quiet Daily Writing Streak & Goal */}
-          <div className="px-3 pt-2 border-t border-black/8 dark:border-white/8">
-            <div className="flex items-center justify-between text-[11px] text-[#6B7280] dark:text-[#8E96A4] mb-1.5 tabular-nums">
-              <span className="inline-flex items-center gap-1 font-medium">
-                <Flame className="h-3 w-3 text-[var(--echo-accent)]" />
-                {streakDays}d streak
-              </span>
-              <span>
-                {todayWords}/{dailyWordGoal}w
-              </span>
-            </div>
-            <div className="h-1.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
-              <div
-                className="h-full bg-[var(--echo-accent)] transition-all duration-300"
-                style={{
-                  width: `${Math.min(100, Math.round((todayWords / Math.max(1, dailyWordGoal)) * 100))}%`,
-                }}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Compact Settings, Show Care, Cloud Account & Footer */}
-        <div className="px-3 py-3 border-t border-black/8 dark:border-white/8 space-y-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => {
-              setShowSupportModal(true);
-              setMobileMenuOpen(false);
-            }}
-            className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-[#4B5563] dark:text-[#C4CBD6] hover:bg-black/6 dark:hover:bg-white/8 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
-          >
-            <span className="inline-flex items-center gap-2">
-              <Heart className="h-3.5 w-3.5 text-rose-500" />
-              <span>Show Care</span>
-            </span>
-            <span className="text-[10px] text-[#6B7280] dark:text-[#8E96A4]">
-              bKash · Nagad
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setSettingsTab("appearance");
-              setMobileMenuOpen(false);
-            }}
-            className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-[#4B5563] dark:text-[#C4CBD6] hover:bg-black/6 dark:hover:bg-white/8 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
-          >
-            <span className="inline-flex items-center gap-2">
-              <Settings className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
-              <span>Settings</span>
-            </span>
-            <span className="text-[10px] text-[#6B7280] dark:text-[#8E96A4]">
-              Colors &amp; Name
-            </span>
-          </button>
-
-          {authUser ? (
-            <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-black/[0.04] dark:bg-white/[0.05]">
-              <div className="min-w-0">
-                <div className="text-[11px] font-medium truncate flex items-center gap-1.5">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" />
-                  Cloud synced
-                </div>
-                <div className="text-[10px] text-[#6B7280] dark:text-[#8E96A4] truncate">
-                  {authUser.email}
-                </div>
-              </div>
+            {/* Studio Tools */}
+            <div className="pt-3 border-t border-black/8 dark:border-white/8 space-y-1">
               <button
                 type="button"
-                onClick={() => void handleSignOut()}
-                title="Sign out"
-                aria-label="Sign out"
-                className="p-1.5 rounded-lg text-[#6B7280] dark:text-[#8E96A4] hover:bg-black/8 dark:hover:bg-white/10 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+                onClick={() => {
+                  setShowTemplates(true);
+                  setMobileMenuOpen(false);
+                }}
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
               >
-                <LogOut className="h-3.5 w-3.5" />
+                <Sparkles className="h-4 w-4 shrink-0 text-[#E5A235]" />
+                <span className="truncate">Templates</span>
               </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  handleOpenGlobalFlashcards();
+                  setMobileMenuOpen(false);
+                }}
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
+              >
+                <GraduationCap className="h-4 w-4 shrink-0 opacity-80" />
+                <span className="truncate">Study Flashcards</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowScratchpad((v) => !v);
+                  setMobileMenuOpen(false);
+                }}
+                className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
+              >
+                <span className="flex items-center gap-2.5 truncate">
+                  <StickyNote className="h-4 w-4 shrink-0 opacity-80" />
+                  <span className="truncate">Scratchpad</span>
+                </span>
+                {scratchpad.trim() && (
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#E5A235]" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowImportModal(true);
+                  setMobileMenuOpen(false);
+                }}
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
+              >
+                <FolderInput className="h-4 w-4 shrink-0 opacity-80" />
+                <span className="truncate">Import Markdown</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowSoundscapes(true);
+                  setMobileMenuOpen(false);
+                }}
+                className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
+              >
+                <span className="flex items-center gap-2.5 truncate">
+                  <Headphones
+                    className={`h-4 w-4 shrink-0 ${audioPlaying ? "text-[#E5A235]" : ""}`}
+                  />
+                  <span className="truncate">Focus & Audio</span>
+                </span>
+                {timerRunning && (
+                  <span className="font-mono tabular-nums text-xs text-[#E5A235]">
+                    {formatClock(timerSeconds)}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setThinkTarget({ note: null, content: "" });
+                  setMobileMenuOpen(false);
+                }}
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
+              >
+                <Brain className="h-4 w-4 shrink-0 text-[#E5A235]" />
+                <span className="truncate">Deep Think</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowSyncModal(true);
+                  setMobileMenuOpen(false);
+                }}
+                className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
+              >
+                <span className="flex items-center gap-2.5 truncate">
+                  {isOnline ? (
+                    <Cloud className="h-4 w-4 shrink-0 text-emerald-500" />
+                  ) : (
+                    <CloudOff className="h-4 w-4 shrink-0 text-amber-500" />
+                  )}
+                  <span className="truncate">
+                    {isOnline ? "Cloud Sync" : "Offline Mode"}
+                  </span>
+                </span>
+                {pendingCount > 0 && (
+                  <span className="text-xs font-mono tabular-nums text-amber-500">
+                    {pendingCount}
+                  </span>
+                )}
+              </button>
+
+              <PWAInstallButton onNotify={notify} />
             </div>
-          ) : (
+
+            {/* Quiet Daily Writing Streak & Goal */}
+            <div className="px-3 pt-2 border-t border-black/8 dark:border-white/8">
+              <div className="flex items-center justify-between text-[11px] text-[#6B7280] dark:text-[#8E96A4] mb-1.5 tabular-nums">
+                <span className="inline-flex items-center gap-1 font-medium">
+                  <Flame className="h-3 w-3 text-[var(--echo-accent)]" />
+                  {streakDays}d streak
+                </span>
+                <span>
+                  {todayWords}/{dailyWordGoal}w
+                </span>
+              </div>
+              <div className="h-1.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+                <div
+                  className="h-full bg-[var(--echo-accent)] transition-all duration-300"
+                  style={{
+                    width: `${Math.min(100, Math.round((todayWords / Math.max(1, dailyWordGoal)) * 100))}%`,
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Compact Settings, Show Care, Cloud Account & Footer */}
+          <div className="px-3 py-3 border-t border-black/8 dark:border-white/8 space-y-1.5 shrink-0">
             <button
               type="button"
               onClick={() => {
-                setAuthModalMode("login");
+                setShowSupportModal(true);
                 setMobileMenuOpen(false);
               }}
-              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] hover:opacity-90 transition-opacity cursor-pointer"
+              className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-[#4B5563] dark:text-[#C4CBD6] hover:bg-black/6 dark:hover:bg-white/8 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
             >
-              <LogIn className="h-3.5 w-3.5" />
-              Sign in for cloud save
+              <span className="inline-flex items-center gap-2">
+                <Heart className="h-3.5 w-3.5 text-rose-500" />
+                <span>Show Care</span>
+              </span>
+              <span className="text-[10px] text-[#6B7280] dark:text-[#8E96A4]">
+                bKash · Nagad
+              </span>
             </button>
-          )}
 
-          <div className="px-2 pt-0.5 text-[11px] text-[#6B7280] dark:text-[#7E8796]">
-            Powered by Octesy
+            <button
+              type="button"
+              onClick={() => {
+                setSettingsTab("appearance");
+                setMobileMenuOpen(false);
+              }}
+              className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-[#4B5563] dark:text-[#C4CBD6] hover:bg-black/6 dark:hover:bg-white/8 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-2">
+                <Settings className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                <span>Settings</span>
+              </span>
+              <span className="text-[10px] text-[#6B7280] dark:text-[#8E96A4]">
+                Colors &amp; Name
+              </span>
+            </button>
+
+            {authUser ? (
+              <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-black/[0.04] dark:bg-white/[0.05]">
+                <div className="min-w-0">
+                  <div className="text-[11px] font-medium truncate flex items-center gap-1.5">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" />
+                    Cloud synced
+                  </div>
+                  <div className="text-[10px] text-[#6B7280] dark:text-[#8E96A4] truncate">
+                    {authUser.email}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleSignOut()}
+                  title="Sign out"
+                  aria-label="Sign out"
+                  className="p-1.5 rounded-lg text-[#6B7280] dark:text-[#8E96A4] hover:bg-black/8 dark:hover:bg-white/10 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthModalMode("login");
+                  setMobileMenuOpen(false);
+                }}
+                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] hover:opacity-90 transition-opacity cursor-pointer"
+              >
+                <LogIn className="h-3.5 w-3.5" />
+                Sign in for cloud save
+              </button>
+            )}
+
+            <div className="px-2 pt-0.5 text-[11px] text-[#6B7280] dark:text-[#7E8796]">
+              Powered by Octesy
+            </div>
           </div>
-        </div>
-      </aside>
+        </aside>
 
-      {/* Main Content Area */}
-      <main className="flex-1 min-w-0 flex flex-col h-full overflow-hidden">
-        {editingNote ? (
-          <NoteEditor
-            key={editingNote.id}
-            note={editingNote}
-            allNotes={notes}
-            initialContent={
-              editingNote.isEncrypted
-                ? (decryptedMap[editingNote.id] ?? "")
-                : editingNote.content
-            }
-            isDark={isDark}
-            isOnline={isOnline}
-            isAuthenticated={isAuthenticated}
-            localAutoSave={Boolean(localProfile.localAutoSave)}
-            defaultReminderLeadMinutes={
-              localProfile.defaultReminderLeadMinutes ?? 10
-            }
-            customPalettes={customPalettes}
-            folders={folders}
-            timerRunning={timerRunning}
-            timerClock={formatClock(timerSeconds)}
-            audioPlaying={audioPlaying}
-            onSaveDraft={(u, plain) => void handleSaveEditorDraft(u, plain)}
-            onBack={() => setEditingNoteId(null)}
-            onOpenNewFolder={() =>
-              setFolderModalState({ open: true, editing: null })
-            }
-            onNavigateWikiLink={handleNavigateWikiLink}
-            onSelectNote={(n) => setEditingNoteId(n.id)}
-            onOpenEncrypt={(n) => setEncryptTarget(n)}
-            onOpenShare={(n, c) => setShareTarget({ note: n, content: c })}
-            onOpenThink={(n, c) => setThinkTarget({ note: n, content: c })}
-            onStudyFlashcards={(cards, title) =>
-              setFlashcardTarget({ cards, title })
-            }
-            onOpenSoundscapes={() => setShowSoundscapes(true)}
-            onNotify={notify}
-          />
-        ) : (
-          <>
-            {/* Clean Single-Row Top Bar: Name Left · Search Center · Actions Right */}
-            <header className="h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 border-b border-black/8 dark:border-white/8 shrink-0 no-print">
-              {/* Left: Mobile menu + Prominent User Name & Avatar */}
-              <div className="flex items-center gap-2.5 min-w-0 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setMobileMenuOpen(true)}
-                  aria-label="Open menu"
-                  className="lg:hidden p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer shrink-0"
-                >
-                  <Menu className="h-4 w-4" />
-                </button>
+        {/* Main Content Area */}
+        <main className="flex-1 min-w-0 flex flex-col h-full overflow-hidden">
+          {editingNote ? (
+            <NoteEditor
+              key={editingNote.id}
+              note={editingNote}
+              allNotes={notes}
+              initialContent={
+                editingNote.isEncrypted
+                  ? (decryptedMap[editingNote.id] ?? "")
+                  : editingNote.content
+              }
+              isDark={isDark}
+              isOnline={isOnline}
+              isAuthenticated={isAuthenticated}
+              localAutoSave={Boolean(localProfile.localAutoSave)}
+              defaultReminderLeadMinutes={
+                localProfile.defaultReminderLeadMinutes ?? 10
+              }
+              editorMaxWidth={localProfile.editorMaxWidth ?? "standard"}
+              spellCheck={localProfile.editorSpellCheck !== false}
+              customPalettes={customPalettes}
+              folders={folders}
+              timerRunning={timerRunning}
+              timerClock={formatClock(timerSeconds)}
+              audioPlaying={audioPlaying}
+              onSaveDraft={(u, plain) => void handleSaveEditorDraft(u, plain)}
+              onBack={() => setEditingNoteId(null)}
+              onOpenNewFolder={() =>
+                setFolderModalState({ open: true, editing: null })
+              }
+              onNavigateWikiLink={handleNavigateWikiLink}
+              onSelectNote={(n) => openNoteTab(n.id)}
+              openTabs={openTabsList}
+              onSelectTab={(n) => openNoteTab(n.id)}
+              onCloseTab={closeNoteTab}
+              onOpenEncrypt={(n) => setEncryptTarget(n)}
+              onOpenShare={(n, c) => setShareTarget({ note: n, content: c })}
+              onOpenThink={(n, c) => setThinkTarget({ note: n, content: c })}
+              onStudyFlashcards={(cards, title) =>
+                setFlashcardTarget({ cards, title })
+              }
+              onOpenSoundscapes={() => setShowSoundscapes(true)}
+              onNotify={notify}
+            />
+          ) : (
+            <>
+              {/* Clean Single-Row Top Bar: Name Left · Search Center · Actions Right */}
+              <header className="h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 border-b border-black/8 dark:border-white/8 shrink-0 no-print">
+                {/* Left: Mobile menu + Prominent User Name & Avatar */}
+                <div className="flex items-center gap-2.5 min-w-0 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setMobileMenuOpen(true)}
+                    aria-label="Open menu"
+                    className="lg:hidden p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer shrink-0"
+                  >
+                    <Menu className="h-4 w-4" />
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => setSettingsTab("profile")}
-                  title="Edit profile & appearance"
-                  className="group inline-flex items-center gap-2.5 min-w-0 px-2 py-1.5 -ml-2 rounded-xl hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors cursor-pointer text-left"
-                >
-                  <div className="h-8 w-8 rounded-lg bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] flex items-center justify-center text-xs font-bold shrink-0 shadow-xs">
-                    {getInitials(activeDisplayName)}
-                  </div>
-                  <div className="hidden sm:flex flex-col min-w-0 leading-tight">
-                    <span className="text-[10.5px] font-medium text-[var(--echo-accent)] truncate">
-                      {getGreeting()}
-                    </span>
-                    <span className="text-sm font-semibold tracking-tight truncate group-hover:opacity-90">
-                      {activeDisplayName || "Set your name"}
-                    </span>
-                  </div>
-                </button>
-              </div>
+                  <button
+                    type="button"
+                    onClick={() => setSettingsTab("profile")}
+                    title="Edit profile & appearance"
+                    className="group inline-flex items-center gap-2.5 min-w-0 px-2 py-1.5 -ml-2 rounded-xl hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors cursor-pointer text-left"
+                  >
+                    <div className="h-8 w-8 rounded-lg bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] flex items-center justify-center text-xs font-bold shrink-0 shadow-xs">
+                      {getInitials(activeDisplayName)}
+                    </div>
+                    <div className="hidden sm:flex flex-col min-w-0 leading-tight">
+                      <span className="text-[10.5px] font-medium text-[var(--echo-accent)] truncate">
+                        {getGreeting()}
+                      </span>
+                      <span className="text-sm font-semibold tracking-tight truncate group-hover:opacity-90">
+                        {activeDisplayName || "Set your name"}
+                      </span>
+                    </div>
+                  </button>
+                </div>
 
-              {/* Center: Instant Keyword Search */}
-              <div className="relative flex-1 min-w-[140px] max-w-md mx-auto">
-                <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6B7280] dark:text-[#7E8796]" />
-                <input
-                  ref={searchInputRef}
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search notes, tags, or keywords… (Ctrl+K)"
-                  className="w-full h-9 pl-9 pr-3 rounded-lg border border-black/10 dark:border-white/10 bg-white/80 dark:bg-[#151820] text-sm placeholder:text-[#8E96A4] focus:outline-none focus:ring-2 focus:ring-[var(--echo-accent)]"
-                />
-              </div>
+                {/* Center: Instant Keyword Search */}
+                <div className="relative flex-1 min-w-[140px] max-w-md mx-auto">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6B7280] dark:text-[#7E8796]" />
+                  <input
+                    ref={searchInputRef}
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search notes, tags, or keywords… (Ctrl+K)"
+                    className="w-full h-9 pl-9 pr-3 rounded-lg border border-black/10 dark:border-white/10 bg-white/80 dark:bg-[#151820] text-sm placeholder:text-[#8E96A4] focus:outline-none focus:ring-2 focus:ring-[var(--echo-accent)]"
+                  />
+                </div>
 
-              {/* Right: Workspace Actions */}
-              <div className="flex items-center justify-end gap-1.5 sm:gap-2 shrink-0">
-                {/* Command Palette shortcut */}
-                <button
-                  type="button"
-                  onClick={() => setShowCommandPalette(true)}
-                  title="Command Palette (Ctrl+Shift+P)"
-                  aria-label="Open Command Palette"
-                  className="hidden lg:inline-flex p-2 rounded-lg border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/8 transition-colors cursor-pointer shrink-0"
-                >
-                  <Command className="h-4 w-4" />
-                </button>
+                {/* Right: Workspace Actions */}
+                <div className="flex items-center justify-end gap-1.5 sm:gap-2 shrink-0">
+                  {/* Command Palette shortcut */}
+                  <button
+                    type="button"
+                    onClick={() => setShowCommandPalette(true)}
+                    title="Command Palette (Ctrl+Shift+P)"
+                    aria-label="Open Command Palette"
+                    className="hidden lg:inline-flex p-2 rounded-lg border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/8 transition-colors cursor-pointer shrink-0"
+                  >
+                    <Command className="h-4 w-4" />
+                  </button>
 
-                {/* Bulk select toggle */}
-                {navFilter !== "reminders" &&
-                  viewMode !== "graph" &&
-                  viewMode !== "calendar" &&
-                  filteredNotes.length > 0 && (
+                  {/* Bulk select toggle */}
+                  {navFilter !== "reminders" &&
+                    viewMode !== "graph" &&
+                    viewMode !== "calendar" &&
+                    filteredNotes.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (selectionMode) clearSelection();
+                          else setSelectionMode(true);
+                        }}
+                        title="Bulk select notes"
+                        aria-label="Bulk select notes"
+                        className={`hidden md:inline-flex p-2 rounded-lg border transition-colors cursor-pointer shrink-0 ${
+                          selectionMode
+                            ? "border-[#E5A235] bg-[#E5A235]/15 text-[#E5A235]"
+                            : "border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/8"
+                        }`}
+                      >
+                        <CheckSquare className="h-4 w-4" />
+                      </button>
+                    )}
+
+                  {/* View mode segmented switcher */}
+                  {navFilter !== "reminders" && (
+                    <div className="hidden sm:flex items-center gap-0.5 p-0.5 rounded-lg border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.04]">
+                      {(
+                        [
+                          {
+                            id: "stacked" as ViewMode,
+                            icon: Layers,
+                            label: "Stacked",
+                          },
+                          {
+                            id: "grid" as ViewMode,
+                            icon: LayoutGrid,
+                            label: "Grid",
+                          },
+                          { id: "list" as ViewMode, icon: List, label: "List" },
+                          {
+                            id: "board" as ViewMode,
+                            icon: Columns3,
+                            label: "Board",
+                          },
+                          {
+                            id: "calendar" as ViewMode,
+                            icon: CalendarDays,
+                            label: "Calendar",
+                          },
+                          {
+                            id: "graph" as ViewMode,
+                            icon: Network,
+                            label: "Graph",
+                          },
+                        ] as const
+                      ).map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => setViewMode(m.id)}
+                          title={`${m.label} view`}
+                          className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                            viewMode === m.id
+                              ? "bg-white dark:bg-[#222732] text-[#14161A] dark:text-white shadow-xs"
+                              : "text-[#6B7280] dark:text-[#8E96A4] hover:text-[#14161A] dark:hover:text-white"
+                          }`}
+                        >
+                          <m.icon className="h-3.5 w-3.5" />
+                          <span className="hidden 2xl:inline">{m.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Quick Lock Vault button (when PIN active) */}
+                  {localProfile.pinHash && (
                     <button
                       type="button"
-                      onClick={() => {
-                        if (selectionMode) clearSelection();
-                        else setSelectionMode(true);
-                      }}
-                      title="Bulk select notes"
-                      aria-label="Bulk select notes"
-                      className={`hidden md:inline-flex p-2 rounded-lg border transition-colors cursor-pointer shrink-0 ${
-                        selectionMode
-                          ? "border-[#E5A235] bg-[#E5A235]/15 text-[#E5A235]"
-                          : "border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/8"
-                      }`}
+                      onClick={() => setVaultLocked(true)}
+                      title="Lock Vault Now"
+                      aria-label="Lock Vault"
+                      className="p-2 rounded-lg border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/8 transition-colors cursor-pointer shrink-0"
                     >
-                      <CheckSquare className="h-4 w-4" />
+                      <Lock className="h-4 w-4" />
                     </button>
                   )}
 
-                {/* View mode segmented switcher */}
-                {navFilter !== "reminders" && (
-                  <div className="hidden sm:flex items-center gap-0.5 p-0.5 rounded-lg border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.04]">
-                    {(
-                      [
-                        {
-                          id: "stacked" as ViewMode,
-                          icon: Layers,
-                          label: "Stacked",
-                        },
-                        {
-                          id: "grid" as ViewMode,
-                          icon: LayoutGrid,
-                          label: "Grid",
-                        },
-                        { id: "list" as ViewMode, icon: List, label: "List" },
-                        {
-                          id: "board" as ViewMode,
-                          icon: Columns3,
-                          label: "Board",
-                        },
-                        {
-                          id: "calendar" as ViewMode,
-                          icon: CalendarDays,
-                          label: "Calendar",
-                        },
-                        {
-                          id: "graph" as ViewMode,
-                          icon: Network,
-                          label: "Graph",
-                        },
-                      ] as const
-                    ).map((m) => (
-                      <button
-                        key={m.id}
-                        type="button"
-                        onClick={() => setViewMode(m.id)}
-                        title={`${m.label} view`}
-                        className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                          viewMode === m.id
-                            ? "bg-white dark:bg-[#222732] text-[#14161A] dark:text-white shadow-xs"
-                            : "text-[#6B7280] dark:text-[#8E96A4] hover:text-[#14161A] dark:hover:text-white"
-                        }`}
-                      >
-                        <m.icon className="h-3.5 w-3.5" />
-                        <span className="hidden 2xl:inline">{m.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                {/* Quick Lock Vault button (when PIN active) */}
-                {localProfile.pinHash && (
+                  {/* Dark / Light theme toggle */}
                   <button
                     type="button"
-                    onClick={() => setVaultLocked(true)}
-                    title="Lock Vault Now"
-                    aria-label="Lock Vault"
-                    className="p-2 rounded-lg border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/8 transition-colors cursor-pointer shrink-0"
-                  >
-                    <Lock className="h-4 w-4" />
-                  </button>
-                )}
-
-                {/* Dark / Light theme toggle */}
-                <button
-                  type="button"
-                  onClick={() =>
-                    setTheme((t) => {
-                      const next: "dark" | "light" =
-                        t === "dark" ? "light" : "dark";
-                      setLocalProfile((prev) => {
-                        const updated: LocalProfile = { ...prev, theme: next };
-                        saveLocalProfile(updated);
-                        return updated;
-                      });
-                      return next;
-                    })
-                  }
-                  aria-label={
-                    isDark ? "Switch to light mode" : "Switch to dark mode"
-                  }
-                  className="p-2 rounded-lg border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/8 transition-colors cursor-pointer shrink-0"
-                >
-                  {isDark ? (
-                    <Sun className="h-4 w-4" />
-                  ) : (
-                    <Moon className="h-4 w-4" />
-                  )}
-                </button>
-
-                {/* Settings menu button */}
-                <button
-                  type="button"
-                  onClick={() => setSettingsTab("appearance")}
-                  title="Settings & Appearance"
-                  aria-label="Open Settings"
-                  className="p-2 rounded-lg border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/8 transition-colors cursor-pointer shrink-0"
-                >
-                  <Settings className="h-4 w-4" />
-                </button>
-
-                {/* Primary CTA */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (navFilter === "reminders") {
-                      const input = document.getElementById(
-                        "quick-reminder-input",
-                      );
-                      if (input instanceof HTMLInputElement) {
-                        input.scrollIntoView({
-                          behavior: "smooth",
-                          block: "center",
+                    onClick={() =>
+                      setTheme((t) => {
+                        const next: "dark" | "light" =
+                          t === "dark" ? "light" : "dark";
+                        setLocalProfile((prev) => {
+                          const updated: LocalProfile = {
+                            ...prev,
+                            theme: next,
+                          };
+                          saveLocalProfile(updated);
+                          return updated;
                         });
-                        input.focus();
-                      }
-                      return;
-                    }
-                    void handleCreateNote(
-                      navFilter.startsWith("cat:")
-                        ? navFilter.slice(4)
-                        : "Ideas",
-                      "",
-                      "",
-                      navFilter === "drafts",
-                    );
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] hover:opacity-90 transition-opacity cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  <Plus className="h-4 w-4" />
-                  <span>
-                    {navFilter === "reminders"
-                      ? "New Reminder"
-                      : navFilter === "drafts"
-                        ? "New Draft"
-                        : "New Note"}
-                  </span>
-                </button>
-              </div>
-            </header>
-
-            {/* Workspace Canvas */}
-            <div className="flex-1 overflow-y-auto px-4 sm:px-8 lg:px-10 py-8">
-              <div className="max-w-7xl mx-auto">
-                {/* Quiet Editorial Section Header */}
-                <div className="flex flex-wrap items-baseline justify-between gap-4 mb-8">
-                  <div>
-                    {navFilter === "all" && activeDisplayName && (
-                      <p className="text-xs font-medium text-[var(--echo-accent)] mb-1">
-                        {getGreeting()}, {activeDisplayName}
-                      </p>
-                    )}
-                    <div className="flex items-center gap-2.5">
-                      {activeFolder && (
-                        <span
-                          className="h-3.5 w-3.5 rounded-sm shrink-0"
-                          style={{
-                            backgroundColor:
-                              activeFolder.customHex ??
-                              resolvePalette(activeFolder.color, customPalettes)
-                                .swatch,
-                          }}
-                        />
-                      )}
-                      <h1
-                        className="text-2xl sm:text-3xl font-semibold tracking-tight"
-                        style={{ fontFamily: "var(--font-display)" }}
-                      >
-                        {activeHeading}
-                      </h1>
-                    </div>
-                    <p className="mt-1 text-xs text-[#6B7280] dark:text-[#8E96A4] tabular-nums">
-                      {navFilter === "reminders" ? (
-                        <>
-                          {reminderCount}{" "}
-                          {reminderCount === 1
-                            ? "active reminder"
-                            : "active reminders"}
-                        </>
-                      ) : (
-                        <>
-                          {filteredNotes.length}{" "}
-                          {navFilter === "drafts"
-                            ? filteredNotes.length === 1
-                              ? "draft"
-                              : "drafts"
-                            : filteredNotes.length === 1
-                              ? "note"
-                              : "notes"}
-                        </>
-                      )}
-                      {colorFilter && (
-                        <>
-                          <span aria-hidden="true"> · </span>
-                          <span>
-                            {resolvePalette(colorFilter, customPalettes).label}
-                          </span>
-                        </>
-                      )}
-                      {tagFilter && (
-                        <>
-                          <span aria-hidden="true"> · </span>
-                          <span>#{tagFilter}</span>
-                        </>
-                      )}
-                      {searchQuery.trim() && (
-                        <>
-                          <span aria-hidden="true"> · </span>
-                          <span>
-                            matching &ldquo;{searchQuery.trim()}&rdquo;
-                          </span>
-                        </>
-                      )}
-                      {!isAuthenticated ? (
-                        <>
-                          <span aria-hidden="true"> · </span>
-                          <span>
-                            {localProfile.localAutoSave ? (
-                              "Saved on this device"
-                            ) : (
-                              <>
-                                Local session ·{" "}
-                                <button
-                                  type="button"
-                                  onClick={() => setAuthModalMode("signup")}
-                                  className="text-[var(--echo-accent)] hover:underline underline-offset-2 cursor-pointer font-medium"
-                                >
-                                  Sign in for cloud save
-                                </button>
-                              </>
-                            )}
-                          </span>
-                        </>
-                      ) : !isOnline ? (
-                        <>
-                          <span aria-hidden="true"> · </span>
-                          <span className="text-amber-500">
-                            Offline (syncs on reconnect)
-                          </span>
-                        </>
-                      ) : null}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-4">
-                    {navFilter === "trash" &&
-                      trashCount > 0 &&
-                      (!confirmEmptyTrash ? (
-                        <button
-                          type="button"
-                          onClick={() => setConfirmEmptyTrash(true)}
-                          className="inline-flex items-center gap-1.5 text-xs font-medium text-rose-600 dark:text-rose-400 hover:underline cursor-pointer whitespace-nowrap"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          Empty Trash
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => void handleEmptyTrash()}
-                          className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700 cursor-pointer whitespace-nowrap"
-                        >
-                          Confirm empty ({trashCount})
-                        </button>
-                      ))}
-                    {activeFolder && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setFolderModalState({
-                            open: true,
-                            editing: activeFolder,
-                          })
-                        }
-                        className="inline-flex items-center gap-1.5 text-xs text-[#6B7280] dark:text-[#98A0AE] hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer whitespace-nowrap"
-                      >
-                        <Pencil className="h-3 w-3" />
-                        Edit folder
-                      </button>
-                    )}
-                    {(colorFilter ||
-                      tagFilter ||
-                      searchQuery.trim() ||
-                      navFilter !== "all") && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setColorFilter(null);
-                          setTagFilter(null);
-                          setSearchQuery("");
-                          setNavFilter("all");
-                          setConfirmEmptyTrash(false);
-                        }}
-                        className="text-xs text-[#6B7280] dark:text-[#98A0AE] hover:text-[#14161A] dark:hover:text-white underline underline-offset-4 cursor-pointer whitespace-nowrap"
-                      >
-                        Clear filters
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Trash 30-day notice */}
-                {navFilter === "trash" && trashCount > 0 && (
-                  <p className="mb-6 text-xs text-[#6B7280] dark:text-[#8E96A4]">
-                    Deleted notes remain here for 30 days before permanent
-                    removal. Open a note&apos;s menu to restore or erase
-                    immediately.
-                  </p>
-                )}
-
-                {/* Bulk Actions Floating Bar */}
-                {selectionMode && (
-                  <div className="mb-6 flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-xl border border-[#E5A235]/40 bg-[#E5A235]/10 text-xs">
-                    <div className="flex items-center gap-3">
-                      <span className="font-semibold tabular-nums">
-                        {selectedIds.size} selected
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSelectedIds(
-                            new Set(filteredNotes.map((n) => n.id)),
-                          )
-                        }
-                        className="underline underline-offset-2 opacity-80 hover:opacity-100 cursor-pointer"
-                      >
-                        Select all ({filteredNotes.length})
-                      </button>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <select
-                        defaultValue=""
-                        disabled={selectedIds.size === 0}
-                        onChange={(e) => {
-                          if (e.target.value)
-                            void handleBulkMoveFolder(e.target.value);
-                          e.target.value = "";
-                        }}
-                        className="rounded-lg border border-black/15 dark:border-white/15 bg-white dark:bg-[#161A22] px-2 py-1 text-xs cursor-pointer disabled:opacity-40"
-                        aria-label="Bulk move to folder"
-                      >
-                        <option value="">Move to folder…</option>
-                        {folders.map((f) => (
-                          <option key={f.id} value={f.name}>
-                            {f.name}
-                          </option>
-                        ))}
-                      </select>
-                      <select
-                        defaultValue=""
-                        disabled={selectedIds.size === 0}
-                        onChange={(e) => {
-                          if (e.target.value)
-                            void handleBulkColor(
-                              e.target.value as NoteColorKey,
-                            );
-                          e.target.value = "";
-                        }}
-                        className="rounded-lg border border-black/15 dark:border-white/15 bg-white dark:bg-[#161A22] px-2 py-1 text-xs cursor-pointer disabled:opacity-40"
-                        aria-label="Bulk change color"
-                      >
-                        <option value="">Color…</option>
-                        {BUILT_IN_COLOR_KEYS.map((k) => (
-                          <option key={k} value={k}>
-                            {BUILT_IN_PALETTES[k].label}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        disabled={selectedIds.size === 0}
-                        onClick={() =>
-                          void handleBulkDraft(navFilter !== "drafts")
-                        }
-                        className="px-2.5 py-1 rounded-lg border border-black/15 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-40 cursor-pointer whitespace-nowrap"
-                      >
-                        {navFilter === "drafts" ? "Publish" : "To Drafts"}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={selectedIds.size === 0}
-                        onClick={() => void handleBulkArchive()}
-                        className="px-2.5 py-1 rounded-lg border border-black/15 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-40 cursor-pointer whitespace-nowrap"
-                      >
-                        Archive
-                      </button>
-                      <button
-                        type="button"
-                        disabled={selectedIds.size === 0}
-                        onClick={() => {
-                          void exportNotesAsZip(selectedNotes).then(() =>
-                            notify(
-                              `Exported ${selectedNotes.length} notes as ZIP.`,
-                            ),
-                          );
-                        }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-black/15 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-40 cursor-pointer whitespace-nowrap"
-                      >
-                        <FileArchive className="h-3.5 w-3.5" />
-                        ZIP
-                      </button>
-                      <button
-                        type="button"
-                        disabled={selectedIds.size === 0}
-                        onClick={() => {
-                          exportNotesAsCombinedPdf(selectedNotes);
-                          notify(
-                            `Exported ${selectedNotes.length} notes as combined PDF.`,
-                          );
-                        }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-black/15 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-40 cursor-pointer whitespace-nowrap"
-                      >
-                        <FileText className="h-3.5 w-3.5" />
-                        PDF
-                      </button>
-                      {navFilter === "trash" ? (
-                        <button
-                          type="button"
-                          disabled={selectedIds.size === 0}
-                          onClick={async () => {
-                            for (const n of selectedNotes)
-                              await handleRestoreNote(n);
-                            clearSelection();
-                          }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#E5A235] text-[#171208] font-medium disabled:opacity-40 cursor-pointer whitespace-nowrap"
-                        >
-                          <RotateCcw className="h-3.5 w-3.5" />
-                          Restore
-                        </button>
-                      ) : null}
-                      <button
-                        type="button"
-                        disabled={selectedIds.size === 0}
-                        onClick={() => void handleBulkDelete()}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600 text-white font-medium hover:bg-rose-700 disabled:opacity-40 cursor-pointer whitespace-nowrap"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        {navFilter === "trash" ? "Erase" : "Trash"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={clearSelection}
-                        className="p-1 rounded hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
-                        aria-label="Exit bulk select"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* Dedicated Reminders View / Graph / Kanban Board / Calendar / Stacked Decks */}
-                {navFilter === "reminders" ? (
-                  <RemindersView
-                    notes={liveNotes}
-                    folders={folders}
-                    customPalettes={customPalettes}
-                    isDark={isDark}
-                    defaultTone={localProfile.notificationTone ?? "chime"}
-                    defaultLeadMinutes={
-                      localProfile.defaultReminderLeadMinutes ?? 10
-                    }
-                    notificationsEnabled={Boolean(
-                      localProfile.notificationsEnabled,
-                    )}
-                    searchQuery={searchQuery}
-                    colorFilter={colorFilter}
-                    onChangeColorFilter={setColorFilter}
-                    onCreateReminder={handleCreateReminder}
-                    onUpdateReminder={(updated) => commitNote(updated, true)}
-                    onDeleteReminder={(n) => handleDeleteNote(n)}
-                    onEditReminder={(n) => openReminderOrTodoEditor(n)}
-                    onOpenAsNote={(n) => openFullNotebookEditor(n)}
-                    onChangeDefaultTone={(tone) =>
-                      handleUpdateProfile({
-                        ...localProfile,
-                        notificationTone: tone,
+                        return next;
                       })
                     }
-                    onToggleNotifications={handleToggleDesktopNotifications}
-                    onTestPopup={handleTestReminderPopup}
-                    onNotify={notify}
-                  />
-                ) : viewMode === "graph" ? (
-                  <KnowledgeGraph
-                    notes={filteredNotes}
-                    folders={folders}
-                    customPalettes={customPalettes}
-                    onSelectNote={(n) => setOverviewNoteId(n.id)}
-                  />
-                ) : viewMode === "board" ? (
-                  <KanbanBoard
-                    notes={filteredNotes}
-                    isDark={isDark}
-                    customPalettes={customPalettes}
-                    onSelectNote={(n) => openReminderOrTodoEditor(n)}
-                    onEditNote={(n) => openReminderOrTodoEditor(n)}
-                    onChangeStatus={(n, nextStatus: BoardStatus) => {
-                      void commitNote(
-                        {
-                          ...n,
-                          boardStatus: nextStatus,
-                          reminderDone: nextStatus === "done",
-                          updatedAt: Date.now(),
-                          dirty: true,
-                        },
-                        true,
-                      );
-                    }}
-                    onCreateInStatus={(status: BoardStatus) =>
+                    aria-label={
+                      isDark ? "Switch to light mode" : "Switch to dark mode"
+                    }
+                    className="p-2 rounded-lg border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/8 transition-colors cursor-pointer shrink-0"
+                  >
+                    {isDark ? (
+                      <Sun className="h-4 w-4" />
+                    ) : (
+                      <Moon className="h-4 w-4" />
+                    )}
+                  </button>
+
+                  {/* Settings menu button */}
+                  <button
+                    type="button"
+                    onClick={() => setSettingsTab("appearance")}
+                    title="Settings & Appearance"
+                    aria-label="Open Settings"
+                    className="p-2 rounded-lg border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/8 transition-colors cursor-pointer shrink-0"
+                  >
+                    <Settings className="h-4 w-4" />
+                  </button>
+
+                  {/* Primary CTA */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (navFilter === "reminders") {
+                        const input = document.getElementById(
+                          "quick-reminder-input",
+                        );
+                        if (input instanceof HTMLInputElement) {
+                          input.scrollIntoView({
+                            behavior: "smooth",
+                            block: "center",
+                          });
+                          input.focus();
+                        }
+                        return;
+                      }
                       void handleCreateNote(
                         navFilter.startsWith("cat:")
                           ? navFilter.slice(4)
-                          : "Work",
-                        "New To-Do",
-                        "",
-                        false,
-                        { boardStatus: status, tags: ["todo"] },
-                      )
-                    }
-                  />
-                ) : viewMode === "calendar" ? (
-                  <CalendarNotesView
-                    notes={liveNotes.filter((n) => !n.archived)}
-                    customPalettes={customPalettes}
-                    onSelectNote={(n) =>
-                      isDedicatedReminderOrTodo(n)
-                        ? openReminderOrTodoEditor(n)
-                        : setOverviewNoteId(n.id)
-                    }
-                    onOpenDailyNote={handleOpenDailyNote}
-                  />
-                ) : (
-                  <StackedNoteDecks
-                    notes={filteredNotes}
-                    viewMode={viewMode}
-                    isDark={isDark}
-                    customPalettes={customPalettes}
-                    selectionMode={selectionMode}
-                    selectedIds={selectedIds}
-                    onToggleSelect={toggleSelectNote}
-                    onSelectNote={(n) => setOverviewNoteId(n.id)}
-                    onEditNote={(n) => {
-                      if (n.isEncrypted && decryptedMap[n.id] === undefined) {
-                        setOverviewNoteId(n.id);
-                        notify("Unlock this encrypted note to edit it.");
-                        return;
-                      }
-                      setOverviewNoteId(null);
-                      setEditingNoteId(n.id);
-                    }}
-                    onToggleArchive={(n) => void handleToggleArchive(n)}
-                    onRestoreNote={(n) => void handleRestoreNote(n)}
-                    onDeleteNote={(n) => void handleDeleteNote(n)}
-                    onReorderNotes={(src, tgt) =>
-                      void handleReorderNotes(src, tgt)
-                    }
-                    onCreateInCategory={(cat) =>
-                      void handleCreateNote(
-                        navFilter.startsWith("cat:") ? navFilter.slice(4) : cat,
+                          : "Ideas",
                         "",
                         "",
                         navFilter === "drafts",
-                      )
-                    }
-                  />
-                )}
+                      );
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] hover:opacity-90 transition-opacity cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <Plus className="h-4 w-4" />
+                    <span>
+                      {navFilter === "reminders"
+                        ? "New Reminder"
+                        : navFilter === "drafts"
+                          ? "New Draft"
+                          : "New Note"}
+                    </span>
+                  </button>
+                </div>
+              </header>
+
+              {/* Workspace Canvas */}
+              <div className="flex-1 overflow-y-auto px-4 sm:px-8 lg:px-10 py-8">
+                <div className="max-w-7xl mx-auto">
+                  {/* Quiet Editorial Section Header */}
+                  <div className="flex flex-wrap items-baseline justify-between gap-4 mb-8">
+                    <div>
+                      {navFilter === "all" && activeDisplayName && (
+                        <p className="text-xs font-medium text-[var(--echo-accent)] mb-1">
+                          {getGreeting()}, {activeDisplayName}
+                        </p>
+                      )}
+                      <div className="flex items-center gap-2.5">
+                        {activeFolder && (
+                          <span
+                            className="h-3.5 w-3.5 rounded-sm shrink-0"
+                            style={{
+                              backgroundColor:
+                                activeFolder.customHex ??
+                                resolvePalette(
+                                  activeFolder.color,
+                                  customPalettes,
+                                ).swatch,
+                            }}
+                          />
+                        )}
+                        <h1
+                          className="text-2xl sm:text-3xl font-semibold tracking-tight"
+                          style={{ fontFamily: "var(--font-display)" }}
+                        >
+                          {activeHeading}
+                        </h1>
+                      </div>
+                      <p className="mt-1 text-xs text-[#6B7280] dark:text-[#8E96A4] tabular-nums">
+                        {navFilter === "reminders" ? (
+                          <>
+                            {reminderCount}{" "}
+                            {reminderCount === 1
+                              ? "active reminder"
+                              : "active reminders"}
+                          </>
+                        ) : (
+                          <>
+                            {filteredNotes.length}{" "}
+                            {navFilter === "drafts"
+                              ? filteredNotes.length === 1
+                                ? "draft"
+                                : "drafts"
+                              : filteredNotes.length === 1
+                                ? "note"
+                                : "notes"}
+                          </>
+                        )}
+                        {colorFilter && (
+                          <>
+                            <span aria-hidden="true"> · </span>
+                            <span>
+                              {
+                                resolvePalette(colorFilter, customPalettes)
+                                  .label
+                              }
+                            </span>
+                          </>
+                        )}
+                        {tagFilter && (
+                          <>
+                            <span aria-hidden="true"> · </span>
+                            <span>#{tagFilter}</span>
+                          </>
+                        )}
+                        {searchQuery.trim() && (
+                          <>
+                            <span aria-hidden="true"> · </span>
+                            <span>
+                              matching &ldquo;{searchQuery.trim()}&rdquo;
+                            </span>
+                          </>
+                        )}
+                        {!isAuthenticated ? (
+                          <>
+                            <span aria-hidden="true"> · </span>
+                            <span>
+                              {localProfile.localAutoSave ? (
+                                "Saved on this device"
+                              ) : (
+                                <>
+                                  Local session ·{" "}
+                                  <button
+                                    type="button"
+                                    onClick={() => setAuthModalMode("signup")}
+                                    className="text-[var(--echo-accent)] hover:underline underline-offset-2 cursor-pointer font-medium"
+                                  >
+                                    Sign in for cloud save
+                                  </button>
+                                </>
+                              )}
+                            </span>
+                          </>
+                        ) : !isOnline ? (
+                          <>
+                            <span aria-hidden="true"> · </span>
+                            <span className="text-amber-500">
+                              Offline (syncs on reconnect)
+                            </span>
+                          </>
+                        ) : null}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-4">
+                      {navFilter === "trash" &&
+                        trashCount > 0 &&
+                        (!confirmEmptyTrash ? (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmEmptyTrash(true)}
+                            className="inline-flex items-center gap-1.5 text-xs font-medium text-rose-600 dark:text-rose-400 hover:underline cursor-pointer whitespace-nowrap"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Empty Trash
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => void handleEmptyTrash()}
+                            className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700 cursor-pointer whitespace-nowrap"
+                          >
+                            Confirm empty ({trashCount})
+                          </button>
+                        ))}
+                      {activeFolder && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setFolderModalState({
+                              open: true,
+                              editing: activeFolder,
+                            })
+                          }
+                          className="inline-flex items-center gap-1.5 text-xs text-[#6B7280] dark:text-[#98A0AE] hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+                        >
+                          <Pencil className="h-3 w-3" />
+                          Edit folder
+                        </button>
+                      )}
+                      {(colorFilter ||
+                        tagFilter ||
+                        searchQuery.trim() ||
+                        navFilter !== "all") && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setColorFilter(null);
+                            setTagFilter(null);
+                            setSearchQuery("");
+                            setNavFilter("all");
+                            setConfirmEmptyTrash(false);
+                          }}
+                          className="text-xs text-[#6B7280] dark:text-[#98A0AE] hover:text-[#14161A] dark:hover:text-white underline underline-offset-4 cursor-pointer whitespace-nowrap"
+                        >
+                          Clear filters
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Trash 30-day notice */}
+                  {navFilter === "trash" && trashCount > 0 && (
+                    <p className="mb-6 text-xs text-[#6B7280] dark:text-[#8E96A4]">
+                      Deleted notes remain here for 30 days before permanent
+                      removal. Open a note&apos;s menu to restore or erase
+                      immediately.
+                    </p>
+                  )}
+
+                  {/* Bulk Actions Floating Bar */}
+                  {selectionMode && (
+                    <div className="mb-6 flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-xl border border-[#E5A235]/40 bg-[#E5A235]/10 text-xs">
+                      <div className="flex items-center gap-3">
+                        <span className="font-semibold tabular-nums">
+                          {selectedIds.size} selected
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedIds(
+                              new Set(filteredNotes.map((n) => n.id)),
+                            )
+                          }
+                          className="underline underline-offset-2 opacity-80 hover:opacity-100 cursor-pointer"
+                        >
+                          Select all ({filteredNotes.length})
+                        </button>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <select
+                          defaultValue=""
+                          disabled={selectedIds.size === 0}
+                          onChange={(e) => {
+                            if (e.target.value)
+                              void handleBulkMoveFolder(e.target.value);
+                            e.target.value = "";
+                          }}
+                          className="rounded-lg border border-black/15 dark:border-white/15 bg-white dark:bg-[#161A22] px-2 py-1 text-xs cursor-pointer disabled:opacity-40"
+                          aria-label="Bulk move to folder"
+                        >
+                          <option value="">Move to folder…</option>
+                          {folders.map((f) => (
+                            <option key={f.id} value={f.name}>
+                              {f.name}
+                            </option>
+                          ))}
+                        </select>
+                        <select
+                          defaultValue=""
+                          disabled={selectedIds.size === 0}
+                          onChange={(e) => {
+                            if (e.target.value)
+                              void handleBulkColor(
+                                e.target.value as NoteColorKey,
+                              );
+                            e.target.value = "";
+                          }}
+                          className="rounded-lg border border-black/15 dark:border-white/15 bg-white dark:bg-[#161A22] px-2 py-1 text-xs cursor-pointer disabled:opacity-40"
+                          aria-label="Bulk change color"
+                        >
+                          <option value="">Color…</option>
+                          {BUILT_IN_COLOR_KEYS.map((k) => (
+                            <option key={k} value={k}>
+                              {BUILT_IN_PALETTES[k].label}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          disabled={selectedIds.size === 0}
+                          onClick={() =>
+                            void handleBulkDraft(navFilter !== "drafts")
+                          }
+                          className="px-2.5 py-1 rounded-lg border border-black/15 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-40 cursor-pointer whitespace-nowrap"
+                        >
+                          {navFilter === "drafts" ? "Publish" : "To Drafts"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={selectedIds.size === 0}
+                          onClick={() => void handleBulkArchive()}
+                          className="px-2.5 py-1 rounded-lg border border-black/15 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-40 cursor-pointer whitespace-nowrap"
+                        >
+                          Archive
+                        </button>
+                        <button
+                          type="button"
+                          disabled={selectedIds.size === 0}
+                          onClick={() => {
+                            void exportNotesAsZip(selectedNotes).then(() =>
+                              notify(
+                                `Exported ${selectedNotes.length} notes as ZIP.`,
+                              ),
+                            );
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-black/15 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-40 cursor-pointer whitespace-nowrap"
+                        >
+                          <FileArchive className="h-3.5 w-3.5" />
+                          ZIP
+                        </button>
+                        <button
+                          type="button"
+                          disabled={selectedIds.size === 0}
+                          onClick={() => {
+                            exportNotesAsCombinedPdf(selectedNotes);
+                            notify(
+                              `Exported ${selectedNotes.length} notes as combined PDF.`,
+                            );
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-black/15 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-40 cursor-pointer whitespace-nowrap"
+                        >
+                          <FileText className="h-3.5 w-3.5" />
+                          PDF
+                        </button>
+                        {navFilter === "trash" ? (
+                          <button
+                            type="button"
+                            disabled={selectedIds.size === 0}
+                            onClick={async () => {
+                              for (const n of selectedNotes)
+                                await handleRestoreNote(n);
+                              clearSelection();
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#E5A235] text-[#171208] font-medium disabled:opacity-40 cursor-pointer whitespace-nowrap"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" />
+                            Restore
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          disabled={selectedIds.size === 0}
+                          onClick={() => void handleBulkDelete()}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600 text-white font-medium hover:bg-rose-700 disabled:opacity-40 cursor-pointer whitespace-nowrap"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          {navFilter === "trash" ? "Erase" : "Trash"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={clearSelection}
+                          className="p-1 rounded hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+                          aria-label="Exit bulk select"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Dedicated Reminders View / Graph / Kanban Board / Calendar / Stacked Decks */}
+                  {navFilter === "reminders" ? (
+                    <RemindersView
+                      notes={liveNotes}
+                      folders={folders}
+                      customPalettes={customPalettes}
+                      isDark={isDark}
+                      defaultTone={localProfile.notificationTone ?? "chime"}
+                      defaultLeadMinutes={
+                        localProfile.defaultReminderLeadMinutes ?? 10
+                      }
+                      notificationsEnabled={Boolean(
+                        localProfile.notificationsEnabled,
+                      )}
+                      searchQuery={searchQuery}
+                      colorFilter={colorFilter}
+                      onChangeColorFilter={setColorFilter}
+                      onCreateReminder={handleCreateReminder}
+                      onUpdateReminder={(updated) => commitNote(updated, true)}
+                      onDeleteReminder={(n) => handleDeleteNote(n)}
+                      onEditReminder={(n) => openReminderOrTodoEditor(n)}
+                      onOpenAsNote={(n) => openFullNotebookEditor(n)}
+                      onChangeDefaultTone={(tone) =>
+                        handleUpdateProfile({
+                          ...localProfile,
+                          notificationTone: tone,
+                        })
+                      }
+                      onToggleNotifications={handleToggleDesktopNotifications}
+                      onTestPopup={handleTestReminderPopup}
+                      onNotify={notify}
+                    />
+                  ) : viewMode === "graph" ? (
+                    <KnowledgeGraph
+                      notes={filteredNotes}
+                      folders={folders}
+                      customPalettes={customPalettes}
+                      onSelectNote={(n) => setOverviewNoteId(n.id)}
+                    />
+                  ) : viewMode === "board" ? (
+                    <KanbanBoard
+                      notes={filteredNotes}
+                      isDark={isDark}
+                      customPalettes={customPalettes}
+                      onSelectNote={(n) => openReminderOrTodoEditor(n)}
+                      onEditNote={(n) => openReminderOrTodoEditor(n)}
+                      onChangeStatus={(n, nextStatus: BoardStatus) => {
+                        void commitNote(
+                          {
+                            ...n,
+                            boardStatus: nextStatus,
+                            reminderDone: nextStatus === "done",
+                            updatedAt: Date.now(),
+                            dirty: true,
+                          },
+                          true,
+                        );
+                      }}
+                      onCreateInStatus={(status: BoardStatus) =>
+                        void handleCreateNote(
+                          navFilter.startsWith("cat:")
+                            ? navFilter.slice(4)
+                            : "Work",
+                          "New To-Do",
+                          "",
+                          false,
+                          { boardStatus: status, tags: ["todo"] },
+                        )
+                      }
+                    />
+                  ) : viewMode === "calendar" ? (
+                    <CalendarNotesView
+                      notes={liveNotes.filter((n) => !n.archived)}
+                      customPalettes={customPalettes}
+                      onSelectNote={(n) =>
+                        isDedicatedReminderOrTodo(n)
+                          ? openReminderOrTodoEditor(n)
+                          : setOverviewNoteId(n.id)
+                      }
+                      onOpenDailyNote={handleOpenDailyNote}
+                    />
+                  ) : (
+                    <StackedNoteDecks
+                      notes={filteredNotes}
+                      viewMode={viewMode}
+                      isDark={isDark}
+                      customPalettes={customPalettes}
+                      selectionMode={selectionMode}
+                      selectedIds={selectedIds}
+                      onToggleSelect={toggleSelectNote}
+                      onSelectNote={(n) => setOverviewNoteId(n.id)}
+                      onEditNote={(n) => {
+                        if (n.isEncrypted && decryptedMap[n.id] === undefined) {
+                          setOverviewNoteId(n.id);
+                          notify("Unlock this encrypted note to edit it.");
+                          return;
+                        }
+                        setOverviewNoteId(null);
+                        openNoteTab(n.id);
+                      }}
+                      onToggleArchive={(n) => void handleToggleArchive(n)}
+                      onRestoreNote={(n) => void handleRestoreNote(n)}
+                      onDeleteNote={(n) => void handleDeleteNote(n)}
+                      onReorderNotes={(src, tgt) =>
+                        void handleReorderNotes(src, tgt)
+                      }
+                      onCreateInCategory={(cat) =>
+                        void handleCreateNote(
+                          navFilter.startsWith("cat:")
+                            ? navFilter.slice(4)
+                            : cat,
+                          "",
+                          "",
+                          navFilter === "drafts",
+                        )
+                      }
+                    />
+                  )}
+                </div>
               </div>
-            </div>
-          </>
-        )}
-      </main>
+            </>
+          )}
+        </main>
 
-      {/* Pop-up Overview Modal when clicking a single note */}
-      <AnimatePresence>
-        {overviewNote && (
-          <NoteOverviewModal
-            note={overviewNote}
-            allNotes={notes}
-            decryptedContent={decryptedMap[overviewNote.id] ?? null}
-            isDark={isDark}
-            customPalettes={customPalettes}
-            folders={folders}
-            onClose={() => setOverviewNoteId(null)}
-            onEdit={(n) => {
-              setOverviewNoteId(null);
-              setEditingNoteId(n.id);
-            }}
-            onUnlock={handleUnlockNote}
-            onOpenEncrypt={(n) => setEncryptTarget(n)}
-            onOpenShare={(n) =>
-              setShareTarget({
-                note: n,
-                content: n.isEncrypted ? (decryptedMap[n.id] ?? "") : n.content,
-              })
-            }
-            onOpenThink={(n) =>
-              setThinkTarget({
-                note: n,
-                content: n.isEncrypted ? (decryptedMap[n.id] ?? "") : n.content,
-              })
-            }
-            onStudyFlashcards={(cards, title) =>
-              setFlashcardTarget({ cards, title })
-            }
-            onTogglePin={(n) => void handleTogglePin(n)}
-            onToggleDraft={(n) => void handleToggleDraft(n)}
-            onToggleArchive={(n) => void handleToggleArchive(n)}
-            onRestoreFromTrash={(n) => void handleRestoreNote(n)}
-            onMoveFolder={(n, folder) => void handleMoveFolder(n, folder)}
-            onNavigateWikiLink={handleNavigateWikiLink}
-            onSelectNote={(n) => setOverviewNoteId(n.id)}
-            onDuplicate={(n) => void handleDuplicateNote(n)}
-            onDelete={(n) => void handleDeleteNote(n)}
-            onNotify={notify}
-          />
-        )}
-      </AnimatePresence>
+        {/* Pop-up Overview Modal when clicking a single note */}
+        <AnimatePresence>
+          {overviewNote && (
+            <NoteOverviewModal
+              note={overviewNote}
+              allNotes={notes}
+              decryptedContent={decryptedMap[overviewNote.id] ?? null}
+              isDark={isDark}
+              customPalettes={customPalettes}
+              folders={folders}
+              onClose={() => setOverviewNoteId(null)}
+              onEdit={(n) => {
+                setOverviewNoteId(null);
+                openNoteTab(n.id);
+              }}
+              onUnlock={handleUnlockNote}
+              onOpenEncrypt={(n) => setEncryptTarget(n)}
+              onOpenShare={(n) =>
+                setShareTarget({
+                  note: n,
+                  content: n.isEncrypted
+                    ? (decryptedMap[n.id] ?? "")
+                    : n.content,
+                })
+              }
+              onOpenThink={(n) =>
+                setThinkTarget({
+                  note: n,
+                  content: n.isEncrypted
+                    ? (decryptedMap[n.id] ?? "")
+                    : n.content,
+                })
+              }
+              onStudyFlashcards={(cards, title) =>
+                setFlashcardTarget({ cards, title })
+              }
+              onTogglePin={(n) => void handleTogglePin(n)}
+              onToggleDraft={(n) => void handleToggleDraft(n)}
+              onToggleArchive={(n) => void handleToggleArchive(n)}
+              onRestoreFromTrash={(n) => void handleRestoreNote(n)}
+              onMoveFolder={(n, folder) => void handleMoveFolder(n, folder)}
+              onNavigateWikiLink={handleNavigateWikiLink}
+              onSelectNote={(n) => setOverviewNoteId(n.id)}
+              onDuplicate={(n) => void handleDuplicateNote(n)}
+              onDelete={(n) => void handleDeleteNote(n)}
+              onToggleChecklistItem={(n, nextContent) =>
+                void handleSaveEditorDraft(
+                  { ...n, updatedAt: Date.now(), dirty: true },
+                  nextContent,
+                )
+              }
+              onNotify={notify}
+            />
+          )}
+        </AnimatePresence>
 
-      {/* Reusable Templates Modal */}
-      <AnimatePresence>
-        {showTemplates && (
-          <TemplatesModal
-            onSelect={(tpl, asDraft) =>
-              void handleCreateFromTemplate(tpl, asDraft)
-            }
-            onClose={() => setShowTemplates(false)}
-          />
-        )}
-      </AnimatePresence>
+        {/* Reusable Templates Modal */}
+        <AnimatePresence>
+          {showTemplates && (
+            <TemplatesModal
+              onSelect={(tpl, asDraft) =>
+                void handleCreateFromTemplate(tpl, asDraft)
+              }
+              onClose={() => setShowTemplates(false)}
+            />
+          )}
+        </AnimatePresence>
 
-      {/* Import Markdown / Obsidian / Notion Modal */}
-      <AnimatePresence>
-        {showImportModal && (
-          <ImportMarkdownModal
-            folders={folders}
-            onImport={(items, folderName, asDrafts) =>
-              void handleImportMarkdownFiles(items, folderName, asDrafts)
-            }
-            onClose={() => setShowImportModal(false)}
-          />
-        )}
-      </AnimatePresence>
+        {/* Import Markdown / Obsidian / Notion Modal */}
+        <AnimatePresence>
+          {showImportModal && (
+            <ImportMarkdownModal
+              folders={folders}
+              onImport={(items, folderName, asDrafts) =>
+                void handleImportMarkdownFiles(items, folderName, asDrafts)
+              }
+              onClose={() => setShowImportModal(false)}
+            />
+          )}
+        </AnimatePresence>
 
-      {/* Global Command Palette (Ctrl+Shift+P) */}
-      <AnimatePresence>
-        {showCommandPalette && (
-          <CommandPalette
-            notes={notes}
-            isDark={isDark}
-            hasVaultPin={Boolean(localProfile.pinHash)}
-            onNewNote={() => void handleCreateNote("Ideas", "", "", false)}
-            onNewDraft={() => void handleCreateNote("Ideas", "", "", true)}
-            onOpenTemplates={() => setShowTemplates(true)}
-            onOpenNewFolder={() =>
-              setFolderModalState({ open: true, editing: null })
-            }
-            onOpenScratchpad={() => setShowScratchpad((v) => !v)}
-            onOpenImport={() => setShowImportModal(true)}
-            onOpenGraph={() => {
-              setEditingNoteId(null);
-              setViewMode("graph");
-            }}
-            onOpenBoard={() => {
-              setEditingNoteId(null);
-              setViewMode("board");
-            }}
-            onOpenCalendar={() => {
-              setEditingNoteId(null);
-              setViewMode("calendar");
-            }}
-            onOpenStacks={() => {
-              setEditingNoteId(null);
-              setViewMode("stacked");
-            }}
-            onOpenFlashcards={handleOpenGlobalFlashcards}
-            onOpenSoundscapes={() => setShowSoundscapes(true)}
-            onOpenThink={() => setThinkTarget({ note: null, content: "" })}
-            onLockVault={() => setVaultLocked(true)}
-            onToggleTheme={() =>
-              setTheme((t) => (t === "dark" ? "light" : "dark"))
-            }
-            onSelectNote={(n) => {
-              setEditingNoteId(null);
-              setOverviewNoteId(n.id);
-            }}
-            onClose={() => setShowCommandPalette(false)}
-          />
-        )}
-      </AnimatePresence>
+        {/* Global Command Palette (Ctrl+Shift+P) */}
+        <AnimatePresence>
+          {showCommandPalette && (
+            <CommandPalette
+              notes={notes}
+              isDark={isDark}
+              hasVaultPin={Boolean(localProfile.pinHash)}
+              onNewNote={() => void handleCreateNote("Ideas", "", "", false)}
+              onNewDraft={() => void handleCreateNote("Ideas", "", "", true)}
+              onOpenTemplates={() => setShowTemplates(true)}
+              onOpenNewFolder={() =>
+                setFolderModalState({ open: true, editing: null })
+              }
+              onOpenScratchpad={() => setShowScratchpad((v) => !v)}
+              onOpenImport={() => setShowImportModal(true)}
+              onOpenGraph={() => {
+                setEditingNoteId(null);
+                setViewMode("graph");
+              }}
+              onOpenBoard={() => {
+                setEditingNoteId(null);
+                setViewMode("board");
+              }}
+              onOpenCalendar={() => {
+                setEditingNoteId(null);
+                setViewMode("calendar");
+              }}
+              onOpenStacks={() => {
+                setEditingNoteId(null);
+                setViewMode("stacked");
+              }}
+              onOpenFlashcards={handleOpenGlobalFlashcards}
+              onOpenSoundscapes={() => setShowSoundscapes(true)}
+              onOpenThink={() => setThinkTarget({ note: null, content: "" })}
+              onLockVault={() => setVaultLocked(true)}
+              onToggleTheme={() =>
+                setTheme((t) => (t === "dark" ? "light" : "dark"))
+              }
+              onSelectNote={(n) => {
+                setEditingNoteId(null);
+                setOverviewNoteId(n.id);
+              }}
+              onClose={() => setShowCommandPalette(false)}
+            />
+          )}
+        </AnimatePresence>
 
-      {/* Flashcard Study Modal */}
-      <AnimatePresence>
-        {flashcardTarget && (
-          <FlashcardModal
-            cards={flashcardTarget.cards}
-            title={flashcardTarget.title}
-            isDark={isDark}
-            onClose={() => setFlashcardTarget(null)}
-          />
-        )}
-      </AnimatePresence>
+        {/* Flashcard Study Modal */}
+        <AnimatePresence>
+          {flashcardTarget && (
+            <FlashcardModal
+              cards={flashcardTarget.cards}
+              title={flashcardTarget.title}
+              isDark={isDark}
+              onClose={() => setFlashcardTarget(null)}
+            />
+          )}
+        </AnimatePresence>
 
-      {/* Global Floating Quick Scratchpad (Ctrl+Shift+N) */}
-      <AnimatePresence>
-        {showScratchpad && (
-          <ScratchpadDrawer
-            value={scratchpad}
-            onChange={(next) => {
-              setScratchpad(next);
-              if (!persistenceUserId) setHasGuestEdits(true);
-            }}
-            onPromote={(asDraft) => {
-              const firstLine =
-                scratchpad.trim().split("\n")[0]?.slice(0, 60) ||
-                "Quick Capture";
-              const body = scratchpad.trim();
-              setScratchpad("");
-              setShowScratchpad(false);
-              void handleCreateNote("Ideas", firstLine, body, asDraft);
-            }}
-            onClose={() => setShowScratchpad(false)}
-          />
-        )}
-      </AnimatePresence>
+        {/* Global Floating Quick Scratchpad (Ctrl+Shift+N) */}
+        <AnimatePresence>
+          {showScratchpad && (
+            <ScratchpadDrawer
+              value={scratchpad}
+              onChange={(next) => {
+                setScratchpad(next);
+                if (!persistenceUserId) setHasGuestEdits(true);
+              }}
+              onPromote={(asDraft) => {
+                const firstLine =
+                  scratchpad.trim().split("\n")[0]?.slice(0, 60) ||
+                  "Quick Capture";
+                const body = scratchpad.trim();
+                setScratchpad("");
+                setShowScratchpad(false);
+                void handleCreateNote("Ideas", firstLine, body, asDraft);
+              }}
+              onClose={() => setShowScratchpad(false)}
+            />
+          )}
+        </AnimatePresence>
 
-      {/* Create / Edit Colored Folder Modal */}
-      <AnimatePresence>
-        {folderModalState.open && (
-          <FolderModal
-            editingFolder={folderModalState.editing}
-            allFolders={folders}
-            existingNames={folders.map((f) => f.name)}
-            customPalettes={customPalettes}
-            noteCount={
-              folderModalState.editing
-                ? notes.filter(
-                    (n) =>
-                      !n.deletedAt &&
-                      n.category === folderModalState.editing?.name,
-                  ).length
-                : 0
-            }
-            onSave={(data) => void handleSaveFolder(data)}
-            onDelete={(folder) => void handleDeleteFolder(folder)}
-            onClose={() => setFolderModalState({ open: false, editing: null })}
-          />
-        )}
-      </AnimatePresence>
+        {/* Create / Edit Colored Folder Modal */}
+        <AnimatePresence>
+          {folderModalState.open && (
+            <FolderModal
+              editingFolder={folderModalState.editing}
+              allFolders={folders}
+              existingNames={folders.map((f) => f.name)}
+              customPalettes={customPalettes}
+              noteCount={
+                folderModalState.editing
+                  ? notes.filter(
+                      (n) =>
+                        !n.deletedAt &&
+                        n.category === folderModalState.editing?.name,
+                    ).length
+                  : 0
+              }
+              onSave={(data) => void handleSaveFolder(data)}
+              onDelete={(folder) => void handleDeleteFolder(folder)}
+              onClose={() =>
+                setFolderModalState({ open: false, editing: null })
+              }
+            />
+          )}
+        </AnimatePresence>
 
-      {/* Social Media Share Modal */}
-      <AnimatePresence>
-        {shareTarget && (
-          <ShareModal
-            note={shareTarget.note}
-            content={shareTarget.content}
-            onClose={() => setShareTarget(null)}
-            onNotify={notify}
-          />
-        )}
-      </AnimatePresence>
+        {/* Social Media Share Modal */}
+        <AnimatePresence>
+          {shareTarget && (
+            <ShareModal
+              note={shareTarget.note}
+              content={shareTarget.content}
+              onClose={() => setShareTarget(null)}
+              onNotify={notify}
+            />
+          )}
+        </AnimatePresence>
 
-      {/* Encryption Management Modal */}
-      <AnimatePresence>
-        {encryptTarget && (
-          <EncryptModal
-            note={encryptTarget}
-            isCurrentlyUnlocked={decryptedMap[encryptTarget.id] !== undefined}
-            onClose={() => setEncryptTarget(null)}
-            onEncryptNote={handleEncryptNote}
-            onLockNote={handleLockNote}
-            onRemoveEncryption={handleRemoveEncryption}
-          />
-        )}
-      </AnimatePresence>
+        {/* Encryption Management Modal */}
+        <AnimatePresence>
+          {encryptTarget && (
+            <EncryptModal
+              note={encryptTarget}
+              isCurrentlyUnlocked={decryptedMap[encryptTarget.id] !== undefined}
+              onClose={() => setEncryptTarget(null)}
+              onEncryptNote={handleEncryptNote}
+              onLockNote={handleLockNote}
+              onRemoveEncryption={handleRemoveEncryption}
+            />
+          )}
+        </AnimatePresence>
 
-      {/* Ambient Soundscapes & Focus Timer Drawer */}
-      <AnimatePresence>
-        {showSoundscapes && (
-          <SoundscapeTimerDrawer
-            volumes={volumes}
-            masterVolume={masterVolume}
-            onChangeVolume={handleChangeVolume}
-            onChangeMasterVolume={(v) => {
-              setMasterVolume(v);
-              soundscapeEngine.setMasterVolume(v);
-            }}
-            onApplyPreset={handleApplySoundPreset}
-            onStopAllAudio={handleStopAllAudio}
-            timerSeconds={timerSeconds}
-            timerTotal={timerTotal}
-            timerRunning={timerRunning}
-            timerLabel={timerLabel}
-            sessionsCompleted={sessionsCompleted}
-            onSelectTimerPreset={(mins, label) => {
-              setTimerRunning(false);
-              setTimerLabel(label);
-              setTimerTotal(mins * 60);
-              setTimerSeconds(mins * 60);
-            }}
-            onToggleTimer={() => setTimerRunning((r) => !r)}
-            onResetTimer={() => {
-              setTimerRunning(false);
-              setTimerSeconds(timerTotal);
-            }}
-            onClose={() => setShowSoundscapes(false)}
-          />
-        )}
-      </AnimatePresence>
+        {/* Ambient Soundscapes & Focus Timer Drawer */}
+        <AnimatePresence>
+          {showSoundscapes && (
+            <SoundscapeTimerDrawer
+              volumes={volumes}
+              masterVolume={masterVolume}
+              onChangeVolume={handleChangeVolume}
+              onChangeMasterVolume={(v) => {
+                setMasterVolume(v);
+                soundscapeEngine.setMasterVolume(v);
+              }}
+              onApplyPreset={handleApplySoundPreset}
+              onStopAllAudio={handleStopAllAudio}
+              timerSeconds={timerSeconds}
+              timerTotal={timerTotal}
+              timerRunning={timerRunning}
+              timerLabel={timerLabel}
+              sessionsCompleted={sessionsCompleted}
+              onSelectTimerPreset={(mins, label) => {
+                setTimerRunning(false);
+                setTimerLabel(label);
+                setTimerTotal(mins * 60);
+                setTimerSeconds(mins * 60);
+              }}
+              onToggleTimer={() => setTimerRunning((r) => !r)}
+              onResetTimer={() => {
+                setTimerRunning(false);
+                setTimerSeconds(timerTotal);
+              }}
+              activeTasks={liveNotes.filter(
+                (n) => !n.archived && !n.isEncrypted,
+              )}
+              linkedTaskId={linkedFocusTaskId}
+              onSelectLinkedTask={setLinkedFocusTaskId}
+              customWorkMinutes={localProfile.pomodoroWorkMinutes ?? 25}
+              customBreakMinutes={localProfile.pomodoroBreakMinutes ?? 5}
+              onClose={() => setShowSoundscapes(false)}
+            />
+          )}
+        </AnimatePresence>
 
-      {/* Cloud Sync, Portable Vault & Custom Palettes Modal */}
-      <AnimatePresence>
-        {showSyncModal && (
-          <SyncCloudModal
-            isAuthenticated={isAuthenticated}
-            localAutoSave={Boolean(localProfile.localAutoSave)}
-            userEmail={authUser?.email}
-            isOnline={isOnline}
-            simulatedOffline={simulatedOffline}
-            pendingCount={pendingCount}
-            lastSyncedAt={lastSyncedAt}
-            syncing={syncing}
-            notes={notes}
-            folders={folders}
-            customPalettes={customPalettes}
-            onOpenAuth={(mode) => setAuthModalMode(mode)}
-            onToggleSimulatedOffline={() => {
-              setSimulatedOffline((prev) => {
-                const next = !prev;
+        {/* Cloud Sync, Portable Vault & Custom Palettes Modal */}
+        <AnimatePresence>
+          {showSyncModal && (
+            <SyncCloudModal
+              isAuthenticated={isAuthenticated}
+              localAutoSave={Boolean(localProfile.localAutoSave)}
+              userEmail={authUser?.email}
+              isOnline={isOnline}
+              simulatedOffline={simulatedOffline}
+              pendingCount={pendingCount}
+              lastSyncedAt={lastSyncedAt}
+              syncing={syncing}
+              notes={notes}
+              folders={folders}
+              customPalettes={customPalettes}
+              onOpenAuth={(mode) => setAuthModalMode(mode)}
+              onToggleSimulatedOffline={() => {
+                setSimulatedOffline((prev) => {
+                  const next = !prev;
+                  notify(
+                    next
+                      ? "Offline mode enabled. Changes will queue locally."
+                      : "Back online — flushing queued changes…",
+                  );
+                  return next;
+                });
+              }}
+              onSyncNow={() => syncWithServer(false)}
+              onImportVault={handleImportVault}
+              onAddCustomPalette={async (p) => {
+                setCustomPalettes((prev) => [...prev, p]);
+                if (persistenceUserId) {
+                  await echoDB.saveCustomPalette(persistenceUserId, p);
+                } else {
+                  setHasGuestEdits(true);
+                }
+              }}
+              onDeleteCustomPalette={async (id) => {
+                setCustomPalettes((prev) => prev.filter((p) => p.id !== id));
+                if (colorFilter === `custom:${id}`) setColorFilter(null);
+                if (persistenceUserId) {
+                  await echoDB.deleteCustomPalette(persistenceUserId, id);
+                } else {
+                  setHasGuestEdits(true);
+                }
+              }}
+              onClose={() => setShowSyncModal(false)}
+              onNotify={notify}
+            />
+          )}
+        </AnimatePresence>
+
+        {/* Optional Login / Signup Split-Panel Modal */}
+        <AnimatePresence>
+          {authModalMode && (
+            <AuthModal
+              initialMode={authModalMode}
+              hasGuestEdits={hasGuestEdits}
+              onSuccess={(user, token, keepEdits) =>
+                void handleAuthSuccess(user, token, keepEdits)
+              }
+              onClose={() => setAuthModalMode(null)}
+            />
+          )}
+        </AnimatePresence>
+
+        {/* Deep Think AI Panel (gemini-4-carbon, ThinkingLevel.HIGH) */}
+        <AnimatePresence>
+          {thinkTarget && (
+            <DeepThinkPanel
+              activeNote={thinkTarget.note}
+              activeContent={thinkTarget.content}
+              allNotes={notes}
+              isOnline={isOnline}
+              onInsertIntoNote={
+                thinkTarget.note && editingNoteId === thinkTarget.note.id
+                  ? (md) => {
+                      const target = notes.find((n) => n.id === editingNoteId);
+                      if (!target) return;
+                      const current = target.isEncrypted
+                        ? (decryptedMap[target.id] ?? "")
+                        : target.content;
+                      const appended = `${current}${current.trim() ? "\n\n---\n\n" : ""}${md}`;
+                      void handleSaveEditorDraft(
+                        { ...target, updatedAt: Date.now(), dirty: true },
+                        appended,
+                      );
+                      setThinkTarget(null);
+                    }
+                  : undefined
+              }
+              onCreateNoteFromResult={(newTitle, md) => {
+                setThinkTarget(null);
+                void handleCreateNote("Research", newTitle, md);
+              }}
+              onClose={() => setThinkTarget(null)}
+              onNotify={notify}
+            />
+          )}
+        </AnimatePresence>
+
+        {/* Creator Support / Show Care Popup (Mustaquim Ahmad) */}
+        <AnimatePresence>
+          {showSupportModal && (
+            <SupportCreatorModal
+              onDismissForever={() => {
+                try {
+                  window.localStorage.setItem(SUPPORT_DISMISSED_KEY, "1");
+                } catch {
+                  // ignore
+                }
                 notify(
-                  next
-                    ? "Offline mode enabled. Changes will queue locally."
-                    : "Back online — flushing queued changes…",
+                  "Got it — automatic reminder disabled. You can open Show Care anytime in the sidebar.",
                 );
-                return next;
-              });
-            }}
-            onSyncNow={() => syncWithServer(false)}
-            onImportVault={handleImportVault}
-            onAddCustomPalette={async (p) => {
-              setCustomPalettes((prev) => [...prev, p]);
-              if (persistenceUserId) {
-                await echoDB.saveCustomPalette(persistenceUserId, p);
-              } else {
-                setHasGuestEdits(true);
+              }}
+              onClose={() => setShowSupportModal(false)}
+              onNotify={notify}
+            />
+          )}
+        </AnimatePresence>
+
+        {/* Unified Reminder & To-Do Editor Modal (Checklist + Schedule + MS Word Formatting) */}
+        <AnimatePresence>
+          {reminderEditorNote && (
+            <ReminderTodoEditorModal
+              key={reminderEditorNote.id}
+              note={reminderEditorNote}
+              initialContent={
+                reminderEditorNote.isEncrypted
+                  ? (decryptedMap[reminderEditorNote.id] ?? "")
+                  : reminderEditorNote.content
               }
-            }}
-            onDeleteCustomPalette={async (id) => {
-              setCustomPalettes((prev) => prev.filter((p) => p.id !== id));
-              if (colorFilter === `custom:${id}`) setColorFilter(null);
-              if (persistenceUserId) {
-                await echoDB.deleteCustomPalette(persistenceUserId, id);
-              } else {
-                setHasGuestEdits(true);
-              }
-            }}
-            onClose={() => setShowSyncModal(false)}
-            onNotify={notify}
-          />
-        )}
-      </AnimatePresence>
+              folders={folders}
+              customPalettes={customPalettes}
+              isDark={isDark}
+              defaultTone={localProfile.notificationTone ?? "chime"}
+              defaultLeadMinutes={localProfile.defaultReminderLeadMinutes ?? 10}
+              onSave={(updated, plain) => handleSaveEditorDraft(updated, plain)}
+              onDelete={(n) => handleDeleteNote(n)}
+              onOpenFullNotebook={(updated, plain) => {
+                void handleSaveEditorDraft(updated, plain);
+                setReminderEditorNoteId(null);
+                openNoteTab(updated.id);
+              }}
+              onClose={() => setReminderEditorNoteId(null)}
+              onNotify={notify}
+            />
+          )}
+        </AnimatePresence>
 
-      {/* Optional Login / Signup Split-Panel Modal */}
-      <AnimatePresence>
-        {authModalMode && (
-          <AuthModal
-            initialMode={authModalMode}
-            hasGuestEdits={hasGuestEdits}
-            onSuccess={(user, token, keepEdits) =>
-              void handleAuthSuccess(user, token, keepEdits)
-            }
-            onClose={() => setAuthModalMode(null)}
-          />
-        )}
-      </AnimatePresence>
+        {/* Interactive Floating Reminder & Scheduled Note Popups */}
+        <ReminderPopup
+          alerts={activeReminderPopups}
+          customPalettes={customPalettes}
+          isDark={isDark}
+          onOpenNote={handleOpenPopupNote}
+          onMarkDone={(alert) => void handleMarkPopupDone(alert)}
+          onSnooze={(alert, mins) => void handleSnoozePopup(alert, mins)}
+          onDismiss={(key) => {
+            dismissDesktopReminderPopup(key);
+            setActiveReminderPopups((prev) =>
+              prev.filter((p) => p.key !== key),
+            );
+          }}
+        />
 
-      {/* Deep Think AI Panel (gemini-4-carbon, ThinkingLevel.HIGH) */}
-      <AnimatePresence>
-        {thinkTarget && (
-          <DeepThinkPanel
-            activeNote={thinkTarget.note}
-            activeContent={thinkTarget.content}
-            allNotes={notes}
-            isOnline={isOnline}
-            onInsertIntoNote={
-              thinkTarget.note && editingNoteId === thinkTarget.note.id
-                ? (md) => {
-                    const target = notes.find((n) => n.id === editingNoteId);
-                    if (!target) return;
-                    const current = target.isEncrypted
-                      ? (decryptedMap[target.id] ?? "")
-                      : target.content;
-                    const appended = `${current}${current.trim() ? "\n\n---\n\n" : ""}${md}`;
-                    void handleSaveEditorDraft(
-                      { ...target, updatedAt: Date.now(), dirty: true },
-                      appended,
-                    );
-                    setThinkTarget(null);
-                  }
-                : undefined
-            }
-            onCreateNoteFromResult={(newTitle, md) => {
-              setThinkTarget(null);
-              void handleCreateNote("Research", newTitle, md);
-            }}
-            onClose={() => setThinkTarget(null)}
-            onNotify={notify}
-          />
-        )}
-      </AnimatePresence>
-
-      {/* Creator Support / Show Care Popup (Mustaquim Ahmad) */}
-      <AnimatePresence>
-        {showSupportModal && (
-          <SupportCreatorModal
-            onDismissForever={() => {
-              try {
-                window.localStorage.setItem(SUPPORT_DISMISSED_KEY, "1");
-              } catch {
-                // ignore
-              }
-              notify(
-                "Got it — automatic reminder disabled. You can open Show Care anytime in the sidebar.",
-              );
-            }}
-            onClose={() => setShowSupportModal(false)}
-            onNotify={notify}
-          />
-        )}
-      </AnimatePresence>
-
-      {/* Unified Reminder & To-Do Editor Modal (Checklist + Schedule + MS Word Formatting) */}
-      <AnimatePresence>
-        {reminderEditorNote && (
-          <ReminderTodoEditorModal
-            key={reminderEditorNote.id}
-            note={reminderEditorNote}
-            initialContent={
-              reminderEditorNote.isEncrypted
-                ? (decryptedMap[reminderEditorNote.id] ?? "")
-                : reminderEditorNote.content
-            }
-            folders={folders}
-            customPalettes={customPalettes}
-            isDark={isDark}
-            defaultTone={localProfile.notificationTone ?? "chime"}
-            defaultLeadMinutes={localProfile.defaultReminderLeadMinutes ?? 10}
-            onSave={(updated, plain) => handleSaveEditorDraft(updated, plain)}
-            onDelete={(n) => handleDeleteNote(n)}
-            onOpenFullNotebook={(updated, plain) => {
-              void handleSaveEditorDraft(updated, plain);
-              setReminderEditorNoteId(null);
-              setEditingNoteId(updated.id);
-            }}
-            onClose={() => setReminderEditorNoteId(null)}
-            onNotify={notify}
-          />
-        )}
-      </AnimatePresence>
-
-      {/* Interactive Floating Reminder & Scheduled Note Popups */}
-      <ReminderPopup
-        alerts={activeReminderPopups}
-        customPalettes={customPalettes}
-        isDark={isDark}
-        onOpenNote={handleOpenPopupNote}
-        onMarkDone={(alert) => void handleMarkPopupDone(alert)}
-        onSnooze={(alert, mins) => void handleSnoozePopup(alert, mins)}
-        onDismiss={(key) => {
-          dismissDesktopReminderPopup(key);
-          setActiveReminderPopups((prev) => prev.filter((p) => p.key !== key));
-        }}
-      />
-
-      {/* Subtle Toast Notification */}
-      <AnimatePresence>
-        {toast && (
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 8 }}
-            transition={{ duration: 0.18 }}
-            role="status"
-            className="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl border border-black/12 dark:border-white/14 bg-[#14171D] dark:bg-[#F3F4F6] text-white dark:text-[#111419] text-xs font-medium shadow-xl no-print"
-          >
-            {toast}
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </motion.div>
+        {/* Subtle Toast Notification */}
+        <AnimatePresence>
+          {toast && (
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 8 }}
+              transition={{ duration: 0.18 }}
+              role="status"
+              className="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl border border-black/12 dark:border-white/14 bg-[#14171D] dark:bg-[#F3F4F6] text-white dark:text-[#111419] text-xs font-medium shadow-xl no-print"
+            >
+              {toast}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </motion.div>
+    </MotionConfig>
   );
 }

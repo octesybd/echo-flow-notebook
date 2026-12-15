@@ -6,13 +6,13 @@
 
   <!-- Animated Typing Tagline -->
   <a href="#">
-    <img src="https://readme-typing-svg.demolab.com?font=Plus+Jakarta+Sans&weight=700&size=20&duration=2800&pause=900&color=E5A235&center=true&vCenter=true&width=760&lines=Offline-First+Notes%2C+Reminders+%26+To-Do+Studio;Floating+Desktop+Popups+Even+When+Closed+to+Tray;Unified+Reminder+%26+To-Do+Editor+with+MS+Word+Shortcuts;6+Views+%E2%80%A2+Knowledge+Graph+%E2%80%A2+AES-GCM-256+%E2%80%A2+100%25+Free" alt="EchoFlow Features Typing Animation" />
+    <img src="https://readme-typing-svg.demolab.com?font=Plus+Jakarta+Sans&weight=700&size=20&duration=2800&pause=900&color=E5A235&center=true&vCenter=true&width=760&lines=Offline-First+Notes%2C+Reminders+%26+To-Do+Studio;Floating+Desktop+Popups+Even+When+Closed+to+Tray;Natural-Language+Reminders+%E2%80%A2+Multi-Note+Tabs+%E2%80%A2+PDF+Embeds;6+Views+%E2%80%A2+Knowledge+Graph+%E2%80%A2+AES-GCM-256+%E2%80%A2+100%25+Free" alt="EchoFlow Features Typing Animation" />
   </a>
 
   <br />
 
   <p>
-    <img src="https://img.shields.io/badge/Version-v1.4.5-E5A235?style=for-the-badge" alt="EchoFlow v1.4.5" />
+    <img src="https://img.shields.io/badge/Version-v1.5.0-E5A235?style=for-the-badge" alt="EchoFlow v1.5.0" />
     <img src="https://img.shields.io/badge/100%25_Free-Forever-5EA37A?style=for-the-badge" alt="100% Free Forever" />
     <img src="https://img.shields.io/badge/Electron-Desktop-14181F?style=for-the-badge&logo=electron&logoColor=4F86E8" alt="Electron Desktop" />
     <img src="https://img.shields.io/badge/React-19-14181F?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React 19" />
@@ -61,7 +61,20 @@ Personalize your **name, accent colors, canvas atmosphere, and alert tones** on 
 ## 🆕 Release Changelog
 
 <details open>
-  <summary><b>🔔 v1.4.5 (Latest) — Always-Visible Desktop Popups, Unified Reminder &amp; To-Do Editor, MS Word Shortcuts &amp; System Tray</b></summary>
+  <summary><b>⚡ v1.5.0 (Latest) — Natural-Language Reminders, Multi-Note Tabs, Find &amp; Replace, Color Highlights, PDF Embeds, Activity Heatmap &amp; Desktop Upgrades</b></summary>
+  <br />
+  <ul>
+    <li><b>Windows Startup Launch, Global Hotkey &amp; Local Markdown Mirror</b> — Start EchoFlow quietly to System Tray on Windows login, summon Quick Capture anywhere with <code>Ctrl+Shift+Space</code>, auto-mirror unencrypted notes as human-readable <code>.md</code> files to any folder (Obsidian/OneDrive compatible), and check/install desktop updates directly inside Settings.</li>
+    <li><b>Multi-Note Tabs, Find &amp; Replace &amp; Inline PDF Embeds</b> — Work across up to 5 open note tabs inside the editor, search &amp; replace with case-sensitive matching (<code>Ctrl+F</code> / <code>Ctrl+H</code>), and embed or preview <code>.pdf</code> documents right inside notes.</li>
+    <li><b>Floating Selection Toolbar &amp; Multi-Color Text / Highlights</b> — Highlight selected text in 4 warm marker tones or style text in 5 ink colors across both the Notebook Editor and Reminder/To-Do Editor.</li>
+    <li><b>Interactive Overview Checkboxes &amp; Task-Linked Pomodoro</b> — Check off <code>- [ ]</code> to-do items straight from the note preview modal, and link Pomodoro focus sessions to any active task to track completed Pomodoros &amp; focus minutes.</li>
+    <li><b>Natural-Language Reminders, Custom Alert Audio &amp; 16-Week Heatmap</b> — Type phrases like <i>"Submit report tomorrow at 3pm #Work"</i> or <i>"Standup every day 9:30am"</i>, upload your own custom alert sound (MP3/WAV/OGG), and track 16 weeks of writing &amp; task completions in Calendar view.</li>
+    <li><b>Upgraded Studio Settings &amp; Quiet Hours</b> — Preview accent, canvas tint, font, and note theme changes live inside Settings; customize default note typography, font size, writing column width, spellcheck, reduced motion, custom Pomodoro/break lengths, Do-Not-Disturb Quiet Hours, and view a live Vault storage breakdown with one-click maintenance resets.</li>
+  </ul>
+</details>
+
+<details>
+  <summary><b>🔔 v1.4.5 — Always-Visible Desktop Popups, Unified Reminder &amp; To-Do Editor, MS Word Shortcuts &amp; System Tray</b></summary>
   <br />
   <ul>
     <li><b>Visible Floating Windows Popups Even When Closed to Tray</b> — Electron now spawns frameless, always-on-top desktop popup cards at the bottom-right corner of your screen with <b>Open Reminder</b>, <b>Done</b>, <b>+5m</b>, <b>+10m</b>, and <b>Dismiss</b> actions—even while EchoFlow is minimized or closed to the Windows System Tray (<code>backgroundThrottling: false</code>).</li>
@@ -251,14 +264,16 @@ Personalize your **name, accent colors, canvas atmosphere, and alert tones** on 
 
 ### Global & Navigation
 
-| Shortcut               | Action                                               |
-| :--------------------- | :--------------------------------------------------- |
-| **`Ctrl + S`**         | Save current note, reminder, or draft immediately    |
-| **`Ctrl + N`**         | Create a new note                                    |
-| **`Ctrl + K`**         | Focus centered search bar                            |
-| **`Ctrl + Shift + P`** | Open global Command Palette (search notes & actions) |
-| **`Ctrl + Shift + N`** | Toggle floating Quick Scratchpad                     |
-| **`Esc`**              | Save & close active Reminder/To-Do modal or menu     |
+| Shortcut                    | Action                                                  |
+| :-------------------------- | :------------------------------------------------------ |
+| **`Ctrl + S`**              | Save current note, reminder, or draft immediately       |
+| **`Ctrl + N`**              | Create a new note                                       |
+| **`Ctrl + K`**              | Focus centered search bar                               |
+| **`Ctrl + F` / `Ctrl + H`** | Open Find &amp; Replace inside the Note Editor          |
+| **`Ctrl + Shift + Space`**  | Global system-wide Quick Capture hotkey _(Desktop app)_ |
+| **`Ctrl + Shift + P`**      | Open global Command Palette (search notes & actions)    |
+| **`Ctrl + Shift + N`**      | Toggle floating Quick Scratchpad                        |
+| **`Esc`**                   | Save & close active Reminder/To-Do modal or menu        |
 
 ### MS Word Formatting (Reminder/To-Do Editor & Notebook Editor)
 
@@ -286,7 +301,7 @@ Personalize your **name, accent colors, canvas atmosphere, and alert tones** on 
 ### Windows Desktop App
 
 1. Go to the **[Latest Release](../../releases/latest)**.
-2. Download **`EchoFlow-Setup-1.4.5.exe`** _(standard Windows installer — preserves existing local notes across upgrades)_ or **`EchoFlow-Portable-1.4.5.exe`** _(standalone portable executable)_.
+2. Download **`EchoFlow-Setup-1.5.0.exe`** _(standard Windows installer — preserves existing local notes across upgrades)_ or **`EchoFlow-Portable-1.5.0.exe`** _(standalone portable executable)_.
 3. When you click the window `×` button, EchoFlow stays alive quietly in the **Windows System Tray** so scheduled reminder popups keep firing. Right-click the tray icon → **Quit EchoFlow** to exit completely.
 4. _(If Windows SmartScreen prompts on first launch, click **More info → Run anyway**.)_
 

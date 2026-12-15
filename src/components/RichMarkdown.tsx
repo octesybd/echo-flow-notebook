@@ -200,6 +200,7 @@ interface RichMarkdownProps {
   isDark?: boolean;
   className?: string;
   onNavigateWikiLink?: (targetTitle: string) => void;
+  onToggleCheckbox?: (checkboxIndex: number, nextChecked: boolean) => void;
 }
 
 function MermaidBlock({ code, isDark }: { code: string; isDark: boolean }) {
@@ -285,8 +286,24 @@ function splitToggleBlocks(md: string): BlockPart[] {
   return parts.length > 0 ? parts : [{ kind: "markdown", text: md }];
 }
 
+const MARK_COLOR_CLASSES: Record<string, string> = {
+  amber: "bg-amber-300/55 dark:bg-amber-400/35 text-inherit",
+  emerald: "bg-emerald-300/55 dark:bg-emerald-400/30 text-inherit",
+  rose: "bg-rose-300/55 dark:bg-rose-400/35 text-inherit",
+  sky: "bg-sky-300/55 dark:bg-sky-400/35 text-inherit",
+  violet: "bg-violet-300/55 dark:bg-violet-400/35 text-inherit",
+};
+
+const INK_COLOR_CLASSES: Record<string, string> = {
+  amber: "text-amber-700 dark:text-amber-300",
+  emerald: "text-emerald-700 dark:text-emerald-300",
+  rose: "text-rose-700 dark:text-rose-300",
+  sky: "text-sky-700 dark:text-sky-300",
+  violet: "text-violet-700 dark:text-violet-300",
+};
+
 function preprocessWikiLinks(md: string): string {
-  // Preserve fenced code blocks & inline code while mapping WikiLinks, <u>, and <mark> safely
+  // Preserve fenced code blocks & inline code while mapping WikiLinks, <u>, <mark>, and colored <span> safely
   const segments = md.split(/(```[\s\S]*?```|`[^`\n]+`)/g);
   return segments
     .map((segment, index) => {
@@ -304,9 +321,22 @@ function preprocessWikiLinks(md: string): string {
           return `[${inner}](echo-u://1)`;
         })
         .replace(
-          /<mark>((?:(?!<\/mark>)[^\n])+)<\/mark>/gi,
-          (_, inner: string) => {
-            return `[${inner}](echo-mark://1)`;
+          /<mark(?:\s+data-color=["']([a-z]+)["'])?>((?:(?!<\/mark>)[^\n])+)<\/mark>/gi,
+          (_, color: string | undefined, inner: string) => {
+            const safeColor =
+              color && MARK_COLOR_CLASSES[color.toLowerCase()]
+                ? color.toLowerCase()
+                : "amber";
+            return `[${inner}](echo-mark://${safeColor})`;
+          },
+        )
+        .replace(
+          /<span\s+data-color=["']([a-z]+)["']>(((?!<\/span>)[^\n])+)<\/span>/gi,
+          (_, color: string, inner: string) => {
+            const safeColor = INK_COLOR_CLASSES[color.toLowerCase()]
+              ? color.toLowerCase()
+              : "amber";
+            return `[${inner}](echo-ink://${safeColor})`;
           },
         );
     })
@@ -396,10 +426,14 @@ function MarkdownChunk({
   text,
   isDark,
   onNavigateWikiLink,
+  onToggleCheckbox,
+  checkboxCounter,
 }: {
   text: string;
   isDark: boolean;
   onNavigateWikiLink?: (targetTitle: string) => void;
+  onToggleCheckbox?: (checkboxIndex: number, nextChecked: boolean) => void;
+  checkboxCounter?: { current: number };
 }) {
   const prepared = useMemo(() => preprocessWikiLinks(text), [text]);
   const headingSeen = new Map<string, number>();
@@ -418,7 +452,8 @@ function MarkdownChunk({
         if (
           url.startsWith("wikilink://") ||
           url.startsWith("echo-u://") ||
-          url.startsWith("echo-mark://")
+          url.startsWith("echo-mark://") ||
+          url.startsWith("echo-ink://")
         ) {
           return url;
         }
@@ -430,6 +465,26 @@ function MarkdownChunk({
         h1: ({ children }) => <h1 id={nextId(children)}>{children}</h1>,
         h2: ({ children }) => <h2 id={nextId(children)}>{children}</h2>,
         h3: ({ children }) => <h3 id={nextId(children)}>{children}</h3>,
+        input: ({ type, checked, ...props }) => {
+          if (type === "checkbox") {
+            const idx = checkboxCounter ? checkboxCounter.current++ : 0;
+            if (onToggleCheckbox) {
+              return (
+                <input
+                  type="checkbox"
+                  checked={Boolean(checked)}
+                  onChange={(e) => {
+                    e.stopPropagation();
+                    onToggleCheckbox(idx, e.target.checked);
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="mr-2 h-4 w-4 rounded accent-[var(--echo-accent)] cursor-pointer align-middle"
+                />
+              );
+            }
+          }
+          return <input type={type} checked={checked} readOnly {...props} />;
+        },
         a: ({ href, children }) => {
           if (href?.startsWith("echo-u://")) {
             return (
@@ -439,11 +494,17 @@ function MarkdownChunk({
             );
           }
           if (href?.startsWith("echo-mark://")) {
+            const colorKey = href.slice("echo-mark://".length);
+            const cls =
+              MARK_COLOR_CLASSES[colorKey] ?? MARK_COLOR_CLASSES.amber;
             return (
-              <mark className="px-1 py-0.5 rounded bg-amber-300/50 dark:bg-amber-400/30 text-inherit">
-                {children}
-              </mark>
+              <mark className={`px-1 py-0.5 rounded ${cls}`}>{children}</mark>
             );
+          }
+          if (href?.startsWith("echo-ink://")) {
+            const colorKey = href.slice("echo-ink://".length);
+            const cls = INK_COLOR_CLASSES[colorKey] ?? INK_COLOR_CLASSES.amber;
+            return <span className={`font-medium ${cls}`}>{children}</span>;
           }
           if (href?.startsWith("wikilink://")) {
             const target = decodeURIComponent(href.slice("wikilink://".length));
@@ -526,8 +587,10 @@ export function RichMarkdown({
   isDark = true,
   className = "echo-markdown",
   onNavigateWikiLink,
+  onToggleCheckbox,
 }: RichMarkdownProps) {
   const parts = useMemo(() => splitToggleBlocks(content), [content]);
+  const checkboxCounter = { current: 0 };
   return (
     <div className={className}>
       {parts.map((part, i) =>
@@ -545,6 +608,8 @@ export function RichMarkdown({
             text={part.text}
             isDark={isDark}
             onNavigateWikiLink={onNavigateWikiLink}
+            onToggleCheckbox={onToggleCheckbox}
+            checkboxCounter={checkboxCounter}
           />
         ),
       )}

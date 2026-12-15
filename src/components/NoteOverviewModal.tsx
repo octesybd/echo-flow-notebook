@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { motion } from 'motion/react';
+import { useEffect, useMemo, useState } from "react";
+import { motion } from "motion/react";
 import {
   Archive,
   ArchiveRestore,
@@ -24,20 +24,23 @@ import {
   Trash2,
   Unlock,
   X,
-} from 'lucide-react';
-import type { CustomColorScheme, Note, NoteFolder } from '../types';
-import { getFontOption, resolvePalette } from '../lib/palettes';
+} from "lucide-react";
+import type { CustomColorScheme, Note, NoteFolder } from "../types";
+import { getFontOption, resolvePalette } from "../lib/palettes";
 import {
   exportNoteAsEpub,
   exportNoteAsHtml,
   exportNoteAsMarkdown,
   exportNoteAsPdf,
   exportNoteAsTxt,
-} from '../lib/export';
-import { findBacklinks } from '../lib/wikiLinks';
-import { extractFlashcardsFromText, type FlashcardItem } from '../lib/flashcards';
-import { RichMarkdown } from './RichMarkdown';
-import { ReadAloudButton } from './ReadAloudButton';
+} from "../lib/export";
+import { findBacklinks } from "../lib/wikiLinks";
+import {
+  extractFlashcardsFromText,
+  type FlashcardItem,
+} from "../lib/flashcards";
+import { RichMarkdown } from "./RichMarkdown";
+import { ReadAloudButton } from "./ReadAloudButton";
 
 interface NoteOverviewModalProps {
   note: Note;
@@ -62,6 +65,7 @@ interface NoteOverviewModalProps {
   onSelectNote: (note: Note) => void;
   onDuplicate: (note: Note) => void;
   onDelete: (note: Note) => void;
+  onToggleChecklistItem?: (note: Note, updatedContent: string) => void;
   onNotify: (msg: string) => void;
 }
 
@@ -88,17 +92,20 @@ export function NoteOverviewModal({
   onSelectNote,
   onDuplicate,
   onDelete,
+  onToggleChecklistItem,
   onNotify,
 }: NoteOverviewModalProps) {
-  const [passphrase, setPassphrase] = useState('');
-  const [unlockError, setUnlockError] = useState('');
+  const [passphrase, setPassphrase] = useState("");
+  const [unlockError, setUnlockError] = useState("");
   const [unlocking, setUnlocking] = useState(false);
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
   const isLocked = note.isEncrypted && decryptedContent === null;
-  const displayContent = note.isEncrypted ? (decryptedContent ?? '') : note.content;
+  const displayContent = note.isEncrypted
+    ? (decryptedContent ?? "")
+    : note.content;
 
   const palette = resolvePalette(note.color, customPalettes);
   const font = getFontOption(note.font);
@@ -107,66 +114,75 @@ export function NoteOverviewModal({
   const text = isDark ? palette.darkText : palette.lightText;
   const muted = isDark ? palette.darkMuted : palette.lightMuted;
 
-  const words = displayContent.trim() ? displayContent.trim().split(/\s+/).length : 0;
+  const words = displayContent.trim()
+    ? displayContent.trim().split(/\s+/).length
+    : 0;
   const readMins = Math.max(1, Math.ceil(words / 200));
-  const backlinks = useMemo(() => findBacklinks(note, allNotes), [note, allNotes]);
+  const backlinks = useMemo(
+    () => findBacklinks(note, allNotes),
+    [note, allNotes],
+  );
   const flashcards = useMemo(
     () =>
       isLocked
         ? []
         : extractFlashcardsFromText(displayContent, note.title, note.category),
-    [isLocked, displayContent, note.title, note.category]
+    [isLocked, displayContent, note.title, note.category],
   );
   const isTrashed = Boolean(note.deletedAt);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === "Escape") {
         if (lightboxUrl) setLightboxUrl(null);
         else onClose();
       }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, [onClose, lightboxUrl]);
 
   const handleUnlockSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!passphrase) return;
     setUnlocking(true);
-    setUnlockError('');
+    setUnlockError("");
     try {
       await onUnlock(note, passphrase);
-      setPassphrase('');
+      setPassphrase("");
     } catch (err) {
-      setUnlockError(err instanceof Error ? err.message : 'Incorrect passphrase.');
+      setUnlockError(
+        err instanceof Error ? err.message : "Incorrect passphrase.",
+      );
     } finally {
       setUnlocking(false);
     }
   };
 
-  const handleExport = async (format: 'pdf' | 'epub' | 'md' | 'html' | 'txt' | 'print') => {
+  const handleExport = async (
+    format: "pdf" | "epub" | "md" | "html" | "txt" | "print",
+  ) => {
     setShowExportMenu(false);
     if (isLocked) {
-      onNotify('Unlock this encrypted note before exporting.');
+      onNotify("Unlock this encrypted note before exporting.");
       return;
     }
-    if (format === 'pdf') {
+    if (format === "pdf") {
       exportNoteAsPdf(note, displayContent);
-      onNotify('Exported PDF document.');
-    } else if (format === 'epub') {
+      onNotify("Exported PDF document.");
+    } else if (format === "epub") {
       await exportNoteAsEpub(note, displayContent);
-      onNotify('Exported ePub 3.0 book.');
-    } else if (format === 'md') {
+      onNotify("Exported ePub 3.0 book.");
+    } else if (format === "md") {
       exportNoteAsMarkdown(note, displayContent);
-      onNotify('Exported Markdown file.');
-    } else if (format === 'html') {
+      onNotify("Exported Markdown file.");
+    } else if (format === "html") {
       exportNoteAsHtml(note, displayContent, customPalettes);
-      onNotify('Exported standalone HTML.');
-    } else if (format === 'txt') {
+      onNotify("Exported standalone HTML.");
+    } else if (format === "txt") {
       exportNoteAsTxt(note, displayContent);
-      onNotify('Exported plain text.');
-    } else if (format === 'print') {
+      onNotify("Exported plain text.");
+    } else if (format === "print") {
       window.print();
     }
   };
@@ -194,7 +210,10 @@ export function NoteOverviewModal({
           className="flex items-center justify-between gap-4 px-6 py-4 border-b shrink-0"
           style={{ borderColor: `${border}bb` }}
         >
-          <div className="flex items-center gap-2 text-xs min-w-0" style={{ color: muted }}>
+          <div
+            className="flex items-center gap-2 text-xs min-w-0"
+            style={{ color: muted }}
+          >
             <span
               className="h-2.5 w-2.5 rounded-sm shrink-0"
               style={{ backgroundColor: palette.swatch }}
@@ -235,10 +254,10 @@ export function NoteOverviewModal({
               )}
               <span aria-hidden="true">·</span>
               {new Date(note.updatedAt).toLocaleString(undefined, {
-                month: 'short',
-                day: 'numeric',
-                hour: 'numeric',
-                minute: '2-digit',
+                month: "short",
+                day: "numeric",
+                hour: "numeric",
+                minute: "2-digit",
               })}
               {!isLocked && (
                 <>
@@ -251,7 +270,9 @@ export function NoteOverviewModal({
               {note.isEncrypted && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span>{isLocked ? 'Encrypted (Locked)' : 'Encrypted (Unlocked)'}</span>
+                  <span>
+                    {isLocked ? "Encrypted (Locked)" : "Encrypted (Unlocked)"}
+                  </span>
                 </>
               )}
             </span>
@@ -271,14 +292,17 @@ export function NoteOverviewModal({
         <div className="flex-1 overflow-y-auto px-6 sm:px-9 py-7">
           <h2
             className="text-2xl sm:text-3xl font-semibold tracking-tight leading-tight mb-2"
-            style={{ fontFamily: 'var(--font-display)', textWrap: 'balance' }}
+            style={{ fontFamily: "var(--font-display)", textWrap: "balance" }}
           >
-            {note.title || 'Untitled Note'}
+            {note.title || "Untitled Note"}
           </h2>
 
           {(note.tags.length > 0 || note.dueAt || note.wordGoal) && (
-            <p className="text-xs mb-6 flex flex-wrap items-center gap-x-2 gap-y-1" style={{ color: muted }}>
-              {note.tags.length > 0 && <span>{note.tags.join(' · ')}</span>}
+            <p
+              className="text-xs mb-6 flex flex-wrap items-center gap-x-2 gap-y-1"
+              style={{ color: muted }}
+            >
+              {note.tags.length > 0 && <span>{note.tags.join(" · ")}</span>}
               {note.tags.length > 0 && <span aria-hidden="true">·</span>}
               <span>{font.label}</span>
               {note.dueAt && (
@@ -286,7 +310,11 @@ export function NoteOverviewModal({
                   <span aria-hidden="true">·</span>
                   <span className="inline-flex items-center gap-1 text-[#E5A235] font-medium">
                     <CalendarClock className="h-3 w-3" />
-                    Due {new Date(note.dueAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                    Due{" "}
+                    {new Date(note.dueAt).toLocaleDateString(undefined, {
+                      month: "short",
+                      day: "numeric",
+                    })}
                   </span>
                 </>
               )}
@@ -298,6 +326,15 @@ export function NoteOverviewModal({
                   </span>
                 </>
               )}
+              {note.pomodoroCount && note.pomodoroCount > 0 && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="tabular-nums">
+                    {note.pomodoroCount} focus (
+                    {note.focusMinutes ?? note.pomodoroCount * 25}m)
+                  </span>
+                </>
+              )}
             </p>
           )}
 
@@ -305,13 +342,20 @@ export function NoteOverviewModal({
             <form
               onSubmit={handleUnlockSubmit}
               className="my-10 max-w-sm mx-auto text-center space-y-4 p-6 rounded-xl border"
-              style={{ borderColor: border, backgroundColor: isDark ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.5)' }}
+              style={{
+                borderColor: border,
+                backgroundColor: isDark
+                  ? "rgba(0,0,0,0.22)"
+                  : "rgba(255,255,255,0.5)",
+              }}
             >
               <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-black/10 dark:bg-white/10">
                 <Lock className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="text-base font-semibold">AES-GCM-256 Encrypted Note</h3>
+                <h3 className="text-base font-semibold">
+                  AES-GCM-256 Encrypted Note
+                </h3>
                 <p className="mt-1 text-xs" style={{ color: muted }}>
                   Enter your passphrase to decrypt and view this note locally.
                 </p>
@@ -326,14 +370,16 @@ export function NoteOverviewModal({
                 style={{ borderColor: border }}
               />
               {unlockError && (
-                <p className="text-xs text-rose-500 dark:text-rose-400">{unlockError}</p>
+                <p className="text-xs text-rose-500 dark:text-rose-400">
+                  {unlockError}
+                </p>
               )}
               <button
                 type="submit"
                 disabled={unlocking || !passphrase}
                 className="w-full py-2.5 px-4 rounded-lg text-sm font-medium bg-[#E5A235] text-[#171208] hover:bg-[#EDA93D] disabled:opacity-50 transition-colors cursor-pointer"
               >
-                {unlocking ? 'Decrypting…' : 'Unlock Note'}
+                {unlocking ? "Decrypting…" : "Unlock Note"}
               </button>
             </form>
           ) : (
@@ -342,13 +388,13 @@ export function NoteOverviewModal({
               {note.attachments.length > 0 && (
                 <div className="mb-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {note.attachments.map((att) =>
-                    att.type === 'image' ? (
+                    att.type === "image" ? (
                       <button
                         key={att.id}
                         type="button"
                         onClick={() => setLightboxUrl(att.url)}
                         className={`overflow-hidden rounded-xl border cursor-zoom-in ${
-                          note.attachments.length === 1 ? 'sm:col-span-2' : ''
+                          note.attachments.length === 1 ? "sm:col-span-2" : ""
                         }`}
                         style={{ borderColor: border }}
                       >
@@ -359,11 +405,11 @@ export function NoteOverviewModal({
                           className="w-full max-h-72 object-cover"
                         />
                       </button>
-                    ) : att.type === 'audio' ? (
+                    ) : att.type === "audio" ? (
                       <div
                         key={att.id}
                         className={`rounded-xl border px-3.5 py-2.5 flex flex-col gap-1.5 bg-black/[0.04] dark:bg-white/[0.04] ${
-                          note.attachments.length === 1 ? 'sm:col-span-2' : ''
+                          note.attachments.length === 1 ? "sm:col-span-2" : ""
                         }`}
                         style={{ borderColor: border }}
                       >
@@ -375,17 +421,46 @@ export function NoteOverviewModal({
                           {att.durationSec !== undefined && (
                             <span className="text-[11px] font-mono opacity-65 tabular-nums">
                               {Math.floor(att.durationSec / 60)}:
-                              {String(att.durationSec % 60).padStart(2, '0')}
+                              {String(att.durationSec % 60).padStart(2, "0")}
                             </span>
                           )}
                         </div>
                         <audio src={att.url} controls className="w-full h-8" />
                       </div>
+                    ) : att.type === "pdf" ? (
+                      <div
+                        key={att.id}
+                        className="sm:col-span-2 rounded-xl border overflow-hidden bg-black/[0.04] dark:bg-white/[0.04]"
+                        style={{ borderColor: border }}
+                      >
+                        <div
+                          className="flex items-center justify-between gap-2 px-3.5 py-2 border-b text-xs"
+                          style={{ borderColor: border }}
+                        >
+                          <span className="inline-flex items-center gap-1.5 font-medium truncate">
+                            <FileText className="h-3.5 w-3.5 text-[var(--echo-accent)] shrink-0" />
+                            <span className="truncate">{att.name}</span>
+                          </span>
+                          <a
+                            href={att.url}
+                            download={att.name}
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--echo-accent)] hover:underline shrink-0"
+                          >
+                            <Download className="h-3 w-3" />
+                            Download PDF
+                          </a>
+                        </div>
+                        <iframe
+                          src={att.url}
+                          title={att.name}
+                          className="w-full h-80 bg-white"
+                        />
+                      </div>
                     ) : (
                       <div
                         key={att.id}
                         className={`overflow-hidden rounded-xl border bg-black ${
-                          note.attachments.length === 1 ? 'sm:col-span-2' : ''
+                          note.attachments.length === 1 ? "sm:col-span-2" : ""
                         }`}
                         style={{ borderColor: border }}
                       >
@@ -395,7 +470,7 @@ export function NoteOverviewModal({
                           className="w-full max-h-72"
                         />
                       </div>
-                    )
+                    ),
                   )}
                 </div>
               )}
@@ -413,9 +488,39 @@ export function NoteOverviewModal({
                     content={displayContent}
                     isDark={isDark}
                     onNavigateWikiLink={onNavigateWikiLink}
+                    onToggleCheckbox={
+                      !isLocked && onToggleChecklistItem
+                        ? (checkboxIdx, nextChecked) => {
+                            const lines = displayContent.split("\n");
+                            let count = 0;
+                            let inFence = false;
+                            const nextLines = lines.map((line) => {
+                              if (/^\s*```/.test(line)) {
+                                inFence = !inFence;
+                                return line;
+                              }
+                              if (inFence) return line;
+                              const m = line.match(
+                                /^(\s*(?:[-*+]|\d+\.)\s+)\[( |x|X)\](.*)$/,
+                              );
+                              if (m) {
+                                if (count === checkboxIdx) {
+                                  count += 1;
+                                  return `${m[1]}[${nextChecked ? "x" : " "}]${m[3]}`;
+                                }
+                                count += 1;
+                              }
+                              return line;
+                            });
+                            onToggleChecklistItem(note, nextLines.join("\n"));
+                          }
+                        : undefined
+                    }
                   />
                 ) : (
-                  <p className="italic opacity-60">This note is empty. Click Edit Note to begin writing.</p>
+                  <p className="italic opacity-60">
+                    This note is empty. Click Edit Note to begin writing.
+                  </p>
                 )}
               </div>
 
@@ -441,7 +546,7 @@ export function NoteOverviewModal({
                         className="text-xs font-medium px-2.5 py-1.5 rounded-lg border hover:bg-black/6 dark:hover:bg-white/8 transition-colors cursor-pointer"
                         style={{ borderColor: border }}
                       >
-                        {bl.title || 'Untitled Note'}
+                        {bl.title || "Untitled Note"}
                       </button>
                     ))}
                   </div>
@@ -454,25 +559,36 @@ export function NoteOverviewModal({
         {/* Footer Action Bar */}
         <div
           className="flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 border-t shrink-0"
-          style={{ borderColor: `${border}bb`, backgroundColor: isDark ? 'rgba(0,0,0,0.18)' : 'rgba(255,255,255,0.35)' }}
+          style={{
+            borderColor: `${border}bb`,
+            backgroundColor: isDark
+              ? "rgba(0,0,0,0.18)"
+              : "rgba(255,255,255,0.35)",
+          }}
         >
           <div className="flex items-center gap-1 flex-wrap">
             <button
               type="button"
               onClick={() => onTogglePin(note)}
-              title={note.pinned ? 'Unpin note' : 'Pin note'}
+              title={note.pinned ? "Unpin note" : "Pin note"}
               className="p-2 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 transition-colors cursor-pointer"
             >
-              <Pin className={`h-4 w-4 ${note.pinned ? 'text-[#E5A235] fill-[#E5A235]' : ''}`} />
+              <Pin
+                className={`h-4 w-4 ${note.pinned ? "text-[#E5A235] fill-[#E5A235]" : ""}`}
+              />
             </button>
 
             <button
               type="button"
               onClick={() => onOpenEncrypt(note)}
-              title={note.isEncrypted ? 'Manage encryption' : 'Encrypt note'}
+              title={note.isEncrypted ? "Manage encryption" : "Encrypt note"}
               className="p-2 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 transition-colors cursor-pointer"
             >
-              {note.isEncrypted ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
+              {note.isEncrypted ? (
+                <Unlock className="h-4 w-4" />
+              ) : (
+                <Lock className="h-4 w-4" />
+              )}
             </button>
 
             <button
@@ -500,35 +616,35 @@ export function NoteOverviewModal({
                 <div className="absolute bottom-11 left-0 w-48 rounded-xl border border-black/10 dark:border-white/12 bg-white dark:bg-[#171A21] text-[#14161A] dark:text-[#F1F3F5] shadow-xl py-1.5 z-20 text-xs">
                   <button
                     type="button"
-                    onClick={() => void handleExport('pdf')}
+                    onClick={() => void handleExport("pdf")}
                     className="w-full px-3.5 py-2 flex items-center gap-2.5 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
                   >
                     <FileText className="h-3.5 w-3.5" /> Export as PDF
                   </button>
                   <button
                     type="button"
-                    onClick={() => void handleExport('epub')}
+                    onClick={() => void handleExport("epub")}
                     className="w-full px-3.5 py-2 flex items-center gap-2.5 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
                   >
                     <BookOpen className="h-3.5 w-3.5" /> Export as ePub 3.0
                   </button>
                   <button
                     type="button"
-                    onClick={() => void handleExport('md')}
+                    onClick={() => void handleExport("md")}
                     className="w-full px-3.5 py-2 flex items-center gap-2.5 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
                   >
                     <FileCode2 className="h-3.5 w-3.5" /> Export as Markdown
                   </button>
                   <button
                     type="button"
-                    onClick={() => void handleExport('html')}
+                    onClick={() => void handleExport("html")}
                     className="w-full px-3.5 py-2 flex items-center gap-2.5 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
                   >
                     <FileCode2 className="h-3.5 w-3.5" /> Export as HTML
                   </button>
                   <button
                     type="button"
-                    onClick={() => void handleExport('txt')}
+                    onClick={() => void handleExport("txt")}
                     className="w-full px-3.5 py-2 flex items-center gap-2.5 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
                   >
                     <FileText className="h-3.5 w-3.5" /> Export as Plain Text
@@ -536,7 +652,7 @@ export function NoteOverviewModal({
                   <div className="my-1 border-t border-black/8 dark:border-white/10" />
                   <button
                     type="button"
-                    onClick={() => void handleExport('print')}
+                    onClick={() => void handleExport("print")}
                     className="w-full px-3.5 py-2 flex items-center gap-2.5 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
                   >
                     <Printer className="h-3.5 w-3.5" /> Print Note
@@ -557,7 +673,7 @@ export function NoteOverviewModal({
                 <button
                   type="button"
                   onClick={() => onToggleDraft(note)}
-                  title={note.isDraft ? 'Publish to Notes' : 'Move to Drafts'}
+                  title={note.isDraft ? "Publish to Notes" : "Move to Drafts"}
                   className="p-2 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 transition-colors cursor-pointer"
                 >
                   {note.isDraft ? (
@@ -570,7 +686,7 @@ export function NoteOverviewModal({
                 <button
                   type="button"
                   onClick={() => onToggleArchive(note)}
-                  title={note.archived ? 'Unarchive note' : 'Archive note'}
+                  title={note.archived ? "Unarchive note" : "Archive note"}
                   className="p-2 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 transition-colors cursor-pointer"
                 >
                   {note.archived ? (
@@ -595,7 +711,7 @@ export function NoteOverviewModal({
               <button
                 type="button"
                 onClick={() => setConfirmDelete(true)}
-                title={isTrashed ? 'Delete permanently' : 'Move to Trash'}
+                title={isTrashed ? "Delete permanently" : "Move to Trash"}
                 className="p-2 rounded-lg hover:bg-rose-500/15 hover:text-rose-500 transition-colors cursor-pointer"
               >
                 <Trash2 className="h-4 w-4" />
@@ -606,7 +722,7 @@ export function NoteOverviewModal({
                 onClick={() => onDelete(note)}
                 className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-600 text-white hover:bg-rose-700 cursor-pointer whitespace-nowrap shrink-0"
               >
-                {isTrashed ? 'Delete forever' : 'Move to Trash'}
+                {isTrashed ? "Delete forever" : "Move to Trash"}
               </button>
             )}
           </div>
@@ -626,7 +742,12 @@ export function NoteOverviewModal({
                 {!isLocked && flashcards.length > 0 && onStudyFlashcards && (
                   <button
                     type="button"
-                    onClick={() => onStudyFlashcards(flashcards, note.title || 'Untitled Note')}
+                    onClick={() =>
+                      onStudyFlashcards(
+                        flashcards,
+                        note.title || "Untitled Note",
+                      )
+                    }
                     className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border hover:bg-black/8 dark:hover:bg-white/8 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                     style={{ borderColor: border }}
                   >
