@@ -9,6 +9,7 @@ const {
   screen,
   Notification,
   globalShortcut,
+  shell,
 } = require("electron");
 const fs = require("fs");
 const path = require("path");
@@ -20,20 +21,24 @@ try {
   autoUpdater = null;
 }
 
+const DESKTOP_DEFAULT_PORT = 47910;
+
 let mainWindow = null;
 let serverInstance = null;
 let tray = null;
 let isQuitting = false;
 let trayHintShown = false;
 let updateDownloaded = false;
+let ipcRegistered = false;
+let currentPopupPreloadPath = "";
+let currentIconPath = undefined;
 
 const popupWindows = new Map();
 
 // Prevent multiple hidden background instances
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
-  app.quit();
-  process.exit(0);
+  app.exit(0);
 }
 
 // Allow Web Audio chimes and keep reminder timers running reliably in tray/background
@@ -69,6 +74,17 @@ function stopServer() {
   serverInstance = null;
 }
 
+function closeAllPopups() {
+  for (const win of popupWindows.values()) {
+    try {
+      if (win && !win.isDestroyed()) win.destroy();
+    } catch {
+      // Ignore popup close errors
+    }
+  }
+  popupWindows.clear();
+}
+
 function showFatalAndExit(title, err) {
   const details =
     err instanceof Error ? `${err.message}\n\n${err.stack || ""}` : String(err);
@@ -84,6 +100,7 @@ function showFatalAndExit(title, err) {
   }
   dialog.showErrorBox(title, details.slice(0, 1500));
   isQuitting = true;
+  closeAllPopups();
   stopServer();
   app.exit(1);
 }
@@ -347,6 +364,7 @@ function resolveBundledServerEntry() {
   const candidates = [
     path.join(__dirname, "server.bundle.cjs"),
     path.join(__dirname, "..", "dist-server", "server.bundle.cjs"),
+    path.join(app.getAppPath(), "dist-server", "server.bundle.cjs"),
   ];
   for (const p of candidates) {
     if (fs.existsSync(p)) return p;
@@ -354,11 +372,30 @@ function resolveBundledServerEntry() {
   return null;
 }
 
+function resolveDistDir() {
+  const candidates = [
+    path.join(__dirname, "..", "dist"),
+    path.join(app.getAppPath(), "dist"),
+    process.resourcesPath
+      ? path.join(process.resourcesPath, "app", "dist")
+      : "",
+    process.resourcesPath ? path.join(process.resourcesPath, "dist") : "",
+  ].filter(Boolean);
+  for (const dir of candidates) {
+    if (fs.existsSync(path.join(dir, "index.html"))) {
+      return dir;
+    }
+  }
+  return path.join(__dirname, "..", "dist");
+}
+
 function resolveIconPath() {
   const candidates = [
     path.join(__dirname, "icon.ico"),
     path.join(__dirname, "..", "build", "icon.ico"),
+    path.join(app.getAppPath(), "build", "icon.ico"),
     path.join(__dirname, "..", "public", "pwa-512x512.png"),
+    path.join(app.getAppPath(), "public", "pwa-512x512.png"),
   ];
   for (const p of candidates) {
     if (fs.existsSync(p)) return p;
@@ -390,6 +427,7 @@ function createTray(iconPath) {
       label: "Quit EchoFlow",
       click: () => {
         isQuitting = true;
+        closeAllPopups();
         stopServer();
         app.quit();
       },
@@ -399,62 +437,12 @@ function createTray(iconPath) {
   tray.on("click", () => showMainWindow());
 }
 
-async function createWindow() {
-  const appRoot = path.join(__dirname, "..");
-  process.env.NODE_ENV = "production";
-  process.env.PORT = process.env.PORT || "3000";
-  process.env.APP_ROOT = appRoot;
-  process.env.ECHOFLOW_DATA_DIR = app.getPath("userData");
-
-  const bundlePath = resolveBundledServerEntry();
-  if (!bundlePath) {
-    throw new Error(
-      "Missing compiled server.bundle.cjs. Run npm run desktop:exe or build:server first.",
-    );
-  }
-
-  const serverMod = require(bundlePath);
-  const startFn =
-    typeof serverMod.startEchoFlowServer === "function"
-      ? serverMod.startEchoFlowServer
-      : serverMod.default &&
-          typeof serverMod.default.startEchoFlowServer === "function"
-        ? serverMod.default.startEchoFlowServer
-        : null;
-
-  if (!startFn) {
-    throw new Error("server.bundle.cjs did not export startEchoFlowServer");
-  }
-
-  const { server, port } = await startFn(Number(process.env.PORT));
-  serverInstance = server;
-
-  const { mainPreloadPath, popupPreloadPath } = ensurePreloadScripts();
-  const iconPath = resolveIconPath();
-  const launchedHidden = process.argv.includes("--hidden");
-
-  mainWindow = new BrowserWindow({
-    width: 1320,
-    height: 860,
-    minWidth: 960,
-    minHeight: 620,
-    title: "EchoFlow — Powered by Octesy",
-    icon: iconPath,
-    autoHideMenuBar: true,
-    show: !launchedHidden,
-    backgroundColor: "#0B0D10",
-    webPreferences: {
-      preload: mainPreloadPath,
-      contextIsolation: true,
-      nodeIntegration: false,
-      backgroundThrottling: false,
-    },
-  });
-
-  createTray(iconPath);
+function registerIpcHandlers() {
+  if (ipcRegistered) return;
+  ipcRegistered = true;
 
   ipcMain.on("echoflow:reminder-popup", (_ev, payload) => {
-    showDesktopPopupWindow(payload, popupPreloadPath, iconPath);
+    showDesktopPopupWindow(payload, currentPopupPreloadPath, currentIconPath);
   });
 
   ipcMain.on("echoflow:reminder-dismiss", (_ev, key) => {
@@ -472,7 +460,7 @@ async function createWindow() {
     }
   });
 
-  // Auto-launch at Windows login (hidden in tray)
+  // Auto-launch at login (hidden in tray)
   ipcMain.handle("echoflow:get-auto-launch", () => {
     try {
       const settings = app.getLoginItemSettings({ args: ["--hidden"] });
@@ -561,6 +549,9 @@ async function createWindow() {
     autoUpdater.on("update-downloaded", () => {
       updateDownloaded = true;
     });
+    autoUpdater.on("error", () => {
+      // Prevent unhandled updater error dialogs when offline
+    });
   }
 
   ipcMain.handle("echoflow:check-updates", async () => {
@@ -569,8 +560,10 @@ async function createWindow() {
     }
     try {
       const result = await autoUpdater.checkForUpdates();
-      const latest = result?.updateInfo?.version || app.getVersion();
-      const updateAvailable = latest !== app.getVersion();
+      const rawLatest = result?.updateInfo?.version || app.getVersion();
+      const latest = String(rawLatest).replace(/^v/i, "");
+      const current = String(app.getVersion()).replace(/^v/i, "");
+      const updateAvailable = latest !== current;
       return {
         supported: true,
         updateAvailable,
@@ -588,13 +581,93 @@ async function createWindow() {
   ipcMain.handle("echoflow:install-update", () => {
     if (autoUpdater && updateDownloaded) {
       isQuitting = true;
+      closeAllPopups();
       stopServer();
       autoUpdater.quitAndInstall();
     }
   });
+}
+
+async function createWindow() {
+  // CRITICAL: Set embedded production flags BEFORE requiring server.bundle.cjs
+  const appRoot = path.join(__dirname, "..");
+  process.env.ECHOFLOW_EMBEDDED = "1";
+  process.env.NODE_ENV = "production";
+  process.env.APP_ROOT = appRoot;
+  process.env.ECHOFLOW_DIST_DIR = resolveDistDir();
+  process.env.ECHOFLOW_DATA_DIR = path.join(
+    app.getPath("userData"),
+    "sync-data",
+  );
+
+  if (!serverInstance) {
+    const bundlePath = resolveBundledServerEntry();
+    if (!bundlePath) {
+      throw new Error(
+        "Missing compiled server.bundle.cjs. Run npm run desktop:exe or build:server first.",
+      );
+    }
+
+    const serverMod = require(bundlePath);
+    const startFn =
+      typeof serverMod.startEchoFlowServer === "function"
+        ? serverMod.startEchoFlowServer
+        : serverMod.default &&
+            typeof serverMod.default.startEchoFlowServer === "function"
+          ? serverMod.default.startEchoFlowServer
+          : null;
+
+    if (!startFn) {
+      throw new Error("server.bundle.cjs did not export startEchoFlowServer");
+    }
+
+    const { server, port } = await startFn(DESKTOP_DEFAULT_PORT);
+    serverInstance = server;
+    process.env.ECHOFLOW_ACTIVE_PORT = String(port);
+  }
+
+  const activePort =
+    Number(process.env.ECHOFLOW_ACTIVE_PORT) || DESKTOP_DEFAULT_PORT;
+  const { mainPreloadPath, popupPreloadPath } = ensurePreloadScripts();
+  const iconPath = resolveIconPath();
+  currentPopupPreloadPath = popupPreloadPath;
+  currentIconPath = iconPath;
+
+  registerIpcHandlers();
+
+  const launchedHidden = process.argv.includes("--hidden");
+
+  mainWindow = new BrowserWindow({
+    width: 1320,
+    height: 860,
+    minWidth: 960,
+    minHeight: 620,
+    title: "EchoFlow — Powered by Octesy",
+    icon: iconPath,
+    autoHideMenuBar: true,
+    show: !launchedHidden,
+    backgroundColor: "#0B0D10",
+    webPreferences: {
+      preload: mainPreloadPath,
+      contextIsolation: true,
+      nodeIntegration: false,
+      backgroundThrottling: false,
+    },
+  });
+
+  // Open external links in the system browser instead of a blank Electron window
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//i.test(url)) {
+      void shell.openExternal(url);
+    }
+    return { action: "deny" };
+  });
+
+  createTray(iconPath);
 
   // Global Quick Capture Hotkey (Ctrl+Shift+Space)
   try {
+    globalShortcut.unregister("CommandOrControl+Shift+Space");
     globalShortcut.register("CommandOrControl+Shift+Space", () => {
       showMainWindow();
       if (mainWindow && !mainWindow.isDestroyed()) {
@@ -627,10 +700,11 @@ async function createWindow() {
     mainWindow = null;
   });
 
-  await mainWindow.loadURL(`http://127.0.0.1:${port}`);
+  await mainWindow.loadURL(`http://127.0.0.1:${activePort}`);
 }
 
 app.whenReady().then(() => {
+  if (!gotLock) return;
   createWindow().catch((err) => {
     showFatalAndExit("EchoFlow Failed to Start", err);
   });
@@ -639,6 +713,15 @@ app.whenReady().then(() => {
 app.on("before-quit", () => {
   isQuitting = true;
   globalShortcut.unregisterAll();
+  closeAllPopups();
+  if (tray) {
+    try {
+      tray.destroy();
+    } catch {
+      // Ignore tray destroy error
+    }
+    tray = null;
+  }
   stopServer();
 });
 
