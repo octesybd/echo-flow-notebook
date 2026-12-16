@@ -36,6 +36,7 @@ import {
   Mic,
   MicOff,
   Minimize2,
+  MoreVertical,
   Palette,
   Paperclip,
   PenLine,
@@ -331,6 +332,7 @@ export function NoteEditor({
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [showVoiceMenu, setShowVoiceMenu] = useState(false);
   const [showTablePicker, setShowTablePicker] = useState(false);
+  const [showMobileActions, setShowMobileActions] = useState(false);
   const [dragOver, setDragOver] = useState(false);
 
   // Find & Replace + Floating Selection Toolbar state
@@ -1142,7 +1144,9 @@ export function NoteEditor({
     if (added.length > 0) {
       setAttachments((prev) => [...prev, ...added]);
       onNotify(
-        `Attached ${added.length} ${added.length === 1 ? "file" : "files"} offline.`,
+        `Attached ${added.length} ${
+          added.length === 1 ? "file" : "files"
+        } offline.`,
       );
     }
   };
@@ -1460,14 +1464,15 @@ export function NoteEditor({
     >
       {/* Top Studio Header */}
       <header
-        className="flex items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 py-3 border-b shrink-0 no-print"
+        className="pt-safe flex items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 min-h-[54px] py-2 border-b shrink-0 no-print"
         style={{ borderColor: `${border}cc` }}
       >
-        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={flushAndBack}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium hover:bg-black/10 dark:hover:bg-white/10 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            aria-label="Back to notes"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[38px] min-w-[38px] sm:min-w-0 px-2 sm:px-2.5 py-1.5 rounded-xl text-xs font-medium hover:bg-black/10 dark:hover:bg-white/10 active:scale-95 transition-all cursor-pointer whitespace-nowrap shrink-0"
           >
             <ArrowLeft className="h-4 w-4" />
             <span className="hidden sm:inline">Stacks</span>
@@ -1483,15 +1488,22 @@ export function NoteEditor({
                     ? "Save & publish note to folder (Ctrl+S)"
                     : "Save note now (Ctrl+S)"
                 }
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] hover:opacity-90 transition-opacity cursor-pointer whitespace-nowrap shrink-0 shadow-xs"
+                className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] hover:opacity-90 active:scale-95 transition-all cursor-pointer whitespace-nowrap shrink-0 shadow-xs"
               >
                 <Save className="h-3.5 w-3.5" />
-                <span>
+                <span className="sm:hidden">
                   {justSaved && !isDraft
                     ? "Saved!"
                     : isDraft
-                      ? "Save & Publish"
-                      : "Save Note"}
+                    ? "Publish"
+                    : "Save"}
+                </span>
+                <span className="hidden sm:inline">
+                  {justSaved && !isDraft
+                    ? "Saved!"
+                    : isDraft
+                    ? "Save & Publish"
+                    : "Save Note"}
                 </span>
               </button>
 
@@ -1499,21 +1511,21 @@ export function NoteEditor({
                 type="button"
                 onClick={() => handleExplicitSave(true)}
                 title="Save in Drafts"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border hover:bg-black/8 dark:hover:bg-white/10 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border hover:bg-black/8 dark:hover:bg-white/10 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 style={{ borderColor: border }}
               >
                 <FilePenLine className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">
+                <span>
                   {justSaved && isDraft
                     ? "Draft Saved!"
                     : isDraft
-                      ? "Save Draft"
-                      : "Save as Draft"}
+                    ? "Save Draft"
+                    : "Save as Draft"}
                 </span>
               </button>
 
               <span
-                className="hidden xl:inline text-[11px] truncate"
+                className="hidden xl:inline text-[11px] truncate max-w-[180px]"
                 style={{ color: muted }}
               >
                 {isDraft ? "Draft · " : ""}
@@ -1522,48 +1534,67 @@ export function NoteEditor({
                     ? "Auto-saved · Synced"
                     : "Auto-saved offline"
                   : localAutoSave
-                    ? "Auto-saved on device"
-                    : "Guest session · Not saved"}
+                  ? "Auto-saved on device"
+                  : "Guest session · Not saved"}
               </span>
             </>
           )}
         </div>
 
-        {/* Mode switch */}
-        <div
-          className="flex items-center gap-0.5 p-0.5 rounded-lg border shrink-0"
-          style={{
-            borderColor: border,
-            backgroundColor: isDark
-              ? "rgba(0,0,0,0.2)"
-              : "rgba(255,255,255,0.45)",
-          }}
-        >
-          {(
-            [
-              { id: "write", icon: PenLine, label: "Write" },
-              { id: "split", icon: Columns2, label: "Split" },
-              { id: "preview", icon: Eye, label: "Preview" },
-            ] as const
-          ).map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              onClick={() => setPaneMode(m.id)}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                paneMode === m.id
-                  ? "bg-[#E5A235] text-[#171208]"
-                  : "opacity-75 hover:opacity-100"
-              }`}
-            >
-              <m.icon className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{m.label}</span>
-            </button>
-          ))}
-        </div>
+        {/* Right & Center Studio Controls (zero-overlap on phones) */}
+        <div className="flex items-center justify-end gap-1 sm:gap-1.5 shrink-0">
+          {/* Mode switch */}
+          <div
+            className="flex items-center gap-0.5 p-0.5 rounded-xl border shrink-0"
+            style={{
+              borderColor: border,
+              backgroundColor: isDark
+                ? "rgba(0,0,0,0.2)"
+                : "rgba(255,255,255,0.45)",
+            }}
+          >
+            {(
+              [
+                {
+                  id: "write",
+                  icon: PenLine,
+                  label: "Write",
+                  hideMobile: false,
+                },
+                {
+                  id: "split",
+                  icon: Columns2,
+                  label: "Split",
+                  hideMobile: true,
+                },
+                {
+                  id: "preview",
+                  icon: Eye,
+                  label: "Preview",
+                  hideMobile: false,
+                },
+              ] as const
+            ).map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setPaneMode(m.id)}
+                title={m.label}
+                aria-label={`${m.label} mode`}
+                className={`${
+                  m.hideMobile ? "hidden sm:inline-flex" : "inline-flex"
+                } items-center justify-center gap-1.5 min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  paneMode === m.id
+                    ? "bg-[#E5A235] text-[#171208]"
+                    : "opacity-75 hover:opacity-100"
+                }`}
+              >
+                <m.icon className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">{m.label}</span>
+              </button>
+            ))}
+          </div>
 
-        {/* Right studio controls */}
-        <div className="flex items-center gap-1 shrink-0">
           {/* Font & Color Scheme */}
           <div className="relative">
             <button
@@ -1572,15 +1603,17 @@ export function NoteEditor({
                 setShowStyleMenu((v) => !v);
                 setShowExportMenu(false);
                 setShowVoiceMenu(false);
+                setShowMobileActions(false);
               }}
               title="Typography & color palette"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer whitespace-nowrap"
+              aria-label="Typography and color palette"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[38px] min-w-[38px] sm:min-w-0 px-2 sm:px-2.5 py-1.5 rounded-xl text-xs font-medium hover:bg-black/10 dark:hover:bg-white/10 active:scale-95 transition-all cursor-pointer whitespace-nowrap"
             >
               <TypeIcon className="h-4 w-4" />
               <Palette className="h-3.5 w-3.5 hidden sm:block" />
             </button>
             {showStyleMenu && (
-              <div className="absolute right-0 top-10 w-80 max-h-[72vh] overflow-y-auto rounded-2xl border border-black/12 dark:border-white/12 bg-white dark:bg-[#151920] text-[#14161A] dark:text-[#F1F3F5] shadow-2xl p-4 z-30 space-y-4">
+              <div className="fixed inset-x-3 top-16 sm:inset-auto sm:absolute sm:right-0 sm:top-11 sm:w-80 max-h-[72dvh] overflow-y-auto rounded-2xl border border-black/12 dark:border-white/12 bg-white dark:bg-[#151920] text-[#14161A] dark:text-[#F1F3F5] shadow-2xl p-4 z-40 space-y-4">
                 <div>
                   <div className="text-xs font-semibold text-[#6B7280] dark:text-[#98A0AE] mb-2">
                     Note Color Palette
@@ -1697,8 +1730,8 @@ export function NoteEditor({
             )}
           </div>
 
-          {/* Voice-to-text & Offline Voice Memo */}
-          <div className="relative">
+          {/* Voice-to-text & Offline Voice Memo (Tablet/Desktop header; mobile uses Studio Sheet) */}
+          <div className="relative hidden md:block">
             {recordingMemo ? (
               <button
                 type="button"
@@ -1810,19 +1843,21 @@ export function NoteEditor({
             />
           </div>
 
-          {/* Read-Aloud TTS */}
-          <ReadAloudButton
-            title={title}
-            content={content}
-            onNotify={onNotify}
-          />
+          {/* Read-Aloud TTS (Tablet/Desktop) */}
+          <div className="hidden md:block">
+            <ReadAloudButton
+              title={title}
+              content={content}
+              onNotify={onNotify}
+            />
+          </div>
 
-          {/* Soundscapes & Timer */}
+          {/* Soundscapes & Timer (Tablet/Desktop) */}
           <button
             type="button"
             onClick={onOpenSoundscapes}
             title="Ambient soundscapes & focus timer"
-            className={`inline-flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer whitespace-nowrap ${
+            className={`hidden md:inline-flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer whitespace-nowrap ${
               timerRunning || audioPlaying ? "text-[#E5A235] font-medium" : ""
             }`}
           >
@@ -1840,19 +1875,19 @@ export function NoteEditor({
                 onStudyFlashcards(flashcards, title.trim() || "Untitled Note")
               }
               title={`Study ${flashcards.length} flashcards`}
-              className="hidden sm:inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer whitespace-nowrap"
+              className="hidden md:inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer whitespace-nowrap"
             >
               <GraduationCap className="h-4 w-4 text-[var(--echo-accent)]" />
               <span className="tabular-nums">{flashcards.length}</span>
             </button>
           )}
 
-          {/* Deep Think */}
+          {/* Deep Think (Tablet/Desktop) */}
           <button
             type="button"
             onClick={() => onOpenThink(currentSnapshot, content)}
             title="Deep Think analysis"
-            className="p-2 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+            className="hidden md:inline-flex p-2 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
           >
             <Brain className="h-4 w-4" />
           </button>
@@ -1901,7 +1936,9 @@ export function NoteEditor({
                 className="hidden sm:inline-flex p-2 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
               >
                 <Pin
-                  className={`h-4 w-4 ${pinned ? "text-[#E5A235] fill-[#E5A235]" : ""}`}
+                  className={`h-4 w-4 ${
+                    pinned ? "text-[#E5A235] fill-[#E5A235]" : ""
+                  }`}
                 />
               </button>
 
@@ -2020,17 +2057,42 @@ export function NoteEditor({
             </>
           )}
 
-          {/* Distraction-free Zen mode */}
+          {/* Distraction-free Zen mode (Tablet/Desktop; mobile inside Studio Sheet) */}
           <button
             type="button"
             onClick={() => setZenMode((z) => !z)}
             title={zenMode ? "Exit Zen Mode" : "Distraction-free Zen Mode"}
-            className="p-2 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+            className="hidden md:inline-flex p-2 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
           >
             {zenMode ? (
               <Minimize2 className="h-4 w-4" />
             ) : (
               <Maximize2 className="h-4 w-4" />
+            )}
+          </button>
+
+          {/* Mobile Studio Actions Sheet Button (< md) */}
+          <button
+            type="button"
+            onClick={() => {
+              setShowMobileActions((v) => !v);
+              setShowStyleMenu(false);
+              setShowExportMenu(false);
+              setShowVoiceMenu(false);
+            }}
+            aria-label="Note tools and options"
+            title="Note tools and options"
+            className={`md:hidden relative inline-flex items-center justify-center min-h-[38px] min-w-[38px] rounded-xl transition-all active:scale-95 cursor-pointer ${
+              recordingMemo || recordingAudio || dictating
+                ? "bg-rose-600 text-white"
+                : showMobileActions
+                ? "bg-[var(--echo-accent)]/20 text-[var(--echo-accent)]"
+                : "hover:bg-black/10 dark:hover:bg-white/10"
+            }`}
+          >
+            <MoreVertical className="h-4 w-4" />
+            {(dueAt || recordingMemo || recordingAudio || dictating) && (
+              <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[var(--echo-accent)]" />
             )}
           </button>
         </div>
@@ -2039,7 +2101,7 @@ export function NoteEditor({
       {/* Multi-Note Tab Strip */}
       {!zenMode && openTabs.length > 0 && (
         <div
-          className="flex items-center gap-1 px-4 sm:px-6 py-1.5 border-b overflow-x-auto shrink-0 no-print bg-black/[0.02] dark:bg-black/15"
+          className="flex items-center gap-1.5 px-3 sm:px-6 py-1.5 border-b overflow-x-auto no-scrollbar shrink-0 no-print bg-black/[0.02] dark:bg-black/15"
           style={{ borderColor: `${border}77` }}
         >
           {openTabs.map((tab) => {
@@ -2047,7 +2109,7 @@ export function NoteEditor({
             return (
               <div
                 key={tab.id}
-                className={`group inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-lg text-xs border transition-colors shrink-0 max-w-[200px] ${
+                className={`group inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 min-h-[32px] rounded-lg text-xs border transition-colors shrink-0 max-w-[180px] sm:max-w-[200px] ${
                   active
                     ? "bg-[var(--echo-accent)]/18 border-[var(--echo-accent)]/45 font-semibold"
                     : "border-transparent hover:bg-black/6 dark:hover:bg-white/8 opacity-75 hover:opacity-100"
@@ -2076,7 +2138,7 @@ export function NoteEditor({
                     }}
                     title="Close tab"
                     aria-label={`Close ${tab.title || "Untitled Note"}`}
-                    className="p-0.5 rounded hover:bg-black/12 dark:hover:bg-white/14 opacity-60 group-hover:opacity-100 cursor-pointer"
+                    className="p-1 rounded hover:bg-black/12 dark:hover:bg-white/14 opacity-70 group-hover:opacity-100 cursor-pointer"
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -2090,10 +2152,10 @@ export function NoteEditor({
       {/* Subtle Markdown Toolbar */}
       {paneMode !== "preview" && !zenMode && (
         <div
-          className="relative flex items-center gap-1 px-4 sm:px-6 py-2 border-b shrink-0 no-print"
+          className="relative flex items-center gap-1 px-3 sm:px-6 py-1.5 border-b shrink-0 no-print"
           style={{ borderColor: `${border}88`, color: muted }}
         >
-          <div className="flex items-center gap-1 overflow-x-auto">
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
             {[
               {
                 icon: Heading1,
@@ -2271,7 +2333,7 @@ export function NoteEditor({
 
           {/* Slash Command Block Picker */}
           {showSlashMenu && (
-            <div className="absolute left-4 sm:left-80 top-11 z-40 w-60 rounded-xl border border-black/12 dark:border-white/14 bg-white dark:bg-[#151920] text-[#14161A] dark:text-[#F1F3F5] shadow-2xl py-1.5 text-xs">
+            <div className="fixed inset-x-3 top-36 sm:inset-auto sm:absolute sm:left-80 sm:top-11 z-40 sm:w-64 max-h-[60dvh] overflow-y-auto rounded-2xl border border-black/12 dark:border-white/14 bg-white dark:bg-[#151920] text-[#14161A] dark:text-[#F1F3F5] shadow-2xl py-2 text-xs">
               <div className="px-3 py-1 text-[10px] font-medium opacity-55">
                 Slash Commands (type / on a new line)
               </div>
@@ -2314,7 +2376,7 @@ export function NoteEditor({
                   key={item.id}
                   type="button"
                   onClick={() => runSlashCommand(item.id)}
-                  className="w-full px-3 py-1.5 flex items-center justify-between gap-2 hover:bg-black/5 dark:hover:bg-white/8 text-left cursor-pointer"
+                  className="w-full px-3.5 py-2 sm:py-1.5 flex items-center justify-between gap-2 hover:bg-black/5 dark:hover:bg-white/8 text-left cursor-pointer"
                 >
                   <span className="font-mono font-semibold text-[#C8861A] dark:text-[#F0B956]">
                     {item.label}
@@ -2329,7 +2391,7 @@ export function NoteEditor({
 
           {/* MS Word-style Table Grid Size Picker Popover */}
           {showTablePicker && (
-            <div className="absolute left-4 sm:left-64 top-11 z-40">
+            <div className="fixed left-1/2 -translate-x-1/2 top-36 sm:translate-x-0 sm:inset-auto sm:absolute sm:left-64 sm:top-11 z-40">
               <TableGridPicker
                 onPick={(bodyRows, cols) => insertVisualTable(bodyRows, cols)}
                 onClose={() => setShowTablePicker(false)}
@@ -2383,7 +2445,9 @@ export function NoteEditor({
             <span className="text-[11px] opacity-65 tabular-nums shrink-0">
               {findQuery
                 ? findMatches.length > 0
-                  ? `${Math.min(activeMatchIdx + 1, findMatches.length)}/${findMatches.length}`
+                  ? `${Math.min(activeMatchIdx + 1, findMatches.length)}/${
+                      findMatches.length
+                    }`
                   : "0/0"
                 : ""}
             </span>
@@ -2543,8 +2607,8 @@ export function NoteEditor({
         {/* Write Pane */}
         {paneMode !== "preview" && (
           <div
-            className={`flex-1 overflow-y-auto px-6 sm:px-12 ${
-              typewriterMode ? "py-[28vh]" : "py-8"
+            className={`flex-1 overflow-y-auto px-4 sm:px-10 lg:px-12 ${
+              typewriterMode ? "py-[24vh]" : "py-5 sm:py-8"
             }`}
           >
             <div
@@ -2552,10 +2616,10 @@ export function NoteEditor({
                 paneMode === "split"
                   ? "max-w-2xl"
                   : editorMaxWidth === "narrow"
-                    ? "max-w-2xl"
-                    : editorMaxWidth === "wide"
-                      ? "max-w-5xl"
-                      : "max-w-3xl"
+                  ? "max-w-2xl"
+                  : editorMaxWidth === "wide"
+                  ? "max-w-5xl"
+                  : "max-w-3xl"
               } mx-auto`}
             >
               {/* Floating Selection Formatting & Color Bar */}
@@ -2697,7 +2761,7 @@ export function NoteEditor({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Untitled Note"
-                className="w-full bg-transparent text-3xl sm:text-4xl font-semibold tracking-tight leading-tight focus:outline-none placeholder:opacity-35 mb-4"
+                className="w-full bg-transparent text-2xl sm:text-4xl font-semibold tracking-tight leading-tight focus:outline-none placeholder:opacity-35 mb-3 sm:mb-4"
                 style={{ fontFamily: "var(--font-display)" }}
               />
 
@@ -2711,8 +2775,8 @@ export function NoteEditor({
                         att.type === "audio"
                           ? "sm:col-span-2 px-3.5 py-2.5 bg-black/[0.04] dark:bg-white/[0.04]"
                           : att.type === "pdf"
-                            ? "sm:col-span-2 bg-black/[0.04] dark:bg-white/[0.04]"
-                            : ""
+                          ? "sm:col-span-2 bg-black/[0.04] dark:bg-white/[0.04]"
+                          : ""
                       }`}
                       style={{ borderColor: border }}
                     >
@@ -2809,7 +2873,9 @@ export function NoteEditor({
                     return (
                       <div
                         key={`tbl-${idx}`}
-                        className={`transition-opacity duration-200 ${dimmed ? "opacity-40" : "opacity-100"}`}
+                        className={`transition-opacity duration-200 ${
+                          dimmed ? "opacity-40" : "opacity-100"
+                        }`}
                         onFocus={() => setFocusedSegIdx(idx)}
                       >
                         <InteractiveTable
@@ -2850,8 +2916,8 @@ export function NoteEditor({
                         isOnlyBlock
                           ? "Begin writing in Markdown… type / for blocks (table, callout, toggle, math, diagram, sketch), or link notes with [[Title]]."
                           : isLastBlock
-                            ? "Continue writing below…"
-                            : ""
+                          ? "Continue writing below…"
+                          : ""
                       }
                       className={`w-full resize-none bg-transparent focus:outline-none placeholder:opacity-35 transition-opacity duration-200 ${
                         dimmed ? "opacity-40" : "opacity-100"
@@ -2870,9 +2936,11 @@ export function NoteEditor({
 
         {/* Live Preview Pane */}
         {paneMode !== "write" && (
-          <div className="flex-1 overflow-y-auto px-6 sm:px-12 py-8">
+          <div className="flex-1 overflow-y-auto px-4 sm:px-10 lg:px-12 py-5 sm:py-8">
             <div
-              className={`${paneMode === "split" ? "max-w-2xl" : "max-w-3xl"} mx-auto`}
+              className={`${
+                paneMode === "split" ? "max-w-2xl" : "max-w-3xl"
+              } mx-auto`}
             >
               <h1
                 className="text-3xl sm:text-4xl font-semibold tracking-tight leading-tight mb-5"
@@ -3055,10 +3123,10 @@ export function NoteEditor({
 
       {/* Quiet Bottom Metadata Footer */}
       <footer
-        className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-2.5 border-t text-xs shrink-0 no-print"
+        className="pb-safe flex flex-wrap items-center justify-between gap-2 sm:gap-3 px-3.5 sm:px-6 py-2.5 border-t text-xs shrink-0 no-print"
         style={{ borderColor: `${border}99`, color: muted }}
       >
-        <div className="flex items-center gap-3 min-w-0 flex-1 flex-wrap">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 flex-wrap">
           <div className="inline-flex items-center gap-1.5 shrink-0">
             <Folder className="h-3.5 w-3.5 opacity-70" />
             <select
@@ -3118,7 +3186,9 @@ export function NoteEditor({
             title="Schedule reminder date & time"
           >
             <CalendarClock
-              className={`h-3.5 w-3.5 ${dueAt ? "text-[#E5A235]" : "opacity-65"}`}
+              className={`h-3.5 w-3.5 ${
+                dueAt ? "text-[#E5A235]" : "opacity-65"
+              }`}
             />
             <input
               type="datetime-local"
@@ -3295,7 +3365,10 @@ export function NoteEditor({
                     <span
                       className="block h-full bg-[#E5A235] transition-all"
                       style={{
-                        width: `${Math.min(100, Math.round((words / wordGoal) * 100))}%`,
+                        width: `${Math.min(
+                          100,
+                          Math.round((words / wordGoal) * 100),
+                        )}%`,
                       }}
                     />
                   </span>
@@ -3331,6 +3404,359 @@ export function NoteEditor({
             onSave={handleSaveSketch}
             onClose={() => setShowSketchModal(false)}
           />
+        )}
+      </AnimatePresence>
+
+      {/* Mobile / Compact Studio Tools Bottom Sheet (< md) */}
+      <AnimatePresence>
+        {showMobileActions && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            onClick={() => setShowMobileActions(false)}
+            className="md:hidden fixed inset-0 z-50 flex items-end bg-black/55 backdrop-blur-xs"
+          >
+            <motion.div
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ type: "spring", stiffness: 380, damping: 34 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-h-[82dvh] overflow-y-auto rounded-t-3xl border-t border-black/12 dark:border-white/12 bg-white dark:bg-[#151920] text-[#14161A] dark:text-[#F1F3F5] px-4 pt-3 pb-safe shadow-2xl space-y-4"
+            >
+              <div className="w-10 h-1.5 rounded-full bg-black/15 dark:bg-white/20 mx-auto" />
+
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3
+                    className="text-base font-semibold tracking-tight"
+                    style={{ fontFamily: "var(--font-display)" }}
+                  >
+                    Studio Tools
+                  </h3>
+                  <p className="text-[11px] opacity-65">
+                    Voice, focus, export, security &amp; schedule
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowMobileActions(false)}
+                  aria-label="Close studio tools"
+                  className="p-2 rounded-xl hover:bg-black/8 dark:hover:bg-white/10"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* Primary Quick Tools Grid */}
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowMobileActions(false);
+                    handleExplicitSave(true);
+                  }}
+                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.025] dark:bg-white/[0.04] font-medium text-left active:scale-[0.98] transition-transform"
+                >
+                  <FilePenLine className="h-4 w-4 text-[var(--echo-accent)] shrink-0" />
+                  <span className="truncate">
+                    {isDraft ? "Save Draft" : "Save as Draft"}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowMobileActions(false);
+                    onOpenThink(currentSnapshot, content);
+                  }}
+                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.025] dark:bg-white/[0.04] font-medium text-left active:scale-[0.98] transition-transform"
+                >
+                  <Brain className="h-4 w-4 text-[var(--echo-accent)] shrink-0" />
+                  <span className="truncate">Deep Think</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowMobileActions(false);
+                    void toggleOfflineVoiceMemo();
+                  }}
+                  className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl border font-medium text-left active:scale-[0.98] transition-transform ${
+                    recordingMemo
+                      ? "border-rose-500 bg-rose-500/15 text-rose-500"
+                      : "border-black/10 dark:border-white/10 bg-black/[0.025] dark:bg-white/[0.04]"
+                  }`}
+                >
+                  <Mic className="h-4 w-4 text-rose-500 shrink-0" />
+                  <span className="truncate">
+                    {recordingMemo
+                      ? `Stop Memo (${memoSeconds}s)`
+                      : "Voice Memo"}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowMobileActions(false);
+                    toggleLiveDictation();
+                  }}
+                  className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl border font-medium text-left active:scale-[0.98] transition-transform ${
+                    dictating
+                      ? "border-rose-500 bg-rose-500/15 text-rose-500"
+                      : "border-black/10 dark:border-white/10 bg-black/[0.025] dark:bg-white/[0.04]"
+                  }`}
+                >
+                  {dictating ? (
+                    <MicOff className="h-4 w-4 text-rose-500 shrink-0" />
+                  ) : (
+                    <Mic className="h-4 w-4 text-emerald-500 shrink-0" />
+                  )}
+                  <span className="truncate">
+                    {dictating ? "Stop Dictation" : "Live Dictation"}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowMobileActions(false);
+                    onOpenSoundscapes();
+                  }}
+                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.025] dark:bg-white/[0.04] font-medium text-left active:scale-[0.98] transition-transform"
+                >
+                  <Headphones className="h-4 w-4 text-[var(--echo-accent)] shrink-0" />
+                  <span className="truncate">
+                    {timerRunning ? `Timer ${timerClock}` : "Focus & Audio"}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowMobileActions(false);
+                    setPinned((p) => !p);
+                  }}
+                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.025] dark:bg-white/[0.04] font-medium text-left active:scale-[0.98] transition-transform"
+                >
+                  <Pin
+                    className={`h-4 w-4 shrink-0 ${
+                      pinned ? "text-[#E5A235] fill-[#E5A235]" : ""
+                    }`}
+                  />
+                  <span className="truncate">
+                    {pinned ? "Unpin Note" : "Pin Note"}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowMobileActions(false);
+                    onOpenEncrypt(currentSnapshot);
+                  }}
+                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.025] dark:bg-white/[0.04] font-medium text-left active:scale-[0.98] transition-transform"
+                >
+                  {note.isEncrypted ? (
+                    <Unlock className="h-4 w-4 text-emerald-500 shrink-0" />
+                  ) : (
+                    <Lock className="h-4 w-4 shrink-0" />
+                  )}
+                  <span className="truncate">
+                    {note.isEncrypted ? "Manage Lock" : "Encrypt Note"}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowMobileActions(false);
+                    onOpenShare(currentSnapshot, content);
+                  }}
+                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.025] dark:bg-white/[0.04] font-medium text-left active:scale-[0.98] transition-transform"
+                >
+                  <Share2 className="h-4 w-4 shrink-0" />
+                  <span className="truncate">Share Note</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowMobileActions(false);
+                    setShowHistoryModal(true);
+                  }}
+                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.025] dark:bg-white/[0.04] font-medium text-left active:scale-[0.98] transition-transform"
+                >
+                  <History className="h-4 w-4 shrink-0" />
+                  <span className="truncate">Version History</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowMobileActions(false);
+                    setZenMode((z) => !z);
+                  }}
+                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.025] dark:bg-white/[0.04] font-medium text-left active:scale-[0.98] transition-transform"
+                >
+                  {zenMode ? (
+                    <Minimize2 className="h-4 w-4 shrink-0" />
+                  ) : (
+                    <Maximize2 className="h-4 w-4 shrink-0" />
+                  )}
+                  <span className="truncate">
+                    {zenMode ? "Exit Zen" : "Zen Focus Mode"}
+                  </span>
+                </button>
+
+                {flashcards.length > 0 && onStudyFlashcards && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowMobileActions(false);
+                      onStudyFlashcards(
+                        flashcards,
+                        title.trim() || "Untitled Note",
+                      );
+                    }}
+                    className="col-span-2 flex items-center justify-between px-3 py-2.5 rounded-xl border border-[var(--echo-accent)]/35 bg-[var(--echo-accent)]/10 font-medium text-left active:scale-[0.98] transition-transform"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <GraduationCap className="h-4 w-4 text-[var(--echo-accent)]" />
+                      Study Flashcards
+                    </span>
+                    <span className="font-mono tabular-nums text-[var(--echo-accent)]">
+                      {flashcards.length} cards
+                    </span>
+                  </button>
+                )}
+              </div>
+
+              {/* Read Aloud Row */}
+              <div className="flex items-center justify-between px-3 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.03] text-xs">
+                <span className="font-medium">Listen (Read Aloud)</span>
+                <ReadAloudButton
+                  title={title}
+                  content={content}
+                  onNotify={onNotify}
+                />
+              </div>
+
+              {/* Schedule Reminder inside mobile sheet */}
+              <div className="p-3 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.03] space-y-2 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold inline-flex items-center gap-1.5">
+                    <CalendarClock className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                    Reminder &amp; Kanban Status
+                  </span>
+                  {dueAt && (
+                    <button
+                      type="button"
+                      onClick={() => setDueAt(undefined)}
+                      className="text-[11px] text-rose-500 font-medium"
+                    >
+                      Clear due
+                    </button>
+                  )}
+                </div>
+                <input
+                  type="datetime-local"
+                  value={dueAt ? toLocalDateTimeInput(dueAt) : ""}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    const parsed = v ? new Date(v).getTime() : undefined;
+                    setDueAt(
+                      parsed && Number.isFinite(parsed) ? parsed : undefined,
+                    );
+                  }}
+                  className="w-full px-2.5 py-2 rounded-lg border border-black/12 dark:border-white/12 bg-white dark:bg-[#10141B] text-xs"
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    value={boardStatus}
+                    onChange={(e) =>
+                      setBoardStatus(e.target.value as BoardStatus)
+                    }
+                    aria-label="Board status"
+                    className="px-2.5 py-2 rounded-lg border border-black/12 dark:border-white/12 bg-white dark:bg-[#10141B] text-xs"
+                  >
+                    <option value="todo">Board: To Do</option>
+                    <option value="in_progress">Board: In Progress</option>
+                    <option value="done">Board: Done</option>
+                  </select>
+                  <select
+                    value={recurrence}
+                    onChange={(e) =>
+                      setRecurrence(e.target.value as RecurrenceRule)
+                    }
+                    aria-label="Reminder recurrence"
+                    className="px-2.5 py-2 rounded-lg border border-black/12 dark:border-white/12 bg-white dark:bg-[#10141B] text-xs"
+                  >
+                    <option value="none">Repeat: Once</option>
+                    <option value="daily">Repeat: Daily</option>
+                    <option value="weekly">Repeat: Weekly</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Export Shortcuts */}
+              <div className="pb-4 space-y-2">
+                <div className="text-[11px] font-semibold opacity-65">
+                  Export Note
+                </div>
+                <div className="grid grid-cols-4 gap-2 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowMobileActions(false);
+                      exportNoteAsPdf(currentSnapshot, content);
+                      onNotify("Exported PDF document.");
+                    }}
+                    className="py-2 rounded-lg border border-black/10 dark:border-white/12 font-medium text-center"
+                  >
+                    PDF
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowMobileActions(false);
+                      void exportNoteAsEpub(currentSnapshot, content).then(() =>
+                        onNotify("Exported ePub 3.0 book."),
+                      );
+                    }}
+                    className="py-2 rounded-lg border border-black/10 dark:border-white/12 font-medium text-center"
+                  >
+                    ePub
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowMobileActions(false);
+                      exportNoteAsMarkdown(currentSnapshot, content);
+                      onNotify("Exported Markdown.");
+                    }}
+                    className="py-2 rounded-lg border border-black/10 dark:border-white/12 font-medium text-center"
+                  >
+                    .MD
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowMobileActions(false);
+                      exportNoteAsTxt(currentSnapshot, content);
+                      onNotify("Exported plain text.");
+                    }}
+                    className="py-2 rounded-lg border border-black/10 dark:border-white/12 font-medium text-center"
+                  >
+                    .TXT
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
         )}
       </AnimatePresence>
 

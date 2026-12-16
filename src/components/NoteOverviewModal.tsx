@@ -104,7 +104,7 @@ export function NoteOverviewModal({
 
   const isLocked = note.isEncrypted && decryptedContent === null;
   const displayContent = note.isEncrypted
-    ? (decryptedContent ?? "")
+    ? decryptedContent ?? ""
     : note.content;
 
   const palette = resolvePalette(note.color, customPalettes);
@@ -193,7 +193,7 @@ export function NoteOverviewModal({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.18 }}
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4 sm:p-6"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-black/65 backdrop-blur-sm p-0 sm:p-6"
       onClick={onClose}
     >
       <motion.div
@@ -202,12 +202,12 @@ export function NoteOverviewModal({
         exit={{ opacity: 0, scale: 0.96, y: 10 }}
         transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
         onClick={(e) => e.stopPropagation()}
-        className="relative flex flex-col w-full max-w-3xl max-h-[88vh] rounded-2xl border shadow-2xl overflow-hidden"
+        className="relative flex flex-col w-full max-w-3xl h-dvh sm:h-auto sm:max-h-[88vh] rounded-none sm:rounded-2xl border-0 sm:border shadow-2xl overflow-hidden pt-safe sm:pt-0"
         style={{ backgroundColor: bg, borderColor: border, color: text }}
       >
         {/* Top bar */}
         <div
-          className="flex items-center justify-between gap-4 px-6 py-4 border-b shrink-0"
+          className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 border-b shrink-0"
           style={{ borderColor: `${border}bb` }}
         >
           <div
@@ -282,14 +282,14 @@ export function NoteOverviewModal({
             type="button"
             onClick={onClose}
             aria-label="Close overview"
-            className="p-1.5 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+            className="p-2 min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg hover:bg-black/10 dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Scrollable body */}
-        <div className="flex-1 overflow-y-auto px-6 sm:px-9 py-7">
+        <div className="flex-1 overflow-y-auto px-4 sm:px-9 py-5 sm:py-7">
           <h2
             className="text-2xl sm:text-3xl font-semibold tracking-tight leading-tight mb-2"
             style={{ fontFamily: "var(--font-display)", textWrap: "balance" }}
@@ -506,7 +506,9 @@ export function NoteOverviewModal({
                               if (m) {
                                 if (count === checkboxIdx) {
                                   count += 1;
-                                  return `${m[1]}[${nextChecked ? "x" : " "}]${m[3]}`;
+                                  return `${m[1]}[${nextChecked ? "x" : " "}]${
+                                    m[3]
+                                  }`;
                                 }
                                 count += 1;
                               }
@@ -558,7 +560,7 @@ export function NoteOverviewModal({
 
         {/* Footer Action Bar */}
         <div
-          className="flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 border-t shrink-0"
+          className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3 px-4 sm:px-6 py-3 pb-safe sm:pb-3.5 border-t shrink-0"
           style={{
             borderColor: `${border}bb`,
             backgroundColor: isDark
@@ -566,7 +568,7 @@ export function NoteOverviewModal({
               : "rgba(255,255,255,0.35)",
           }}
         >
-          <div className="flex items-center gap-1 flex-wrap">
+          <div className="flex items-center justify-between sm:justify-start gap-1 flex-wrap">
             <button
               type="button"
               onClick={() => onTogglePin(note)}
@@ -574,7 +576,9 @@ export function NoteOverviewModal({
               className="p-2 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 transition-colors cursor-pointer"
             >
               <Pin
-                className={`h-4 w-4 ${note.pinned ? "text-[#E5A235] fill-[#E5A235]" : ""}`}
+                className={`h-4 w-4 ${
+                  note.pinned ? "text-[#E5A235] fill-[#E5A235]" : ""
+                }`}
               />
             </button>
 
@@ -727,12 +731,12 @@ export function NoteOverviewModal({
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-end gap-2 flex-wrap">
             {isTrashed && onRestoreFromTrash ? (
               <button
                 type="button"
                 onClick={() => onRestoreFromTrash(note)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-[#E5A235] text-[#171208] hover:bg-[#EDA93D] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[38px] rounded-lg text-xs font-semibold bg-[#E5A235] text-[#171208] hover:bg-[#EDA93D] transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 Restore Note
@@ -748,7 +752,7 @@ export function NoteOverviewModal({
                         note.title || "Untitled Note",
                       )
                     }
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border hover:bg-black/8 dark:hover:bg-white/8 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] rounded-lg text-xs font-medium border hover:bg-black/8 dark:hover:bg-white/8 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                     style={{ borderColor: border }}
                   >
                     <GraduationCap className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
@@ -759,7 +763,7 @@ export function NoteOverviewModal({
                   <button
                     type="button"
                     onClick={() => onOpenThink(note)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium border hover:bg-black/8 dark:hover:bg-white/8 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-lg text-xs font-medium border hover:bg-black/8 dark:hover:bg-white/8 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                     style={{ borderColor: border }}
                   >
                     <Brain className="h-3.5 w-3.5" />
@@ -770,7 +774,7 @@ export function NoteOverviewModal({
                   type="button"
                   disabled={isLocked}
                   onClick={() => onEdit(note)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-[#E5A235] text-[#171208] hover:bg-[#EDA93D] disabled:opacity-45 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[38px] rounded-lg text-xs font-semibold bg-[#E5A235] text-[#171208] hover:bg-[#EDA93D] disabled:opacity-45 transition-colors cursor-pointer whitespace-nowrap shrink-0 flex-1 sm:flex-initial"
                 >
                   <Edit3 className="h-3.5 w-3.5" />
                   Edit Note

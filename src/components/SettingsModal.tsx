@@ -575,7 +575,7 @@ export function SettingsModal({
       exit={{ opacity: 0 }}
       transition={{ duration: 0.18 }}
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-6 bg-black/60 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label="EchoFlow Settings"
@@ -586,12 +586,12 @@ export function SettingsModal({
         exit={{ opacity: 0, y: 10, scale: 0.98 }}
         transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-4xl max-h-[88vh] rounded-2xl overflow-hidden border border-black/10 dark:border-white/10 bg-[var(--echo-bg-light)] dark:bg-[var(--echo-bg-dark)] text-[#14161A] dark:text-[#F1F3F5] shadow-2xl flex flex-col sm:flex-row"
+        className="w-full max-w-4xl h-dvh sm:h-auto sm:max-h-[88vh] rounded-none sm:rounded-2xl overflow-hidden border-0 sm:border border-black/10 dark:border-white/10 bg-[var(--echo-bg-light)] dark:bg-[var(--echo-bg-dark)] text-[#14161A] dark:text-[#F1F3F5] shadow-2xl flex flex-col sm:flex-row pt-safe sm:pt-0"
       >
         {/* Left Settings Rail */}
-        <div className="sm:w-60 shrink-0 border-b sm:border-b-0 sm:border-r border-black/8 dark:border-white/8 bg-[var(--echo-sidebar-light)] dark:bg-[var(--echo-sidebar-dark)] p-4 flex flex-col justify-between">
+        <div className="sm:w-60 shrink-0 border-b sm:border-b-0 sm:border-r border-black/8 dark:border-white/8 bg-[var(--echo-sidebar-light)] dark:bg-[var(--echo-sidebar-dark)] p-3.5 sm:p-4 flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between px-2 mb-4">
+            <div className="flex items-center justify-between px-1 sm:px-2 mb-3 sm:mb-4">
               <div>
                 <h2
                   className="text-base font-bold tracking-tight"
@@ -607,13 +607,13 @@ export function SettingsModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Close settings"
-                className="sm:hidden p-1.5 rounded-lg hover:bg-black/8 dark:hover:bg-white/10 cursor-pointer"
+                className="sm:hidden p-2 rounded-lg hover:bg-black/8 dark:hover:bg-white/10 cursor-pointer min-h-[36px] min-w-[36px] flex items-center justify-center"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <nav className="flex sm:flex-col gap-1 overflow-x-auto pb-1 sm:pb-0">
+            <nav className="flex sm:flex-col gap-1.5 sm:gap-1 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
               {navItems.map((item) => {
                 const active = tab === item.id;
                 return (
@@ -621,7 +621,7 @@ export function SettingsModal({
                     key={item.id}
                     type="button"
                     onClick={() => setTab(item.id)}
-                    className={`inline-flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`inline-flex items-center gap-2 sm:gap-2.5 px-3 py-2 min-h-[36px] rounded-xl text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                       active
                         ? "bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] font-semibold"
                         : "text-[#4B5563] dark:text-[#9CA3AF] hover:bg-black/6 dark:hover:bg-white/7 hover:text-[#14161A] dark:hover:text-white"
@@ -641,7 +641,7 @@ export function SettingsModal({
                   onClose();
                   onOpenReleaseCarousel();
                 }}
-                className="mt-3 w-full inline-flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold border border-[var(--echo-accent)]/35 bg-[var(--echo-accent)]/12 text-[#14161A] dark:text-[#F1F3F5] hover:bg-[var(--echo-accent)]/20 transition-colors cursor-pointer whitespace-nowrap"
+                className="mt-2.5 sm:mt-3 w-full inline-flex items-center justify-between gap-2 px-3 py-2 min-h-[36px] rounded-xl text-xs font-semibold border border-[var(--echo-accent)]/35 bg-[var(--echo-accent)]/12 text-[#14161A] dark:text-[#F1F3F5] hover:bg-[var(--echo-accent)]/20 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <span className="inline-flex items-center gap-2 min-w-0">
                   <Sparkles className="h-3.5 w-3.5 text-[var(--echo-accent)] shrink-0" />
@@ -663,7 +663,7 @@ export function SettingsModal({
         </div>
 
         {/* Right Content Pane */}
-        <div className="flex-1 min-w-0 flex flex-col max-h-[75vh] sm:max-h-[86vh]">
+        <div className="flex-1 min-w-0 min-h-0 flex flex-col sm:max-h-[86vh]">
           <div className="hidden sm:flex items-center justify-between px-6 py-4 border-b border-black/8 dark:border-white/8 shrink-0">
             <h3 className="text-sm font-semibold">
               {navItems.find((n) => n.id === tab)?.label}
@@ -678,7 +678,7 @@ export function SettingsModal({
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-6 space-y-6">
+          <div className="flex-1 overflow-y-auto p-4 sm:p-6 pb-safe space-y-6">
             {tab === "appearance" && (
               <>
                 {/* Live Studio Theme & Typography Preview */}
@@ -758,7 +758,13 @@ export function SettingsModal({
                           className="font-semibold truncate"
                           style={{
                             fontFamily: previewFontOption.cssFamily,
-                            fontSize: `${Math.min(19, Math.max(13, (profile.defaultEditorFontSize ?? 16) + 1))}px`,
+                            fontSize: `${Math.min(
+                              19,
+                              Math.max(
+                                13,
+                                (profile.defaultEditorFontSize ?? 16) + 1,
+                              ),
+                            )}px`,
                           }}
                         >
                           Live Workspace Preview
@@ -767,7 +773,13 @@ export function SettingsModal({
                           className="mt-0.5 opacity-85 truncate"
                           style={{
                             fontFamily: previewFontOption.cssFamily,
-                            fontSize: `${Math.min(16, Math.max(12, (profile.defaultEditorFontSize ?? 16) - 2))}px`,
+                            fontSize: `${Math.min(
+                              16,
+                              Math.max(
+                                12,
+                                (profile.defaultEditorFontSize ?? 16) - 2,
+                              ),
+                            )}px`,
                           }}
                         >
                           {previewFontOption.sample}
@@ -2154,7 +2166,9 @@ export function SettingsModal({
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-black/12 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8 disabled:opacity-50 cursor-pointer"
                           >
                             <RefreshCw
-                              className={`h-3.5 w-3.5 ${mirroringBusy ? "animate-spin" : ""}`}
+                              className={`h-3.5 w-3.5 ${
+                                mirroringBusy ? "animate-spin" : ""
+                              }`}
                             />
                             Sync Now
                           </button>
@@ -2376,7 +2390,9 @@ export function SettingsModal({
                       className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] hover:opacity-90 disabled:opacity-50 cursor-pointer"
                     >
                       <RefreshCw
-                        className={`h-3.5 w-3.5 ${checkingUpdate ? "animate-spin" : ""}`}
+                        className={`h-3.5 w-3.5 ${
+                          checkingUpdate ? "animate-spin" : ""
+                        }`}
                       />
                       {checkingUpdate ? "Checking…" : "Check Releases"}
                     </button>
@@ -2387,8 +2403,8 @@ export function SettingsModal({
                         updateStatus.kind === "available"
                           ? "text-amber-500"
                           : updateStatus.kind === "latest"
-                            ? "text-emerald-500"
-                            : "text-[#6B7280] dark:text-[#8E96A4]"
+                          ? "text-emerald-500"
+                          : "text-[#6B7280] dark:text-[#8E96A4]"
                       }`}
                     >
                       <span>{updateStatus.text}</span>

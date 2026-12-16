@@ -16,7 +16,7 @@
     "desktop:server": "esbuild server.ts --bundle --platform=node --format=cjs --outfile=electron/server.bundle.cjs --external:vite --log-override:empty-import-meta=silent",
     "desktop:test": "vite build && npm run desktop:server && electron .",
     "desktop:exe": "vite build && npm run desktop:server && electron-builder --win",
-    "android:sync": "vite build && npx cap sync android",
+    "android:sync": "npm run build && npx cap sync android",
     "android:open": "npx cap open android",
     "android:apk:debug": "npm run android:sync && cd android && gradlew.bat assembleDebug",
     "android:apk:release": "npm run android:sync && cd android && gradlew.bat assembleRelease"

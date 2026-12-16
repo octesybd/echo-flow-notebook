@@ -6,7 +6,16 @@ coverage/
 *.log
 .env*
 !.env.example
+.vscode/
 
 release/
 dev-dist/
 electron/server.bundle.cjs
+
+android/app/build/
+android/.gradle/
+android/local.properties
+
+# Android signing keys (NEVER commit these)
+*.jks
+*.keystore
