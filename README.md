@@ -43,7 +43,7 @@
         </a>
       </td>
       <td align="left">
-        <b>Android Edition Now Live in v1.5.0</b><br />
+        <b>Android Edition Now In Progress for The Latest v1.5.0</b><br />
         <sub>
           Built for Android phones &amp; tablets with full offline feature parity — thumb-zone 4-tab bottom navigation, safe-area edge-to-edge sheets, adaptive dark/light status bar, hardware Back navigation, and a touch-friendly <b>Studio Tools</b> bottom sheet.
         </sub>
