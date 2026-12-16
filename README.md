@@ -6,7 +6,7 @@
 
   <!-- Animated Typing Tagline -->
   <a href="#">
-    <img src="https://readme-typing-svg.demolab.com?font=Plus+Jakarta+Sans&weight=700&size=20&duration=2800&pause=900&color=E5A235&center=true&vCenter=true&width=760&lines=Offline-First+Notes%2C+Reminders+%26+To-Do+Studio;Floating+Desktop+Popups+Even+When+Closed+to+Tray;Natural-Language+Reminders+%E2%80%A2+Multi-Note+Tabs+%E2%80%A2+PDF+Embeds;6+Views+%E2%80%A2+Knowledge+Graph+%E2%80%A2+AES-GCM-256+%E2%80%A2+100%25+Free" alt="EchoFlow Features Typing Animation" />
+    <img src="https://readme-typing-svg.demolab.com?font=Plus+Jakarta+Sans&weight=700&size=20&duration=2800&pause=900&color=E5A235&center=true&vCenter=true&width=820&lines=Offline-First+Notes%2C+Reminders+%26+To-Do+Studio;Now+on+Windows+Desktop%2C+Android+Phones+%26+Tablets;Floating+Desktop+Popups+%E2%80%A2+Mobile+Studio+Tools+Sheet;Natural-Language+Reminders+%E2%80%A2+Multi-Note+Tabs+%E2%80%A2+PDF+Embeds;6+Views+%E2%80%A2+Knowledge+Graph+%E2%80%A2+AES-GCM-256+%E2%80%A2+100%25+Free" alt="EchoFlow Features Typing Animation" />
   </a>
 
   <br />
@@ -14,7 +14,8 @@
   <p>
     <img src="https://img.shields.io/badge/Version-v1.5.0-E5A235?style=for-the-badge" alt="EchoFlow v1.5.0" />
     <img src="https://img.shields.io/badge/100%25_Free-Forever-5EA37A?style=for-the-badge" alt="100% Free Forever" />
-    <img src="https://img.shields.io/badge/Electron-Desktop-14181F?style=for-the-badge&logo=electron&logoColor=4F86E8" alt="Electron Desktop" />
+    <img src="https://img.shields.io/badge/Windows-Electron_Desktop-14181F?style=for-the-badge&logo=electron&logoColor=4F86E8" alt="Windows Electron Desktop" />
+    <img src="https://img.shields.io/badge/Android-APK_Phones_%26_Tablets-14181F?style=for-the-badge&logo=android&logoColor=3DDC84" alt="Android APK Phones and Tablets" />
     <img src="https://img.shields.io/badge/React-19-14181F?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React 19" />
     <img src="https://img.shields.io/badge/Vite-8-14181F?style=for-the-badge&logo=vite&logoColor=E5A235" alt="Vite 8" />
     <img src="https://img.shields.io/badge/TypeScript-Strict-14181F?style=for-the-badge&logo=typescript&logoColor=4F86E8" alt="TypeScript" />
@@ -26,10 +27,35 @@
     <a href="../../releases/latest">
       <img src="https://img.shields.io/badge/Download_for_Windows-.EXE_Installer-E5A235?style=for-the-badge&logo=windows&logoColor=0B0D10" alt="Download EchoFlow for Windows" />
     </a>
+    &nbsp;
+    <a href="../../releases/latest">
+      <img src="https://img.shields.io/badge/Download_for_Android-.APK_v1.5.0-3DDC84?style=for-the-badge&logo=android&logoColor=0B0D10" alt="Download EchoFlow for Android APK" />
+    </a>
   </p>
+
+  <br />
+
+  <table>
+    <tr>
+      <td align="center" width="110">
+        <a href="#-android-edition">
+          <img src="./public/android-animated.svg" alt="EchoFlow Android Animated Icon" width="84" height="84" />
+        </a>
+      </td>
+      <td align="left">
+        <b>Android Edition Now Live in v1.5.0</b><br />
+        <sub>
+          Built for Android phones &amp; tablets with full offline feature parity — thumb-zone 4-tab bottom navigation, safe-area edge-to-edge sheets, adaptive dark/light status bar, hardware Back navigation, and a touch-friendly <b>Studio Tools</b> bottom sheet.
+        </sub>
+      </td>
+    </tr>
+  </table>
+
+  <br />
 
   <p>
     <a href="#-about-echoflow">Overview</a> &nbsp;·&nbsp;
+    <a href="#-platforms--editions">Platforms</a> &nbsp;·&nbsp;
     <a href="#-release-changelog">What's New</a> &nbsp;·&nbsp;
     <a href="#-preview-gallery">Preview</a> &nbsp;·&nbsp;
     <a href="#-features">Features</a> &nbsp;·&nbsp;
@@ -45,31 +71,49 @@
 
 ## ✨ About EchoFlow
 
-**EchoFlow** (_Created by Mustaquim Ahmad · Powered by Octesy_) is a calm, tactile, **offline-first** workspace for notes, reminders, to-do checklists, visual knowledge graphs, and deep focus on Windows and the web—with **every feature 100% free forever**.
+**EchoFlow** (_Created by Mustaquim Ahmad · Powered by Octesy_) is a calm, tactile, **offline-first** workspace for notes, reminders, to-do checklists, visual knowledge graphs, and deep focus across **Windows Desktop, Android Phones & Tablets, and the Web (PWA)**—with **every feature 100% free forever**.
 
 Designed to replace cluttered subscription apps, EchoFlow unifies:
 
 - **6 interactive workspace views** (Stacked Decks, Grid, List, Kanban To-Do Board, Monthly Calendar & Daily Notes, and `[[Wiki-Link]]` Knowledge Graph),
 - a dedicated **Reminder & To-Do Studio** with **floating always-on-top Windows desktop popups** that appear even when minimized or closed to the System Tray,
-- **MS Word-style rich text formatting & shortcuts** (`Ctrl+B`, `Ctrl+I`, `Ctrl+U`, highlight, lists, alignment, live tables),
+- **Android mobile & tablet ergonomics** with thumb-zone navigation, full-screen safe-area sheets, adaptive status bar colors, and hardware Back button handling,
+- **MS Word-style rich text formatting & shortcuts** (`Ctrl+B`, `Ctrl+I`, `Ctrl+U`, highlight, color inks, lists, alignment, live tables),
 - **LaTeX math**, **Mermaid diagrams**, **freehand sketchpad**, **offline voice memos**, **flashcards**, **ambient soundscapes**, and **AES-GCM-256** encryption.
 
-Personalize your **name, accent colors, canvas atmosphere, and alert tones** on first launch—no account required. Everything saves automatically to your device across restarts, with optional cloud vault sync when signed in.
+Personalize your **name, accent colors, canvas atmosphere, and alert tones** on first launch—no account required. Everything saves automatically to your device across restarts, with optional cloud vault sync and `.echoflow` / `.md` portability.
+
+---
+
+## 📱 Platforms & Editions
+
+| Capability                                                   | 💻 Windows Desktop (`.exe`) | <img src="./public/android-animated.svg" width="18" height="18" align="absmiddle" /> Android Mobile &amp; Tablet (`.apk`) | 🌐 Web / Installable PWA |
+| :----------------------------------------------------------- | :-------------------------: | :-----------------------------------------------------------------------------------------------------------------------: | :----------------------: |
+| **Offline-First IndexedDB Vault & AES-GCM-256**              |             ✅              |                                                            ✅                                                             |            ✅            |
+| **All 6 Workspace Views & Interactive Graph**                |             ✅              |                                                            ✅                                                             |            ✅            |
+| **Multi-Note Tabs, PDF Embeds & Rich Canvas**                |             ✅              |                                                            ✅                                                             |            ✅            |
+| **Natural-Language Reminders & Custom Audio**                |             ✅              |                                                            ✅                                                             |            ✅            |
+| **Floating Always-On-Top Tray Popups**                       |             ✅              |                                                             —                                                             |            —             |
+| **Global Quick Capture (`Ctrl+Shift+Space`) & `.md` Mirror** |             ✅              |                                                             —                                                             |            —             |
+| **Thumb-Zone Bottom Nav & Studio Tools Bottom Sheet**        |              —              |                                                            ✅                                                             |      ✅ _(Mobile)_       |
+| **Native Status Bar Sync, Splash & Back Button**             |              —              |                                                            ✅                                                             |            —             |
+| **100% Free Forever (Zero Paywalls)**                        |             ✅              |                                                            ✅                                                             |            ✅            |
 
 ---
 
 ## 🆕 Release Changelog
 
 <details open>
-  <summary><b>⚡ v1.5.0 (Latest) — Natural-Language Reminders, Multi-Note Tabs, Find &amp; Replace, Color Highlights, PDF Embeds, Activity Heatmap &amp; Desktop Upgrades</b></summary>
+  <summary><b>⚡ v1.5.0 (Latest) — Android APK Launch, Natural-Language Reminders, Multi-Note Tabs, Find &amp; Replace, Color Highlights, PDF Embeds &amp; Desktop Upgrades</b></summary>
   <br />
   <ul>
+    <li><b>Android APK Edition (Phones &amp; Tablets)</b> — Full v1.5.0 feature parity packaged natively for Android with animated splash loader, adaptive dark/light system status bars, safe-area viewport sheets, thumb-zone 4-tab bottom navigation, animated <b>Studio Tools</b> editor bottom sheet, and Android hardware Back-button routing.</li>
     <li><b>Windows Startup Launch, Global Hotkey &amp; Local Markdown Mirror</b> — Start EchoFlow quietly to System Tray on Windows login, summon Quick Capture anywhere with <code>Ctrl+Shift+Space</code>, auto-mirror unencrypted notes as human-readable <code>.md</code> files to any folder (Obsidian/OneDrive compatible), and check/install desktop updates directly inside Settings.</li>
     <li><b>Multi-Note Tabs, Find &amp; Replace &amp; Inline PDF Embeds</b> — Work across up to 5 open note tabs inside the editor, search &amp; replace with case-sensitive matching (<code>Ctrl+F</code> / <code>Ctrl+H</code>), and embed or preview <code>.pdf</code> documents right inside notes.</li>
     <li><b>Floating Selection Toolbar &amp; Multi-Color Text / Highlights</b> — Highlight selected text in 4 warm marker tones or style text in 5 ink colors across both the Notebook Editor and Reminder/To-Do Editor.</li>
     <li><b>Interactive Overview Checkboxes &amp; Task-Linked Pomodoro</b> — Check off <code>- [ ]</code> to-do items straight from the note preview modal, and link Pomodoro focus sessions to any active task to track completed Pomodoros &amp; focus minutes.</li>
     <li><b>Natural-Language Reminders, Custom Alert Audio &amp; 16-Week Heatmap</b> — Type phrases like <i>"Submit report tomorrow at 3pm #Work"</i> or <i>"Standup every day 9:30am"</i>, upload your own custom alert sound (MP3/WAV/OGG), and track 16 weeks of writing &amp; task completions in Calendar view.</li>
-    <li><b>Upgraded Studio Settings &amp; Quiet Hours</b> — Preview accent, canvas tint, font, and note theme changes live inside Settings; customize default note typography, font size, writing column width, spellcheck, reduced motion, custom Pomodoro/break lengths, Do-Not-Disturb Quiet Hours, and view a live Vault storage breakdown with one-click maintenance resets.</li>
+    <li><b>Upgraded Studio Settings, Quiet Hours &amp; Shareable Release Carousel</b> — Preview accent, canvas tint, font, and note theme changes live inside Settings; customize default note typography, font size, writing column width, spellcheck, reduced motion, custom Pomodoro/break lengths, Quiet Hours, Vault breakdown, and export a 7-slide <b>v1.5.0 Release Carousel</b>.</li>
   </ul>
 </details>
 
@@ -77,7 +121,7 @@ Personalize your **name, accent colors, canvas atmosphere, and alert tones** on 
   <summary><b>🔔 v1.4.5 — Always-Visible Desktop Popups, Unified Reminder &amp; To-Do Editor, MS Word Shortcuts &amp; System Tray</b></summary>
   <br />
   <ul>
-    <li><b>Visible Floating Windows Popups Even When Closed to Tray</b> — Electron now spawns frameless, always-on-top desktop popup cards at the bottom-right corner of your screen with <b>Open Reminder</b>, <b>Done</b>, <b>+5m</b>, <b>+10m</b>, and <b>Dismiss</b> actions—even while EchoFlow is minimized or closed to the Windows System Tray (<code>backgroundThrottling: false</code>).</li>
+    <li><b>Visible Floating Windows Popups Even When Closed to Tray</b> — Electron spawns frameless, always-on-top desktop popup cards at the bottom-right corner of your screen with <b>Open Reminder</b>, <b>Done</b>, <b>+5m</b>, <b>+10m</b>, and <b>Dismiss</b> actions—even while EchoFlow is minimized or closed to the Windows System Tray (<code>backgroundThrottling: false</code>).</li>
     <li><b>Unified Reminder &amp; To-Do Editor</b> — Clicking any item in <i>Reminders</i>, the <i>Kanban To-Do Board</i>, <i>Calendar reminders</i>, or a floating popup opens a dedicated <b>Reminder &amp; To-Do Editor</b> (with schedule presets, early-alert lead time, repeat rules, notification tone, interactive checklist with progress bar, and rich details), plus a one-click <b>Full Notebook</b> switch when you need Mermaid, LaTeX, or attachments.</li>
     <li><b>MS Word Formatting &amp; Keyboard Shortcuts Everywhere</b> — Added WYSIWYG formatting inside the Reminder &amp; To-Do Editor and toggle-unwrap shortcuts across the Notebook Editor: <code>Ctrl+B</code> (Bold), <code>Ctrl+I</code> (Italic), <code>Ctrl+U</code> (Underline), <code>Ctrl+Shift+X</code> (Strikethrough), <code>Ctrl+Shift+H</code> (Highlight), <code>Ctrl+Shift+7/8</code> (Numbered &amp; Bullet lists), <code>Ctrl+L/E/R</code> (Align), <code>Tab/Shift+Tab</code> (Indent), <code>Ctrl+\</code> (Clear formatting), and <code>Ctrl+S</code> (Save).</li>
     <li><b>5-Second Precision Early &amp; On-Time Alert Scheduler</b> — Trigger alerts <b>5, 10, 15, 30, 60 minutes, or custom minutes before</b> due time plus at the exact due minute across both Reminders and scheduled Notes, paired with a live <b>Test Popup</b> button.</li>
@@ -210,25 +254,23 @@ Personalize your **name, accent colors, canvas atmosphere, and alert tones** on 
 <table>
   <tr>
     <td valign="top" width="50%">
-      <h3>🔔 Reminders, To-Do Lists &amp; Background Tray</h3>
+      <h3>🔔 Reminders, To-Do Lists &amp; Desktop Tray</h3>
       <ul>
-        <li><b>Unified Reminder &amp; To-Do Editor</b> — Dedicated modal for reminders &amp; Kanban tasks with due date/time, quick presets, early alert lead time, recurrence, and interactive task checklist with progress bar</li>
-        <li><b>Always-On-Top Desktop Popups</b> — Floating Windows notifications appear bottom-right even when EchoFlow is minimized or closed to the System Tray</li>
-        <li><b>One-Click Popup Actions</b> — Open Reminder, Mark Done, Snooze (<code>+5m</code> / <code>+10m</code> / <code>+15m</code>), or Dismiss straight from the popup</li>
-        <li><b>7 Synthesized Alert Tones</b> — Amber Chime, Crystal Bell, Warm Marimba, Zen Singing Bowl, Gentle Pulse, Soft Aurora, or Silent</li>
-        <li><b>6 Workspace Views</b> — Stacked Folio Decks, Grid, List, Drag-and-Drop Kanban Board, Monthly Calendar &amp; Daily Notes, and Knowledge Graph</li>
-        <li><b>Nested Sub-Folders, Tag Browser &amp; Bulk Select</b> — Collapsible trees, clickable <code>#tags</code>, and 30-day Trash recovery</li>
+        <li><b>Natural-Language Reminders</b> — Type phrases like <i>"Call client tomorrow at 4pm #Work"</i> or <i>"Standup every day 9am"</i> and auto-schedule instantly</li>
+        <li><b>Unified Reminder &amp; To-Do Editor</b> — Dedicated modal for reminders &amp; Kanban tasks with presets, early alert lead time, recurrence, and interactive task checklist</li>
+        <li><b>Always-On-Top Windows Popups</b> — Floating desktop notifications appear bottom-right even when EchoFlow is minimized or closed to System Tray</li>
+        <li><b>7 Synthesized Tones + Custom Audio</b> — Choose built-in chimes or upload your own MP3/WAV/OGG sound, paired with Quiet Hours</li>
+        <li><b>6 Workspace Views</b> — Stacked Folio Decks, Grid, List, Drag-and-Drop Kanban Board, Monthly Calendar &amp; 16-Week Heatmap, and Knowledge Graph</li>
       </ul>
     </td>
     <td valign="top" width="50%">
-      <h3>✍️ MS Word Shortcuts &amp; Writing Canvas</h3>
+      <h3>✍️ Multi-Tabs, Highlights &amp; Writing Canvas</h3>
       <ul>
-        <li><b>MS Word Rich Text Formatting</b> — Seamless WYSIWYG editing inside Reminders/To-Dos and toggle-unwrap Markdown shortcuts in full notes (Bold, Italic, Underline, Highlight, Strikethrough, Lists, Alignment, Indent)</li>
-        <li><b>MS Word-Style Interactive Tables</b> — Visual grid size picker with instant add/remove rows &amp; columns</li>
-        <li><b>Syntax-Highlighted Code Blocks</b> — Language badges &amp; 1-click Copy button</li>
-        <li><b>Slash Commands (<code>/</code>) &amp; Blocks</b> — Callout boxes (Note/Info/Tip/Warning), collapsible Toggles, <b>LaTeX Math</b>, and <b>Mermaid Diagrams</b></li>
-        <li><b>Offline Media &amp; Freehand Sketchpad</b> — Record offline voice memos, draw diagrams/handwriting, and attach images/videos</li>
-        <li><b>12 Curated Fonts, Typewriter &amp; Zen Modes</b> — Handwritten, serif, sans, and monospace presets plus reusable templates</li>
+        <li><b>Multi-Note Tabs &amp; Find/Replace</b> — Work across up to 5 open tabs simultaneously with case-sensitive Find &amp; Replace (<code>Ctrl+F</code> / <code>Ctrl+H</code>)</li>
+        <li><b>Floating Selection Toolbar &amp; Color Inks</b> — Style selected text in 4 highlight markers and 5 ink colors without leaving the page</li>
+        <li><b>MS Word Shortcuts &amp; Interactive Tables</b> — WYSIWYG &amp; Markdown toggle shortcuts plus visual grid picker with add/remove rows &amp; columns</li>
+        <li><b>Inline PDF Embeds, LaTeX &amp; Mermaid</b> — Embed <code>.pdf</code> documents, math equations, diagrams, callouts, and collapsible toggles</li>
+        <li><b>Android &amp; Tablet Ergonomics</b> — Thumb-zone bottom bar, swipe-friendly view switcher, and a tidy <b>Studio Tools</b> bottom sheet on small screens</li>
       </ul>
     </td>
   </tr>
@@ -238,20 +280,18 @@ Personalize your **name, accent colors, canvas atmosphere, and alert tones** on 
       <ul>
         <li><b><code>[[Wiki-Links]]</code> &amp; Knowledge Graph</b> — Connect notes organically and explore live node clusters &amp; backlinks</li>
         <li><b>Flashcard Study Mode</b> — Auto-extracted flip decks from <code>Question :: Answer</code> and <code>:::toggle</code> sections</li>
-        <li><b>Split-Note Comparison &amp; Document Outline</b> — Reference any note side-by-side while writing</li>
-        <li><b>Version History &amp; Snapshots</b> — Inspect historical diffs and restore earlier revisions in one click</li>
-        <li><b>Floating Quick Scratchpad (<code>Ctrl+Shift+N</code>)</b> — Capture instant thoughts or launch via <code>?quick=1</code></li>
-        <li><b>Daily Word Goals, Streak Tracker &amp; AI Deep Think</b> — Optional Gemini API reasoning &amp; voice transcription</li>
+        <li><b>Task-Linked Pomodoro &amp; Focus Mix</b> — Link focus sessions to any task to track completed Pomodoros and focus minutes</li>
+        <li><b>Version History &amp; Split Comparison</b> — Inspect historical diffs, restore snapshots, or compare any two notes side-by-side</li>
+        <li><b>Floating Quick Scratchpad (<code>Ctrl+Shift+N</code>)</b> — Capture instant thoughts anytime or launch via desktop hotkey</li>
       </ul>
     </td>
     <td valign="top" width="50%">
       <h3>🔒 Offline Vault, Audio &amp; Portability</h3>
       <ul>
-        <li><b>100% Offline-First Local Vault</b> — All notes, drafts, folders, Kanban columns, and media persist automatically in IndexedDB with zero sign-in required</li>
+        <li><b>100% Offline-First Local Vault</b> — Notes, drafts, folders, Kanban columns, and media persist in IndexedDB across Windows, Android, and Web</li>
         <li><b>Master Vault PIN &amp; Idle Auto-Lock</b> — SHA-256 PIN lock screen + configurable inactivity timeout</li>
         <li><b>AES-GCM-256 Encryption</b> — Per-note password encryption and encrypted <code>.echoflow</code> archive backups</li>
-        <li><b>6-Channel Ambient Soundscape Mixer</b> — Mix Rain, Forest, Fireplace, Café, Brown Noise &amp; Deep Drone with built-in Pomodoro timer</li>
-        <li><b>Read-Aloud (TTS) &amp; Startup Studio Chime</b> — Spoken playback for notes plus custom accent &amp; theme studio</li>
+        <li><b>Local Markdown Mirror</b> — Auto-sync unencrypted notes as clean <code>.md</code> files to any folder (Obsidian / OneDrive ready)</li>
         <li><b>Import &amp; Export Anywhere</b> — Markdown, Obsidian/Notion folders, PDF, ePub 3.0, HTML, Plain Text, and ZIP bundles</li>
       </ul>
     </td>
@@ -262,20 +302,20 @@ Personalize your **name, accent colors, canvas atmosphere, and alert tones** on 
 
 ## ⌨️ Keyboard Shortcuts
 
-### Global & Navigation
+### Global &amp; Navigation
 
-| Shortcut                    | Action                                                  |
-| :-------------------------- | :------------------------------------------------------ |
-| **`Ctrl + S`**              | Save current note, reminder, or draft immediately       |
-| **`Ctrl + N`**              | Create a new note                                       |
-| **`Ctrl + K`**              | Focus centered search bar                               |
-| **`Ctrl + F` / `Ctrl + H`** | Open Find &amp; Replace inside the Note Editor          |
-| **`Ctrl + Shift + Space`**  | Global system-wide Quick Capture hotkey _(Desktop app)_ |
-| **`Ctrl + Shift + P`**      | Open global Command Palette (search notes & actions)    |
-| **`Ctrl + Shift + N`**      | Toggle floating Quick Scratchpad                        |
-| **`Esc`**                   | Save & close active Reminder/To-Do modal or menu        |
+| Shortcut                    | Action                                                   |
+| :-------------------------- | :------------------------------------------------------- |
+| **`Ctrl + S`**              | Save current note, reminder, or draft immediately        |
+| **`Ctrl + N`**              | Create a new note                                        |
+| **`Ctrl + K`**              | Focus centered search bar                                |
+| **`Ctrl + F` / `Ctrl + H`** | Open Find &amp; Replace inside the Note Editor           |
+| **`Ctrl + Shift + Space`**  | Global system-wide Quick Capture hotkey _(Desktop app)_  |
+| **`Ctrl + Shift + P`**      | Open global Command Palette (search notes &amp; actions) |
+| **`Ctrl + Shift + N`**      | Toggle floating Quick Scratchpad                         |
+| **`Esc`**                   | Save &amp; close active Reminder/To-Do modal or menu     |
 
-### MS Word Formatting (Reminder/To-Do Editor & Notebook Editor)
+### MS Word Formatting (Reminder/To-Do Editor &amp; Notebook Editor)
 
 | Shortcut                   | Action                                          |
 | :------------------------- | :---------------------------------------------- |
@@ -296,7 +336,7 @@ Personalize your **name, accent colors, canvas atmosphere, and alert tones** on 
 
 ---
 
-## 💻 Download & Setup
+## 💻 Download &amp; Setup
 
 ### Windows Desktop App
 
@@ -304,6 +344,16 @@ Personalize your **name, accent colors, canvas atmosphere, and alert tones** on 
 2. Download **`EchoFlow-Setup-1.5.0.exe`** _(standard Windows installer — preserves existing local notes across upgrades)_ or **`EchoFlow-Portable-1.5.0.exe`** _(standalone portable executable)_.
 3. When you click the window `×` button, EchoFlow stays alive quietly in the **Windows System Tray** so scheduled reminder popups keep firing. Right-click the tray icon → **Quit EchoFlow** to exit completely.
 4. _(If Windows SmartScreen prompts on first launch, click **More info → Run anyway**.)_
+
+<h3 id="-android-edition">
+  <img src="./public/android-animated.svg" alt="EchoFlow Android Icon" width="26" height="26" align="absmiddle" />
+  Android App (Phones &amp; Tablets)
+</h3>
+
+1. Go to the **[Latest Release](../../releases/latest)**.
+2. Download **`EchoFlow-v1.5.0.apk`** on your Android phone or tablet.
+3. Tap the downloaded `.apk` file to install _(if prompted by Android, allow **Install unknown apps** for your browser or file manager)_.
+4. Launch **EchoFlow** — all notes, reminders, encryption, voice memos, sketchpad, and views run **100% offline** with adaptive Dark/Light status bars, edge-to-edge sheets, and hardware Back button navigation.
 
 ---
 
@@ -316,11 +366,12 @@ Every single menu, view, reminder alert, encryption vault, and update in **EchoF
 ## 🧱 Tech Stack
 
 - **Frontend:** React 19, TypeScript, Vite 8, Tailwind CSS v4, Motion, Lucide Icons
-- **Desktop & Local Server:** Electron (`electron/main.cjs` with IPC floating popups & System Tray), Express (`server.ts`)
-- **Audio & Visualization:** Web Audio API (synthesized startup chime, 7 notification alert tones & 6-channel ambient mixer), Mermaid, KaTeX
-- **Storage & Security:** Per-user IndexedDB, Local Profile Storage, Web Crypto API (`AES-GCM-256` & `SHA-256` Vault PIN)
-- **Markdown & Export:** `react-markdown`, `remark-gfm`, `remark-math`, `rehype-katex`, `jspdf`, `jszip`
-- **PWA:** `vite-plugin-pwa` (offline asset caching & installability)
+- **Windows Desktop &amp; Local Server:** Electron (`electron/main.cjs` with IPC floating popups, global hotkeys &amp; System Tray), Express (`server.ts`)
+- **Android Mobile &amp; Tablet:** Capacitor 9 (`@capacitor/android`, `@capacitor/app`, `@capacitor/status-bar`, `@capacitor/splash-screen`)
+- **Audio &amp; Visualization:** Web Audio API (synthesized startup chime, 7 notification alert tones, custom audio &amp; 6-channel ambient mixer), Mermaid, KaTeX
+- **Storage &amp; Security:** Per-user IndexedDB, Local Profile Storage, Web Crypto API (`AES-GCM-256` &amp; `SHA-256` Vault PIN)
+- **Markdown &amp; Export:** `react-markdown`, `remark-gfm`, `remark-math`, `rehype-katex`, `jspdf`, `jszip`
+- **PWA:** `vite-plugin-pwa` (offline asset caching &amp; installability)
 
 ---
 
