@@ -289,11 +289,9 @@ export async function startEchoFlowServer(
   app.post("/api/auth/signup", async (req, res) => {
     const ip = req.ip || "unknown";
     if (!checkAuthRateLimit(ip)) {
-      res
-        .status(429)
-        .json({
-          error: "Too many attempts. Please wait a few minutes and try again.",
-        });
+      res.status(429).json({
+        error: "Too many attempts. Please wait a few minutes and try again.",
+      });
       return;
     }
 
@@ -324,11 +322,9 @@ export async function startEchoFlowServer(
 
     const users = readUsers();
     if (users.some((u) => u.email === emailRaw)) {
-      res
-        .status(409)
-        .json({
-          error: "An account with this email already exists. Try signing in.",
-        });
+      res.status(409).json({
+        error: "An account with this email already exists. Try signing in.",
+      });
       return;
     }
 
@@ -355,11 +351,9 @@ export async function startEchoFlowServer(
   app.post("/api/auth/login", async (req, res) => {
     const ip = req.ip || "unknown";
     if (!checkAuthRateLimit(ip)) {
-      res
-        .status(429)
-        .json({
-          error: "Too many attempts. Please wait a few minutes and try again.",
-        });
+      res.status(429).json({
+        error: "Too many attempts. Please wait a few minutes and try again.",
+      });
       return;
     }
 
@@ -491,12 +485,9 @@ export async function startEchoFlowServer(
           : "";
 
       if (!prompt) {
-        res
-          .status(400)
-          .json({
-            error:
-              "Please provide a question or instruction for deep thinking.",
-          });
+        res.status(400).json({
+          error: "Please provide a question or instruction for deep thinking.",
+        });
         return;
       }
 
@@ -630,8 +621,29 @@ export async function startEchoFlowServer(
       candidateDistPaths.find((p) =>
         fs.existsSync(path.join(p, "index.html")),
       ) ?? candidateDistPaths[0];
-    app.use(express.static(distPath));
+    app.use(
+      express.static(distPath, {
+        etag: !isEmbeddedRuntime,
+        lastModified: !isEmbeddedRuntime,
+        setHeaders: (res, filePath) => {
+          if (
+            isEmbeddedRuntime &&
+            (filePath.endsWith("index.html") ||
+              filePath.endsWith("sw.js") ||
+              filePath.endsWith("registerSW.js"))
+          ) {
+            res.setHeader(
+              "Cache-Control",
+              "no-store, no-cache, must-revalidate",
+            );
+          }
+        },
+      }),
+    );
     app.get("*", (_req, res) => {
+      if (isEmbeddedRuntime) {
+        res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+      }
       res.sendFile(path.join(distPath, "index.html"));
     });
   }
