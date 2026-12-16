@@ -1,7 +1,0 @@
-<?xml version='1.0' encoding='utf-8'?>
-<resources>
-    <string name="app_name">EchoFlow</string>
-    <string name="title_activity_main">EchoFlow</string>
-    <string name="package_name">com.octesy.echoflow</string>
-    <string name="custom_url_scheme">com.octesy.echoflow</string>
-</resources>
