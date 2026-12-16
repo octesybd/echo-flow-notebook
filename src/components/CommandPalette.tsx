@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { motion } from 'motion/react';
+import { useEffect, useMemo, useState } from "react";
+import { motion } from "motion/react";
 import {
   Brain,
   CalendarDays,
@@ -19,14 +19,14 @@ import {
   Sparkles,
   StickyNote,
   Sun,
-} from 'lucide-react';
-import type { Note } from '../types';
+} from "lucide-react";
+import type { Note } from "../types";
 
 export interface PaletteAction {
   id: string;
   label: string;
   hint?: string;
-  group: 'Actions' | 'Notes';
+  group: "Actions" | "Notes";
   icon: typeof Plus;
   run: () => void;
 }
@@ -48,6 +48,7 @@ interface CommandPaletteProps {
   onOpenFlashcards: () => void;
   onOpenSoundscapes: () => void;
   onOpenThink: () => void;
+  onOpenReleaseCarousel?: () => void;
   onLockVault?: () => void;
   onToggleTheme: () => void;
   onSelectNote: (note: Note) => void;
@@ -71,36 +72,136 @@ export function CommandPalette({
   onOpenFlashcards,
   onOpenSoundscapes,
   onOpenThink,
+  onOpenReleaseCarousel,
   onLockVault,
   onToggleTheme,
   onSelectNote,
   onClose,
 }: CommandPaletteProps) {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState("");
   const [selectedIdx, setSelectedIdx] = useState(0);
 
   const items = useMemo<PaletteAction[]>(() => {
     const base: PaletteAction[] = [
-      { id: 'new-note', label: 'New Note', hint: 'Ctrl+N', group: 'Actions', icon: Plus, run: onNewNote },
-      { id: 'new-draft', label: 'New Draft', group: 'Actions', icon: FilePenLine, run: onNewDraft },
-      { id: 'templates', label: 'New from Template…', group: 'Actions', icon: Sparkles, run: onOpenTemplates },
-      { id: 'new-folder', label: 'Create Colored Folder…', group: 'Actions', icon: FolderPlus, run: onOpenNewFolder },
-      { id: 'scratchpad', label: 'Toggle Quick Scratchpad', hint: 'Ctrl+Shift+N', group: 'Actions', icon: StickyNote, run: onOpenScratchpad },
-      { id: 'import', label: 'Import Markdown / Obsidian / Notion…', group: 'Actions', icon: FolderInput, run: onOpenImport },
-      { id: 'stacks', label: 'Switch to Stacked Decks view', group: 'Actions', icon: Layers, run: onOpenStacks },
-      { id: 'board', label: 'Switch to Kanban Board view', group: 'Actions', icon: Columns3, run: onOpenBoard },
-      { id: 'calendar', label: 'Switch to Calendar & Daily Notes', group: 'Actions', icon: CalendarDays, run: onOpenCalendar },
-      { id: 'graph', label: 'Switch to Knowledge Graph view', group: 'Actions', icon: Network, run: onOpenGraph },
-      { id: 'flashcards', label: 'Study Flashcards Deck', group: 'Actions', icon: GraduationCap, run: onOpenFlashcards },
-      { id: 'audio', label: 'Open Focus Timer & Soundscapes', group: 'Actions', icon: Headphones, run: onOpenSoundscapes },
-      { id: 'think', label: 'Open Deep Think', group: 'Actions', icon: Brain, run: onOpenThink },
+      {
+        id: "new-note",
+        label: "New Note",
+        hint: "Ctrl+N",
+        group: "Actions",
+        icon: Plus,
+        run: onNewNote,
+      },
+      {
+        id: "new-draft",
+        label: "New Draft",
+        group: "Actions",
+        icon: FilePenLine,
+        run: onNewDraft,
+      },
+      {
+        id: "templates",
+        label: "New from Template…",
+        group: "Actions",
+        icon: Sparkles,
+        run: onOpenTemplates,
+      },
+      {
+        id: "new-folder",
+        label: "Create Colored Folder…",
+        group: "Actions",
+        icon: FolderPlus,
+        run: onOpenNewFolder,
+      },
+      {
+        id: "scratchpad",
+        label: "Toggle Quick Scratchpad",
+        hint: "Ctrl+Shift+N",
+        group: "Actions",
+        icon: StickyNote,
+        run: onOpenScratchpad,
+      },
+      {
+        id: "import",
+        label: "Import Markdown / Obsidian / Notion…",
+        group: "Actions",
+        icon: FolderInput,
+        run: onOpenImport,
+      },
+      {
+        id: "stacks",
+        label: "Switch to Stacked Decks view",
+        group: "Actions",
+        icon: Layers,
+        run: onOpenStacks,
+      },
+      {
+        id: "board",
+        label: "Switch to Kanban Board view",
+        group: "Actions",
+        icon: Columns3,
+        run: onOpenBoard,
+      },
+      {
+        id: "calendar",
+        label: "Switch to Calendar & Daily Notes",
+        group: "Actions",
+        icon: CalendarDays,
+        run: onOpenCalendar,
+      },
+      {
+        id: "graph",
+        label: "Switch to Knowledge Graph view",
+        group: "Actions",
+        icon: Network,
+        run: onOpenGraph,
+      },
+      {
+        id: "flashcards",
+        label: "Study Flashcards Deck",
+        group: "Actions",
+        icon: GraduationCap,
+        run: onOpenFlashcards,
+      },
+      {
+        id: "audio",
+        label: "Open Focus Timer & Soundscapes",
+        group: "Actions",
+        icon: Headphones,
+        run: onOpenSoundscapes,
+      },
+      {
+        id: "think",
+        label: "Open Deep Think",
+        group: "Actions",
+        icon: Brain,
+        run: onOpenThink,
+      },
+      ...(onOpenReleaseCarousel
+        ? [
+            {
+              id: "release-carousel",
+              label: "Download v1.5.0 Launch Carousel (7 Slides)",
+              group: "Actions" as const,
+              icon: Sparkles,
+              run: onOpenReleaseCarousel,
+            },
+          ]
+        : []),
       ...(hasVaultPin && onLockVault
-        ? [{ id: 'lock', label: 'Lock EchoFlow Vault', group: 'Actions' as const, icon: Lock, run: onLockVault }]
+        ? [
+            {
+              id: "lock",
+              label: "Lock EchoFlow Vault",
+              group: "Actions" as const,
+              icon: Lock,
+              run: onLockVault,
+            },
+          ]
         : []),
       {
-        id: 'theme',
-        label: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
-        group: 'Actions',
+        id: "theme",
+        label: isDark ? "Switch to Light Mode" : "Switch to Dark Mode",
+        group: "Actions",
         icon: isDark ? Sun : Moon,
         run: onToggleTheme,
       },
@@ -116,14 +217,16 @@ export function CommandPalette({
       .filter((n) =>
         !q
           ? true
-          : `${n.title} ${n.category} ${n.tags.join(' ')}`.toLowerCase().includes(q)
+          : `${n.title} ${n.category} ${n.tags.join(" ")}`
+              .toLowerCase()
+              .includes(q),
       )
       .slice(0, 8)
       .map((n) => ({
         id: `note:${n.id}`,
-        label: n.title || 'Untitled Note',
+        label: n.title || "Untitled Note",
         hint: n.isDraft ? `Draft · ${n.category}` : n.category,
-        group: 'Notes',
+        group: "Notes",
         icon: FileText,
         run: () => onSelectNote(n),
       }));
@@ -157,16 +260,16 @@ export function CommandPalette({
   }, [query]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') {
+    if (e.key === "Escape") {
       e.preventDefault();
       onClose();
-    } else if (e.key === 'ArrowDown') {
+    } else if (e.key === "ArrowDown") {
       e.preventDefault();
       setSelectedIdx((i) => Math.min(items.length - 1, i + 1));
-    } else if (e.key === 'ArrowUp') {
+    } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setSelectedIdx((i) => Math.max(0, i - 1));
-    } else if (e.key === 'Enter' && items[selectedIdx]) {
+    } else if (e.key === "Enter" && items[selectedIdx]) {
       e.preventDefault();
       items[selectedIdx].run();
       onClose();
@@ -224,8 +327,8 @@ export function CommandPalette({
                   }}
                   className={`w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-xs text-left transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[#E5A235] text-[#171208] font-semibold'
-                      : 'hover:bg-black/5 dark:hover:bg-white/6'
+                      ? "bg-[#E5A235] text-[#171208] font-semibold"
+                      : "hover:bg-black/5 dark:hover:bg-white/6"
                   }`}
                 >
                   <span className="flex items-center gap-2.5 truncate">
@@ -233,7 +336,9 @@ export function CommandPalette({
                     <span className="truncate">{item.label}</span>
                   </span>
                   {item.hint && (
-                    <span className={`text-[11px] shrink-0 ${active ? 'opacity-80' : 'opacity-55'}`}>
+                    <span
+                      className={`text-[11px] shrink-0 ${active ? "opacity-80" : "opacity-55"}`}
+                    >
                       {item.hint}
                     </span>
                   )}

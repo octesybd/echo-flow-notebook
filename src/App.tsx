@@ -96,6 +96,7 @@ import { WelcomeScreen } from "./components/WelcomeScreen";
 import { RemindersView } from "./components/RemindersView";
 import { ReminderTodoEditorModal } from "./components/ReminderTodoEditorModal";
 import { SupportCreatorModal } from "./components/SupportCreatorModal";
+import { ReleaseCarouselModal } from "./components/ReleaseCarouselModal";
 import {
   ReminderPopup,
   type ActiveReminderPopup,
@@ -263,6 +264,7 @@ export default function App() {
   const [showScratchpad, setShowScratchpad] = useState(false);
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [showSupportModal, setShowSupportModal] = useState(false);
+  const [showReleaseCarousel, setShowReleaseCarousel] = useState(false);
   const [activeReminderPopups, setActiveReminderPopups] = useState<
     ActiveReminderPopup[]
   >([]);
@@ -2847,6 +2849,7 @@ export default function App() {
                 }
                 notify("Reminder alert history cache cleared.");
               }}
+              onOpenReleaseCarousel={() => setShowReleaseCarousel(true)}
               onClose={() => setSettingsTab(null)}
             />
           )}
@@ -4375,6 +4378,7 @@ export default function App() {
               onOpenFlashcards={handleOpenGlobalFlashcards}
               onOpenSoundscapes={() => setShowSoundscapes(true)}
               onOpenThink={() => setThinkTarget({ note: null, content: "" })}
+              onOpenReleaseCarousel={() => setShowReleaseCarousel(true)}
               onLockVault={() => setVaultLocked(true)}
               onToggleTheme={() =>
                 setTheme((t) => (t === "dark" ? "light" : "dark"))
@@ -4632,6 +4636,17 @@ export default function App() {
                 );
               }}
               onClose={() => setShowSupportModal(false)}
+              onNotify={notify}
+            />
+          )}
+        </AnimatePresence>
+
+        {/* EchoFlow v1.5.0 7-Page Release Carousel Studio */}
+        <AnimatePresence>
+          {showReleaseCarousel && (
+            <ReleaseCarouselModal
+              initialTheme={theme}
+              onClose={() => setShowReleaseCarousel(false)}
               onNotify={notify}
             />
           )}

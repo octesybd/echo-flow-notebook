@@ -124,6 +124,7 @@ interface SettingsModalProps {
   onSyncMirrorNow?: () => Promise<void>;
   onEmptyTrash?: () => Promise<void>;
   onClearReminderCache?: () => void;
+  onOpenReleaseCarousel?: () => void;
   onClose: () => void;
 }
 
@@ -169,6 +170,7 @@ export function SettingsModal({
   onSyncMirrorNow,
   onEmptyTrash,
   onClearReminderCache,
+  onOpenReleaseCarousel,
   onClose,
 }: SettingsModalProps) {
   const [tab, setTab] = useState<SettingsTab>(initialTab);
@@ -2309,6 +2311,33 @@ export function SettingsModal({
                     </div>
                   </div>
                 </div>
+
+                {onOpenReleaseCarousel && (
+                  <section className="p-4 rounded-2xl border border-[var(--echo-accent)]/30 bg-[var(--echo-accent)]/8 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div className="text-xs font-semibold flex items-center gap-1.5">
+                        <Sparkles className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                        v1.5.0 Launch Carousel (7 Slides)
+                      </div>
+                      <p className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] mt-0.5">
+                        Preview &amp; download a 7-slide update carousel with
+                        the EchoFlow logo and v1.5.0 feature mockups (PNG, ZIP
+                        &amp; PDF).
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onOpenReleaseCarousel();
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] hover:opacity-90 cursor-pointer whitespace-nowrap"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Open Carousel
+                    </button>
+                  </section>
+                )}
 
                 {/* Release & Update Checker */}
                 <section className="p-4 rounded-2xl border border-black/8 dark:border-white/10 space-y-2.5">
