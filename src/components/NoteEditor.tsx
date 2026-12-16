@@ -70,6 +70,7 @@ import type {
   NoteFolder,
   NoteFontKey,
   NoteSnapshot,
+  PaperTextureKey,
   RecurrenceRule,
 } from "../types";
 import {
@@ -192,6 +193,9 @@ interface NoteEditorProps {
   onCloseTab?: (noteId: string) => void;
   editorMaxWidth?: "narrow" | "standard" | "wide";
   spellCheck?: boolean;
+  defaultPaperTexture?: PaperTextureKey;
+  initialQuickAction?: "voice" | "sketch" | null;
+  onConsumeInitialQuickAction?: () => void;
 }
 
 type EditorPaneMode = "write" | "split" | "preview";
@@ -284,6 +288,9 @@ export function NoteEditor({
   onCloseTab,
   editorMaxWidth = "standard",
   spellCheck = true,
+  defaultPaperTexture = "minimal",
+  initialQuickAction = null,
+  onConsumeInitialQuickAction,
 }: NoteEditorProps) {
   const [title, setTitle] = useState(note.title);
   const [content, setContent] = useState(initialContent);
@@ -293,6 +300,9 @@ export function NoteEditor({
   const [font, setFont] = useState<NoteFontKey>(note.font);
   const [fontSize, setFontSize] = useState(note.fontSize);
   const [lineHeight, setLineHeight] = useState(note.lineHeight);
+  const [paperTexture, setPaperTexture] = useState<PaperTextureKey>(
+    note.paperTexture ?? defaultPaperTexture,
+  );
   const [pinned, setPinned] = useState(note.pinned);
   const [isDraft, setIsDraft] = useState(Boolean(note.isDraft));
   const [boardStatus, setBoardStatus] = useState<BoardStatus>(
@@ -380,6 +390,7 @@ export function NoteEditor({
       font: note.font,
       fontSize: note.fontSize,
       lineHeight: note.lineHeight,
+      paperTexture: note.paperTexture ?? defaultPaperTexture,
       pinned: note.pinned,
       isDraft: Boolean(note.isDraft),
       boardStatus: note.boardStatus ?? "todo",
@@ -445,6 +456,7 @@ export function NoteEditor({
         font,
         fontSize,
         lineHeight,
+        paperTexture,
         pinned,
         isDraft: resolvedDraft,
         boardStatus,
@@ -491,6 +503,7 @@ export function NoteEditor({
       font,
       fontSize,
       lineHeight,
+      paperTexture,
       pinned,
       isDraft,
       boardStatus,
@@ -529,6 +542,7 @@ export function NoteEditor({
     font,
     fontSize,
     lineHeight,
+    paperTexture,
     pinned,
     isDraft,
     boardStatus,
@@ -1144,9 +1158,7 @@ export function NoteEditor({
     if (added.length > 0) {
       setAttachments((prev) => [...prev, ...added]);
       onNotify(
-        `Attached ${added.length} ${
-          added.length === 1 ? "file" : "files"
-        } offline.`,
+        `Attached ${added.length} ${added.length === 1 ? "file" : "files"} offline.`,
       );
     }
   };
@@ -1351,6 +1363,7 @@ export function NoteEditor({
     font,
     fontSize,
     lineHeight,
+    paperTexture,
     pinned,
     isDraft,
     boardStatus,
@@ -1360,6 +1373,19 @@ export function NoteEditor({
     wordGoal,
     attachments,
   };
+
+  // Trigger quick-launch Voice Memo or Sketch if opened from Studio Pulse
+  const consumedQuickActionRef = useRef(false);
+  useEffect(() => {
+    if (!initialQuickAction || consumedQuickActionRef.current) return;
+    consumedQuickActionRef.current = true;
+    onConsumeInitialQuickAction?.();
+    if (initialQuickAction === "sketch") {
+      setShowSketchModal(true);
+    } else if (initialQuickAction === "voice") {
+      void toggleOfflineVoiceMemo();
+    }
+  });
 
   const handleExplicitSave = (asDraft: boolean) => {
     const wasDraft = isDraft;
@@ -1382,6 +1408,7 @@ export function NoteEditor({
         font,
         fontSize,
         lineHeight,
+        paperTexture,
         pinned,
         isDraft: asDraft,
         boardStatus,
@@ -1464,7 +1491,7 @@ export function NoteEditor({
     >
       {/* Top Studio Header */}
       <header
-        className="pt-safe flex items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 min-h-[54px] py-2 border-b shrink-0 no-print"
+        className="pt-safe flex items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 min-h-13.5 py-2 border-b shrink-0 no-print"
         style={{ borderColor: `${border}cc` }}
       >
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -1472,7 +1499,7 @@ export function NoteEditor({
             type="button"
             onClick={flushAndBack}
             aria-label="Back to notes"
-            className="inline-flex items-center justify-center gap-1.5 min-h-[38px] min-w-[38px] sm:min-w-0 px-2 sm:px-2.5 py-1.5 rounded-xl text-xs font-medium hover:bg-black/10 dark:hover:bg-white/10 active:scale-95 transition-all cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 min-h-9.5 min-w-9.5 sm:min-w-0 px-2 sm:px-2.5 py-1.5 rounded-xl text-xs font-medium hover:bg-black/10 dark:hover:bg-white/10 active:scale-95 transition-all cursor-pointer whitespace-nowrap shrink-0"
           >
             <ArrowLeft className="h-4 w-4" />
             <span className="hidden sm:inline">Stacks</span>
@@ -1488,22 +1515,22 @@ export function NoteEditor({
                     ? "Save & publish note to folder (Ctrl+S)"
                     : "Save note now (Ctrl+S)"
                 }
-                className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] hover:opacity-90 active:scale-95 transition-all cursor-pointer whitespace-nowrap shrink-0 shadow-xs"
+                className="inline-flex items-center gap-1.5 min-h-9 px-3 py-1.5 rounded-xl text-xs font-semibold bg-(--echo-accent) text-(--echo-accent-fg) hover:opacity-90 active:scale-95 transition-all cursor-pointer whitespace-nowrap shrink-0 shadow-xs"
               >
                 <Save className="h-3.5 w-3.5" />
                 <span className="sm:hidden">
                   {justSaved && !isDraft
                     ? "Saved!"
                     : isDraft
-                    ? "Publish"
-                    : "Save"}
+                      ? "Publish"
+                      : "Save"}
                 </span>
                 <span className="hidden sm:inline">
                   {justSaved && !isDraft
                     ? "Saved!"
                     : isDraft
-                    ? "Save & Publish"
-                    : "Save Note"}
+                      ? "Save & Publish"
+                      : "Save Note"}
                 </span>
               </button>
 
@@ -1519,13 +1546,13 @@ export function NoteEditor({
                   {justSaved && isDraft
                     ? "Draft Saved!"
                     : isDraft
-                    ? "Save Draft"
-                    : "Save as Draft"}
+                      ? "Save Draft"
+                      : "Save as Draft"}
                 </span>
               </button>
 
               <span
-                className="hidden xl:inline text-[11px] truncate max-w-[180px]"
+                className="hidden xl:inline text-[11px] truncate max-w-45"
                 style={{ color: muted }}
               >
                 {isDraft ? "Draft · " : ""}
@@ -1534,8 +1561,8 @@ export function NoteEditor({
                     ? "Auto-saved · Synced"
                     : "Auto-saved offline"
                   : localAutoSave
-                  ? "Auto-saved on device"
-                  : "Guest session · Not saved"}
+                    ? "Auto-saved on device"
+                    : "Guest session · Not saved"}
               </span>
             </>
           )}
@@ -1581,9 +1608,7 @@ export function NoteEditor({
                 onClick={() => setPaneMode(m.id)}
                 title={m.label}
                 aria-label={`${m.label} mode`}
-                className={`${
-                  m.hideMobile ? "hidden sm:inline-flex" : "inline-flex"
-                } items-center justify-center gap-1.5 min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                className={`${m.hideMobile ? "hidden sm:inline-flex" : "inline-flex"} items-center justify-center gap-1.5 min-h-8 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                   paneMode === m.id
                     ? "bg-[#E5A235] text-[#171208]"
                     : "opacity-75 hover:opacity-100"
@@ -1607,7 +1632,7 @@ export function NoteEditor({
               }}
               title="Typography & color palette"
               aria-label="Typography and color palette"
-              className="inline-flex items-center justify-center gap-1.5 min-h-[38px] min-w-[38px] sm:min-w-0 px-2 sm:px-2.5 py-1.5 rounded-xl text-xs font-medium hover:bg-black/10 dark:hover:bg-white/10 active:scale-95 transition-all cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 min-h-9.5 min-w-9.5 sm:min-w-0 px-2 sm:px-2.5 py-1.5 rounded-xl text-xs font-medium hover:bg-black/10 dark:hover:bg-white/10 active:scale-95 transition-all cursor-pointer whitespace-nowrap"
             >
               <TypeIcon className="h-4 w-4" />
               <Palette className="h-3.5 w-3.5 hidden sm:block" />
@@ -1692,6 +1717,61 @@ export function NoteEditor({
                     }
                     className="w-full h-1.5 rounded-lg accent-[#E5A235] cursor-pointer"
                   />
+                </div>
+
+                <div>
+                  <div className="text-xs font-semibold text-[#6B7280] dark:text-[#98A0AE] mb-2">
+                    Paper Canvas Texture
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(
+                      [
+                        {
+                          id: "minimal",
+                          label: "Minimal",
+                          previewClass: "echo-paper-minimal",
+                        },
+                        {
+                          id: "dot-grid",
+                          label: "Dot Grid",
+                          previewClass: "echo-paper-dot-grid",
+                        },
+                        {
+                          id: "ruled",
+                          label: "Ruled Paper",
+                          previewClass: "echo-paper-ruled",
+                        },
+                        {
+                          id: "linen",
+                          label: "Warm Linen",
+                          previewClass: "echo-paper-linen",
+                        },
+                      ] as const
+                    ).map((tex) => {
+                      const active = paperTexture === tex.id;
+                      return (
+                        <button
+                          key={tex.id}
+                          type="button"
+                          onClick={() => setPaperTexture(tex.id)}
+                          className={`flex items-center gap-2.5 p-2 rounded-xl border text-left transition-all cursor-pointer ${
+                            active
+                              ? "border-[#E5A235] bg-[#E5A235]/12 ring-1 ring-[#E5A235]"
+                              : "border-black/10 dark:border-white/10 hover:bg-black/4 dark:hover:bg-white/6"
+                          }`}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`h-7 w-7 rounded-lg border border-black/12 dark:border-white/12 shrink-0 ${tex.previewClass}`}
+                            style={{ backgroundColor: bg }}
+                          />
+                          <span className="text-xs font-medium truncate">
+                            {tex.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 <div className="space-y-2">
@@ -1877,7 +1957,7 @@ export function NoteEditor({
               title={`Study ${flashcards.length} flashcards`}
               className="hidden md:inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer whitespace-nowrap"
             >
-              <GraduationCap className="h-4 w-4 text-[var(--echo-accent)]" />
+              <GraduationCap className="h-4 w-4 text-(--echo-accent)" />
               <span className="tabular-nums">{flashcards.length}</span>
             </button>
           )}
@@ -1936,9 +2016,7 @@ export function NoteEditor({
                 className="hidden sm:inline-flex p-2 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
               >
                 <Pin
-                  className={`h-4 w-4 ${
-                    pinned ? "text-[#E5A235] fill-[#E5A235]" : ""
-                  }`}
+                  className={`h-4 w-4 ${pinned ? "text-[#E5A235] fill-[#E5A235]" : ""}`}
                 />
               </button>
 
@@ -2082,17 +2160,17 @@ export function NoteEditor({
             }}
             aria-label="Note tools and options"
             title="Note tools and options"
-            className={`md:hidden relative inline-flex items-center justify-center min-h-[38px] min-w-[38px] rounded-xl transition-all active:scale-95 cursor-pointer ${
+            className={`md:hidden relative inline-flex items-center justify-center min-h-9.5 min-w-9.5 rounded-xl transition-all active:scale-95 cursor-pointer ${
               recordingMemo || recordingAudio || dictating
                 ? "bg-rose-600 text-white"
                 : showMobileActions
-                ? "bg-[var(--echo-accent)]/20 text-[var(--echo-accent)]"
-                : "hover:bg-black/10 dark:hover:bg-white/10"
+                  ? "bg-(--echo-accent)/20 text-(--echo-accent)"
+                  : "hover:bg-black/10 dark:hover:bg-white/10"
             }`}
           >
             <MoreVertical className="h-4 w-4" />
             {(dueAt || recordingMemo || recordingAudio || dictating) && (
-              <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[var(--echo-accent)]" />
+              <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-(--echo-accent)" />
             )}
           </button>
         </div>
@@ -2101,7 +2179,7 @@ export function NoteEditor({
       {/* Multi-Note Tab Strip */}
       {!zenMode && openTabs.length > 0 && (
         <div
-          className="flex items-center gap-1.5 px-3 sm:px-6 py-1.5 border-b overflow-x-auto no-scrollbar shrink-0 no-print bg-black/[0.02] dark:bg-black/15"
+          className="flex items-center gap-1.5 px-3 sm:px-6 py-1.5 border-b overflow-x-auto no-scrollbar shrink-0 no-print bg-black/2 dark:bg-black/15"
           style={{ borderColor: `${border}77` }}
         >
           {openTabs.map((tab) => {
@@ -2109,9 +2187,9 @@ export function NoteEditor({
             return (
               <div
                 key={tab.id}
-                className={`group inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 min-h-[32px] rounded-lg text-xs border transition-colors shrink-0 max-w-[180px] sm:max-w-[200px] ${
+                className={`group inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 min-h-8 rounded-lg text-xs border transition-colors shrink-0 max-w-45 sm:max-w-50 ${
                   active
-                    ? "bg-[var(--echo-accent)]/18 border-[var(--echo-accent)]/45 font-semibold"
+                    ? "bg-(--echo-accent)/18 border-(--echo-accent)/45 font-semibold"
                     : "border-transparent hover:bg-black/6 dark:hover:bg-white/8 opacity-75 hover:opacity-100"
                 }`}
               >
@@ -2416,7 +2494,7 @@ export function NoteEditor({
       {/* Find & Replace Bar (Ctrl+F / Ctrl+H) */}
       {showFindReplace && !zenMode && paneMode !== "preview" && (
         <div
-          className="px-4 sm:px-6 py-2 border-b bg-black/[0.03] dark:bg-black/25 flex flex-wrap items-center gap-2 text-xs shrink-0 no-print"
+          className="px-4 sm:px-6 py-2 border-b bg-black/3 dark:bg-black/25 flex flex-wrap items-center gap-2 text-xs shrink-0 no-print"
           style={{ borderColor: `${border}88` }}
         >
           <div className="flex items-center gap-1.5 bg-white/75 dark:bg-black/30 border border-black/12 dark:border-white/14 rounded-lg px-2.5 py-1">
@@ -2445,9 +2523,7 @@ export function NoteEditor({
             <span className="text-[11px] opacity-65 tabular-nums shrink-0">
               {findQuery
                 ? findMatches.length > 0
-                  ? `${Math.min(activeMatchIdx + 1, findMatches.length)}/${
-                      findMatches.length
-                    }`
+                  ? `${Math.min(activeMatchIdx + 1, findMatches.length)}/${findMatches.length}`
                   : "0/0"
                 : ""}
             </span>
@@ -2477,7 +2553,7 @@ export function NoteEditor({
             title="Match case"
             className={`px-2 py-1 rounded-lg border text-[11px] font-mono cursor-pointer ${
               findCaseSensitive
-                ? "border-[var(--echo-accent)] bg-[var(--echo-accent)]/18 text-[var(--echo-accent)] font-semibold"
+                ? "border-(--echo-accent) bg-(--echo-accent)/18 text-(--echo-accent) font-semibold"
                 : "border-black/10 dark:border-white/12 opacity-75 hover:opacity-100"
             }`}
           >
@@ -2489,7 +2565,7 @@ export function NoteEditor({
             title="Toggle Replace"
             className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] cursor-pointer ${
               showReplaceRow
-                ? "border-[var(--echo-accent)] bg-[var(--echo-accent)]/15"
+                ? "border-(--echo-accent) bg-(--echo-accent)/15"
                 : "border-black/10 dark:border-white/12"
             }`}
           >
@@ -2510,7 +2586,7 @@ export function NoteEditor({
                 type="button"
                 onClick={handleReplaceOne}
                 disabled={findMatches.length === 0}
-                className="px-2.5 py-1 rounded-lg bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] font-semibold text-[11px] disabled:opacity-40 cursor-pointer"
+                className="px-2.5 py-1 rounded-lg bg-(--echo-accent) text-(--echo-accent-fg) font-semibold text-[11px] disabled:opacity-40 cursor-pointer"
               >
                 One
               </button>
@@ -2544,7 +2620,7 @@ export function NoteEditor({
         {/* Optional Split-Note Comparison Reference Pane */}
         {showComparePane && !zenMode && (
           <aside
-            className="hidden lg:flex w-80 xl:w-96 shrink-0 flex-col overflow-hidden bg-black/[0.03] dark:bg-black/20"
+            className="hidden lg:flex w-80 xl:w-96 shrink-0 flex-col overflow-hidden bg-black/3 dark:bg-black/20"
             style={{ borderColor: `${border}99` }}
           >
             <div
@@ -2607,7 +2683,7 @@ export function NoteEditor({
         {/* Write Pane */}
         {paneMode !== "preview" && (
           <div
-            className={`flex-1 overflow-y-auto px-4 sm:px-10 lg:px-12 ${
+            className={`flex-1 overflow-y-auto px-4 sm:px-10 lg:px-12 echo-paper-${paperTexture} ${
               typewriterMode ? "py-[24vh]" : "py-5 sm:py-8"
             }`}
           >
@@ -2616,10 +2692,10 @@ export function NoteEditor({
                 paneMode === "split"
                   ? "max-w-2xl"
                   : editorMaxWidth === "narrow"
-                  ? "max-w-2xl"
-                  : editorMaxWidth === "wide"
-                  ? "max-w-5xl"
-                  : "max-w-3xl"
+                    ? "max-w-2xl"
+                    : editorMaxWidth === "wide"
+                      ? "max-w-5xl"
+                      : "max-w-3xl"
               } mx-auto`}
             >
               {/* Floating Selection Formatting & Color Bar */}
@@ -2773,10 +2849,10 @@ export function NoteEditor({
                       key={att.id}
                       className={`relative group rounded-xl overflow-hidden border ${
                         att.type === "audio"
-                          ? "sm:col-span-2 px-3.5 py-2.5 bg-black/[0.04] dark:bg-white/[0.04]"
+                          ? "sm:col-span-2 px-3.5 py-2.5 bg-black/4 dark:bg-white/4"
                           : att.type === "pdf"
-                          ? "sm:col-span-2 bg-black/[0.04] dark:bg-white/[0.04]"
-                          : ""
+                            ? "sm:col-span-2 bg-black/4 dark:bg-white/4"
+                            : ""
                       }`}
                       style={{ borderColor: border }}
                     >
@@ -2791,7 +2867,7 @@ export function NoteEditor({
                         <div className="space-y-1.5 pr-7">
                           <div className="flex items-center justify-between text-xs font-medium">
                             <span className="inline-flex items-center gap-1.5 truncate">
-                              <Mic className="h-3.5 w-3.5 text-[var(--echo-accent)] shrink-0" />
+                              <Mic className="h-3.5 w-3.5 text-(--echo-accent) shrink-0" />
                               <span className="truncate">{att.name}</span>
                             </span>
                             {att.durationSec !== undefined && (
@@ -2814,13 +2890,13 @@ export function NoteEditor({
                             style={{ borderColor: border }}
                           >
                             <span className="inline-flex items-center gap-1.5 font-medium truncate">
-                              <FileText className="h-3.5 w-3.5 text-[var(--echo-accent)] shrink-0" />
+                              <FileText className="h-3.5 w-3.5 text-(--echo-accent) shrink-0" />
                               <span className="truncate">{att.name}</span>
                             </span>
                             <a
                               href={att.url}
                               download={att.name}
-                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--echo-accent)] hover:underline shrink-0"
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-(--echo-accent) hover:underline shrink-0"
                             >
                               <Download className="h-3 w-3" />
                               Save PDF
@@ -2873,9 +2949,7 @@ export function NoteEditor({
                     return (
                       <div
                         key={`tbl-${idx}`}
-                        className={`transition-opacity duration-200 ${
-                          dimmed ? "opacity-40" : "opacity-100"
-                        }`}
+                        className={`transition-opacity duration-200 ${dimmed ? "opacity-40" : "opacity-100"}`}
                         onFocus={() => setFocusedSegIdx(idx)}
                       >
                         <InteractiveTable
@@ -2916,8 +2990,8 @@ export function NoteEditor({
                         isOnlyBlock
                           ? "Begin writing in Markdown… type / for blocks (table, callout, toggle, math, diagram, sketch), or link notes with [[Title]]."
                           : isLastBlock
-                          ? "Continue writing below…"
-                          : ""
+                            ? "Continue writing below…"
+                            : ""
                       }
                       className={`w-full resize-none bg-transparent focus:outline-none placeholder:opacity-35 transition-opacity duration-200 ${
                         dimmed ? "opacity-40" : "opacity-100"
@@ -2936,11 +3010,11 @@ export function NoteEditor({
 
         {/* Live Preview Pane */}
         {paneMode !== "write" && (
-          <div className="flex-1 overflow-y-auto px-4 sm:px-10 lg:px-12 py-5 sm:py-8">
+          <div
+            className={`flex-1 overflow-y-auto px-4 sm:px-10 lg:px-12 py-5 sm:py-8 echo-paper-${paperTexture}`}
+          >
             <div
-              className={`${
-                paneMode === "split" ? "max-w-2xl" : "max-w-3xl"
-              } mx-auto`}
+              className={`${paneMode === "split" ? "max-w-2xl" : "max-w-3xl"} mx-auto`}
             >
               <h1
                 className="text-3xl sm:text-4xl font-semibold tracking-tight leading-tight mb-5"
@@ -2963,11 +3037,11 @@ export function NoteEditor({
                     ) : att.type === "audio" ? (
                       <div
                         key={att.id}
-                        className="sm:col-span-2 rounded-xl border px-3.5 py-2.5 bg-black/[0.04] dark:bg-white/[0.04] space-y-1.5"
+                        className="sm:col-span-2 rounded-xl border px-3.5 py-2.5 bg-black/4 dark:bg-white/4 space-y-1.5"
                         style={{ borderColor: border }}
                       >
                         <div className="flex items-center gap-1.5 text-xs font-medium">
-                          <Mic className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                          <Mic className="h-3.5 w-3.5 text-(--echo-accent)" />
                           <span>{att.name}</span>
                         </div>
                         <audio src={att.url} controls className="w-full h-8" />
@@ -2975,7 +3049,7 @@ export function NoteEditor({
                     ) : att.type === "pdf" ? (
                       <div
                         key={att.id}
-                        className="sm:col-span-2 rounded-xl border overflow-hidden bg-black/[0.04] dark:bg-white/[0.04]"
+                        className="sm:col-span-2 rounded-xl border overflow-hidden bg-black/4 dark:bg-white/4"
                         style={{ borderColor: border }}
                       >
                         <div
@@ -2983,13 +3057,13 @@ export function NoteEditor({
                           style={{ borderColor: border }}
                         >
                           <span className="inline-flex items-center gap-1.5 font-medium truncate">
-                            <FileText className="h-3.5 w-3.5 text-[var(--echo-accent)] shrink-0" />
+                            <FileText className="h-3.5 w-3.5 text-(--echo-accent) shrink-0" />
                             <span className="truncate">{att.name}</span>
                           </span>
                           <a
                             href={att.url}
                             download={att.name}
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--echo-accent)] hover:underline shrink-0"
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-(--echo-accent) hover:underline shrink-0"
                           >
                             <Download className="h-3 w-3" />
                             Download PDF
@@ -3036,7 +3110,7 @@ export function NoteEditor({
         {/* Document Outline & Backlinks Drawer */}
         {showOutline && !zenMode && (
           <aside
-            className="hidden md:flex w-60 shrink-0 flex-col overflow-y-auto px-4 py-5 space-y-6 bg-black/[0.025] dark:bg-black/20 text-xs"
+            className="hidden md:flex w-60 shrink-0 flex-col overflow-y-auto px-4 py-5 space-y-6 bg-black/2.5 dark:bg-black/20 text-xs"
             style={{ borderColor: `${border}99`, color: muted }}
           >
             <div>
@@ -3074,10 +3148,12 @@ export function NoteEditor({
                         } else {
                           setPaneMode("split");
                           window.setTimeout(() => {
-                            document.getElementById(h.id)?.scrollIntoView({
-                              behavior: "smooth",
-                              block: "start",
-                            });
+                            document
+                              .getElementById(h.id)
+                              ?.scrollIntoView({
+                                behavior: "smooth",
+                                block: "start",
+                              });
                           }, 80);
                         }
                       }}
@@ -3142,7 +3218,7 @@ export function NoteEditor({
                 if (matched) setColor(matched.color);
               }}
               aria-label="Note folder"
-              className="bg-transparent font-medium focus:outline-none cursor-pointer pr-1 max-w-[140px] truncate"
+              className="bg-transparent font-medium focus:outline-none cursor-pointer pr-1 max-w-35 truncate"
             >
               {!folders.some((f) => f.name === category) && (
                 <option
@@ -3176,7 +3252,7 @@ export function NoteEditor({
             onChange={(e) => setTagsInput(e.target.value)}
             aria-label="Note tags"
             placeholder="Add comma-separated tags…"
-            className="min-w-[120px] flex-1 max-w-[200px] bg-transparent border-b border-transparent focus:border-current focus:outline-none"
+            className="min-w-30 flex-1 max-w-50 bg-transparent border-b border-transparent focus:border-current focus:outline-none"
           />
           <span aria-hidden="true" className="hidden sm:inline">
             ·
@@ -3186,9 +3262,7 @@ export function NoteEditor({
             title="Schedule reminder date & time"
           >
             <CalendarClock
-              className={`h-3.5 w-3.5 ${
-                dueAt ? "text-[#E5A235]" : "opacity-65"
-              }`}
+              className={`h-3.5 w-3.5 ${dueAt ? "text-[#E5A235]" : "opacity-65"}`}
             />
             <input
               type="datetime-local"
@@ -3365,10 +3439,7 @@ export function NoteEditor({
                     <span
                       className="block h-full bg-[#E5A235] transition-all"
                       style={{
-                        width: `${Math.min(
-                          100,
-                          Math.round((words / wordGoal) * 100),
-                        )}%`,
+                        width: `${Math.min(100, Math.round((words / wordGoal) * 100))}%`,
                       }}
                     />
                   </span>
@@ -3458,9 +3529,9 @@ export function NoteEditor({
                     setShowMobileActions(false);
                     handleExplicitSave(true);
                   }}
-                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.025] dark:bg-white/[0.04] font-medium text-left active:scale-[0.98] transition-transform"
+                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/2.5 dark:bg-white/4 font-medium text-left active:scale-[0.98] transition-transform"
                 >
-                  <FilePenLine className="h-4 w-4 text-[var(--echo-accent)] shrink-0" />
+                  <FilePenLine className="h-4 w-4 text-(--echo-accent) shrink-0" />
                   <span className="truncate">
                     {isDraft ? "Save Draft" : "Save as Draft"}
                   </span>
@@ -3472,9 +3543,9 @@ export function NoteEditor({
                     setShowMobileActions(false);
                     onOpenThink(currentSnapshot, content);
                   }}
-                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.025] dark:bg-white/[0.04] font-medium text-left active:scale-[0.98] transition-transform"
+                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/2.5 dark:bg-white/4 font-medium text-left active:scale-[0.98] transition-transform"
                 >
-                  <Brain className="h-4 w-4 text-[var(--echo-accent)] shrink-0" />
+                  <Brain className="h-4 w-4 text-(--echo-accent) shrink-0" />
                   <span className="truncate">Deep Think</span>
                 </button>
 
@@ -3487,7 +3558,7 @@ export function NoteEditor({
                   className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl border font-medium text-left active:scale-[0.98] transition-transform ${
                     recordingMemo
                       ? "border-rose-500 bg-rose-500/15 text-rose-500"
-                      : "border-black/10 dark:border-white/10 bg-black/[0.025] dark:bg-white/[0.04]"
+                      : "border-black/10 dark:border-white/10 bg-black/2.5 dark:bg-white/4"
                   }`}
                 >
                   <Mic className="h-4 w-4 text-rose-500 shrink-0" />
@@ -3507,7 +3578,7 @@ export function NoteEditor({
                   className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl border font-medium text-left active:scale-[0.98] transition-transform ${
                     dictating
                       ? "border-rose-500 bg-rose-500/15 text-rose-500"
-                      : "border-black/10 dark:border-white/10 bg-black/[0.025] dark:bg-white/[0.04]"
+                      : "border-black/10 dark:border-white/10 bg-black/2.5 dark:bg-white/4"
                   }`}
                 >
                   {dictating ? (
@@ -3526,9 +3597,9 @@ export function NoteEditor({
                     setShowMobileActions(false);
                     onOpenSoundscapes();
                   }}
-                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.025] dark:bg-white/[0.04] font-medium text-left active:scale-[0.98] transition-transform"
+                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/2.5 dark:bg-white/4 font-medium text-left active:scale-[0.98] transition-transform"
                 >
-                  <Headphones className="h-4 w-4 text-[var(--echo-accent)] shrink-0" />
+                  <Headphones className="h-4 w-4 text-(--echo-accent) shrink-0" />
                   <span className="truncate">
                     {timerRunning ? `Timer ${timerClock}` : "Focus & Audio"}
                   </span>
@@ -3540,12 +3611,10 @@ export function NoteEditor({
                     setShowMobileActions(false);
                     setPinned((p) => !p);
                   }}
-                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.025] dark:bg-white/[0.04] font-medium text-left active:scale-[0.98] transition-transform"
+                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/2.5 dark:bg-white/4 font-medium text-left active:scale-[0.98] transition-transform"
                 >
                   <Pin
-                    className={`h-4 w-4 shrink-0 ${
-                      pinned ? "text-[#E5A235] fill-[#E5A235]" : ""
-                    }`}
+                    className={`h-4 w-4 shrink-0 ${pinned ? "text-[#E5A235] fill-[#E5A235]" : ""}`}
                   />
                   <span className="truncate">
                     {pinned ? "Unpin Note" : "Pin Note"}
@@ -3558,7 +3627,7 @@ export function NoteEditor({
                     setShowMobileActions(false);
                     onOpenEncrypt(currentSnapshot);
                   }}
-                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.025] dark:bg-white/[0.04] font-medium text-left active:scale-[0.98] transition-transform"
+                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/2.5 dark:bg-white/4 font-medium text-left active:scale-[0.98] transition-transform"
                 >
                   {note.isEncrypted ? (
                     <Unlock className="h-4 w-4 text-emerald-500 shrink-0" />
@@ -3576,7 +3645,7 @@ export function NoteEditor({
                     setShowMobileActions(false);
                     onOpenShare(currentSnapshot, content);
                   }}
-                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.025] dark:bg-white/[0.04] font-medium text-left active:scale-[0.98] transition-transform"
+                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/2.5 dark:bg-white/4 font-medium text-left active:scale-[0.98] transition-transform"
                 >
                   <Share2 className="h-4 w-4 shrink-0" />
                   <span className="truncate">Share Note</span>
@@ -3588,7 +3657,7 @@ export function NoteEditor({
                     setShowMobileActions(false);
                     setShowHistoryModal(true);
                   }}
-                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.025] dark:bg-white/[0.04] font-medium text-left active:scale-[0.98] transition-transform"
+                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/2.5 dark:bg-white/4 font-medium text-left active:scale-[0.98] transition-transform"
                 >
                   <History className="h-4 w-4 shrink-0" />
                   <span className="truncate">Version History</span>
@@ -3600,7 +3669,7 @@ export function NoteEditor({
                     setShowMobileActions(false);
                     setZenMode((z) => !z);
                   }}
-                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.025] dark:bg-white/[0.04] font-medium text-left active:scale-[0.98] transition-transform"
+                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/2.5 dark:bg-white/4 font-medium text-left active:scale-[0.98] transition-transform"
                 >
                   {zenMode ? (
                     <Minimize2 className="h-4 w-4 shrink-0" />
@@ -3622,13 +3691,13 @@ export function NoteEditor({
                         title.trim() || "Untitled Note",
                       );
                     }}
-                    className="col-span-2 flex items-center justify-between px-3 py-2.5 rounded-xl border border-[var(--echo-accent)]/35 bg-[var(--echo-accent)]/10 font-medium text-left active:scale-[0.98] transition-transform"
+                    className="col-span-2 flex items-center justify-between px-3 py-2.5 rounded-xl border border-(--echo-accent)/35 bg-(--echo-accent)/10 font-medium text-left active:scale-[0.98] transition-transform"
                   >
                     <span className="inline-flex items-center gap-2">
-                      <GraduationCap className="h-4 w-4 text-[var(--echo-accent)]" />
+                      <GraduationCap className="h-4 w-4 text-(--echo-accent)" />
                       Study Flashcards
                     </span>
-                    <span className="font-mono tabular-nums text-[var(--echo-accent)]">
+                    <span className="font-mono tabular-nums text-(--echo-accent)">
                       {flashcards.length} cards
                     </span>
                   </button>
@@ -3636,7 +3705,7 @@ export function NoteEditor({
               </div>
 
               {/* Read Aloud Row */}
-              <div className="flex items-center justify-between px-3 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.03] text-xs">
+              <div className="flex items-center justify-between px-3 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-black/2 dark:bg-white/3 text-xs">
                 <span className="font-medium">Listen (Read Aloud)</span>
                 <ReadAloudButton
                   title={title}
@@ -3646,10 +3715,10 @@ export function NoteEditor({
               </div>
 
               {/* Schedule Reminder inside mobile sheet */}
-              <div className="p-3 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.03] space-y-2 text-xs">
+              <div className="p-3 rounded-xl border border-black/10 dark:border-white/10 bg-black/2 dark:bg-white/3 space-y-2 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="font-semibold inline-flex items-center gap-1.5">
-                    <CalendarClock className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                    <CalendarClock className="h-3.5 w-3.5 text-(--echo-accent)" />
                     Reminder &amp; Kanban Status
                   </span>
                   {dueAt && (

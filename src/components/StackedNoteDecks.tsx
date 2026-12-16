@@ -76,6 +76,83 @@ function formatShortDate(ts: number): string {
   });
 }
 
+interface FolioSignature {
+  patternClass: string;
+  monogram: string;
+  bookmarkFold: boolean;
+}
+
+function resolveFolioSignature(category: string): FolioSignature {
+  const norm = category.trim().toLowerCase();
+  const initials =
+    category
+      .trim()
+      .split(/\s+/)
+      .map((w) => w[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase() || "EF";
+
+  if (
+    norm.includes("studio") ||
+    norm.includes("work") ||
+    norm.includes("design")
+  ) {
+    return {
+      patternClass: "echo-paper-dot-grid",
+      monogram: "ST",
+      bookmarkFold: false,
+    };
+  }
+  if (
+    norm.includes("eng") ||
+    norm.includes("code") ||
+    norm.includes("dev") ||
+    norm.includes("research")
+  ) {
+    return {
+      patternClass: "echo-folio-blueprint",
+      monogram: "ENG",
+      bookmarkFold: false,
+    };
+  }
+  if (
+    norm.includes("focus") ||
+    norm.includes("guide") ||
+    norm.includes("daily")
+  ) {
+    return {
+      patternClass: "echo-paper-linen",
+      monogram: "FC",
+      bookmarkFold: true,
+    };
+  }
+  if (
+    norm.includes("journal") ||
+    norm.includes("ideas") ||
+    norm.includes("writing") ||
+    norm.includes("personal")
+  ) {
+    return {
+      patternClass: "echo-paper-ruled",
+      monogram: initials,
+      bookmarkFold: true,
+    };
+  }
+  const pool = [
+    "echo-paper-dot-grid",
+    "echo-folio-blueprint",
+    "echo-paper-ruled",
+    "echo-paper-linen",
+  ];
+  const hash = norm.split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  return {
+    patternClass: pool[hash % pool.length],
+    monogram: initials,
+    bookmarkFold: hash % 2 === 0,
+  };
+}
+
 function ResilientThumb({ src, alt }: { src: string; alt: string }) {
   const [failed, setFailed] = useState(false);
   if (failed) {
@@ -169,8 +246,8 @@ function NoteActionsMenu({
         style={mutedColor ? { color: mutedColor } : undefined}
         className={`${
           compact
-            ? "p-1.5 min-h-[30px] min-w-[30px]"
-            : "p-2 -mr-1.5 -my-1 min-h-[34px] min-w-[34px]"
+            ? "p-1.5 min-h-7.5 min-w-7.5"
+            : "p-2 -mr-1.5 -my-1 min-h-8.5 min-w-8.5"
         } inline-flex items-center justify-center rounded-md transition-colors cursor-pointer hover:bg-black/10 dark:hover:bg-white/12 focus-visible:outline-2 focus-visible:outline-[#E5A235] ${
           isOpen
             ? "bg-black/10 dark:bg-white/12 opacity-100"
@@ -195,7 +272,7 @@ function NoteActionsMenu({
                   onClose();
                   onRestore();
                 }}
-                className="w-full flex items-center gap-2.5 px-3 py-2.5 sm:py-2 text-xs font-medium text-left hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer"
+                className="w-full flex items-center gap-2.5 px-3 py-2.5 sm:py-2 text-xs font-medium text-left hover:bg-black/5 dark:hover:bg-white/8 transition-colors cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5 text-[#E5A235]" />
                 <span>Restore note</span>
@@ -211,7 +288,7 @@ function NoteActionsMenu({
                   onClose();
                   onEdit();
                 }}
-                className="w-full flex items-center gap-2.5 px-3 py-2.5 sm:py-2 text-xs font-medium text-left hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer"
+                className="w-full flex items-center gap-2.5 px-3 py-2.5 sm:py-2 text-xs font-medium text-left hover:bg-black/5 dark:hover:bg-white/8 transition-colors cursor-pointer"
               >
                 <Pencil className="h-3.5 w-3.5 opacity-80" />
                 <span>Edit note</span>
@@ -226,7 +303,7 @@ function NoteActionsMenu({
                     onClose();
                     onToggleArchive();
                   }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2.5 sm:py-2 text-xs font-medium text-left hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer"
+                  className="w-full flex items-center gap-2.5 px-3 py-2.5 sm:py-2 text-xs font-medium text-left hover:bg-black/5 dark:hover:bg-white/8 transition-colors cursor-pointer"
                 >
                   {note.archived ? (
                     <ArchiveRestore className="h-3.5 w-3.5 opacity-80" />
@@ -330,6 +407,11 @@ function NoteCardSurface({
     ? "Encrypted with AES-GCM-256. Click to enter passphrase and unlock."
     : stripMarkdownPreview(note.content);
   const words = note.isEncrypted ? 0 : wordCount(note.content);
+  const folio = resolveFolioSignature(note.category);
+  const effectivePatternClass =
+    note.paperTexture && note.paperTexture !== "minimal"
+      ? `echo-paper-${note.paperTexture}`
+      : folio.patternClass;
 
   return (
     <div className={`relative group ${isMenuOpen ? "z-40" : ""}`}>
@@ -337,12 +419,12 @@ function NoteCardSurface({
         <>
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-3 -bottom-2 h-4 rounded-b-xl border transition-transform duration-200 ease-out group-hover:translate-y-0.5"
+            className="pointer-events-none absolute inset-x-4 -bottom-3 h-4 rounded-b-xl border shadow-xs transition-transform duration-200 ease-out group-hover:translate-y-1"
             style={{ backgroundColor: layer2, borderColor: border }}
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-1.5 -bottom-1 h-4 rounded-b-xl border transition-transform duration-200 ease-out group-hover:translate-y-0.5"
+            className="pointer-events-none absolute inset-x-2 -bottom-1.5 h-4 rounded-b-xl border shadow-xs transition-transform duration-200 ease-out group-hover:translate-y-0.5"
             style={{ backgroundColor: layer1, borderColor: border }}
           />
         </>
@@ -386,10 +468,10 @@ function NoteCardSurface({
               else onClick();
             }
           }}
-          whileHover={isMenuOpen ? undefined : { y: -3 }}
+          whileHover={isMenuOpen ? undefined : { y: -4 }}
           whileTap={isMenuOpen ? undefined : { scale: 0.985 }}
-          transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-          className={`relative w-full text-left rounded-xl border p-4 sm:p-5 transition-shadow duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E5A235] cursor-pointer hover:shadow-xl ${
+          transition={{ type: "spring", stiffness: 360, damping: 28 }}
+          className={`relative overflow-hidden w-full text-left rounded-xl border p-4 sm:p-5 transition-shadow duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E5A235] cursor-pointer hover:shadow-xl ${effectivePatternClass} ${
             isSelected || dropHighlight ? "ring-2 ring-[#E5A235]" : ""
           }`}
           style={{
@@ -398,6 +480,26 @@ function NoteCardSurface({
             color: text,
           }}
         >
+          {/* Bespoke Folded Corner Bookmark */}
+          {folio.bookmarkFold && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 right-0 h-5 w-5"
+              style={{
+                background: `linear-gradient(225deg, ${isDark ? "rgba(11,13,16,0.65)" : "rgba(246,245,241,0.92)"} 48%, ${palette.swatch}55 50%, ${palette.swatch}28 100%)`,
+                borderBottomLeftRadius: "6px",
+              }}
+            />
+          )}
+
+          {/* Subtle Embossed Folio Monogram */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none select-none absolute right-3.5 bottom-2.5 font-serif text-xl font-bold tracking-widest opacity-[0.07]"
+            style={{ color: text }}
+          >
+            {folio.monogram}
+          </span>
           {/* Subtle top meta line — zero pills */}
           <div
             className="flex items-center justify-between gap-2 text-xs mb-2.5"
@@ -412,7 +514,7 @@ function NoteCardSurface({
                       : "border-current/40"
                   }`}
                 >
-                  {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
+                  {isSelected && <Check className="h-3 w-3 stroke-3" />}
                 </span>
               )}
               <span className="truncate">
@@ -615,7 +717,7 @@ function CategoryStack({
             <button
               type="button"
               onClick={() => setExpanded((v) => !v)}
-              className="text-xs text-[#6B7280] dark:text-[#8E96A4] hover:text-[#14161A] dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer px-2.5 py-1.5 min-h-[34px] rounded-lg"
+              className="text-xs text-[#6B7280] dark:text-[#8E96A4] hover:text-[#14161A] dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer px-2.5 py-1.5 min-h-8.5 rounded-lg"
             >
               {expanded ? "Stack" : "Spread all"}
             </button>
@@ -624,7 +726,7 @@ function CategoryStack({
             type="button"
             onClick={() => onCreateInCategory(category)}
             title={`New note in ${category}`}
-            className="p-2 min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-[#6B7280] dark:text-[#8E96A4] hover:bg-black/5 dark:hover:bg-white/8 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
+            className="p-2 min-h-9 min-w-9 flex items-center justify-center rounded-lg text-[#6B7280] dark:text-[#8E96A4] hover:bg-black/5 dark:hover:bg-white/8 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
           >
             <Plus className="h-4 w-4" />
           </button>
@@ -653,15 +755,16 @@ function CategoryStack({
               const preview = backNote.isEncrypted
                 ? "Encrypted note — click to unlock"
                 : stripMarkdownPreview(backNote.content);
-              const horizontalInset = depth * 6;
+              const horizontalInset = depth * 7;
               const subtleTilt =
                 depth % 2 === 1
                   ? hovered
-                    ? -0.9
-                    : -0.45
+                    ? -1.4
+                    : -0.7
                   : hovered
-                  ? 0.9
-                  : 0.45;
+                    ? 1.25
+                    : 0.6;
+              const backFolio = resolveFolioSignature(backNote.category);
 
               const isBackMenuOpen = openMenuId === backNote.id;
 
@@ -679,16 +782,16 @@ function CategoryStack({
                   }}
                   animate={{
                     y: isBackMenuOpen
-                      ? -depth * 4 - 14
+                      ? -depth * 5 - 16
                       : hovered
-                      ? -depth * 4
-                      : 0,
+                        ? -depth * 5
+                        : 0,
                     rotate: isBackMenuOpen ? 0 : subtleTilt,
                   }}
                   whileHover={
                     isBackMenuOpen
                       ? undefined
-                      : { y: -depth * 4 - 14, rotate: 0 }
+                      : { y: -depth * 5 - 16, rotate: 0 }
                   }
                   transition={{ type: "spring", stiffness: 360, damping: 28 }}
                   style={{
@@ -698,8 +801,11 @@ function CategoryStack({
                     marginLeft: `${horizontalInset}px`,
                     marginRight: `${horizontalInset}px`,
                     zIndex: isBackMenuOpen ? 45 : idx + 1,
+                    boxShadow: isDark
+                      ? "0 -2px 10px rgba(0,0,0,0.35), 0 6px 14px -6px rgba(0,0,0,0.45)"
+                      : "0 -1px 6px rgba(0,0,0,0.06), 0 6px 14px -6px rgba(0,0,0,0.12)",
                   }}
-                  className="relative -mb-6 rounded-t-xl rounded-b-md border px-4 pt-3 pb-9 text-left shadow-sm cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E5A235] transition-shadow hover:shadow-lg"
+                  className={`relative -mb-6 rounded-t-xl rounded-b-md border px-4 pt-3 pb-9 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E5A235] transition-shadow hover:shadow-lg ${backFolio.patternClass}`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="flex items-center gap-2 min-w-0">
@@ -769,9 +875,7 @@ function CategoryStack({
 
           {/* Front lead card */}
           <div
-            className={`relative ${
-              openMenuId === visibleStack[0].id ? "z-40" : "z-20"
-            }`}
+            className={`relative ${openMenuId === visibleStack[0].id ? "z-40" : "z-20"}`}
           >
             <NoteCardSurface
               note={visibleStack[0]}
@@ -812,7 +916,7 @@ function CategoryStack({
             <button
               type="button"
               onClick={() => setExpanded(true)}
-              className="relative z-20 mt-3 w-full py-2 rounded-lg text-xs font-medium text-[#6B7280] dark:text-[#98A0AE] hover:text-[#14161A] dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.05] transition-colors cursor-pointer"
+              className="relative z-20 mt-3 w-full py-2 rounded-lg text-xs font-medium text-[#6B7280] dark:text-[#98A0AE] hover:text-[#14161A] dark:hover:text-white hover:bg-black/4 dark:hover:bg-white/5 transition-colors cursor-pointer"
             >
               +{notes.length - 5} more{" "}
               {notes.length - 5 === 1 ? "note" : "notes"} in {category} — Spread
@@ -950,7 +1054,7 @@ export function StackedNoteDecks({
                   else onSelectNote(note);
                 }
               }}
-              className={`relative w-full py-4 px-3 flex items-center justify-between gap-4 text-left hover:bg-black/[0.025] dark:hover:bg-white/[0.03] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#E5A235] ${
+              className={`relative w-full py-4 px-3 flex items-center justify-between gap-4 text-left hover:bg-black/2.5 dark:hover:bg-white/3 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#E5A235] ${
                 isRowMenuOpen ? "z-40" : ""
               } ${isRowSelected ? "bg-[#E5A235]/10" : ""}`}
             >
@@ -963,7 +1067,7 @@ export function StackedNoteDecks({
                         : "border-current/35"
                     }`}
                   >
-                    {isRowSelected && <Check className="h-3 w-3 stroke-[3]" />}
+                    {isRowSelected && <Check className="h-3 w-3 stroke-3" />}
                   </span>
                 )}
                 <span

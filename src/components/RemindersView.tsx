@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   AlarmClock,
   Bell,
@@ -119,6 +120,32 @@ function formatDueRelative(
   return { label: `${dateStr} · ${timeStr}`, overdue: false };
 }
 
+function formatStreamTime(dueAt: number): { time: string; sub: string } {
+  const d = new Date(dueAt);
+  const now = new Date();
+  const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const sameDay =
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate();
+  if (sameDay) {
+    return { time, sub: "Today" };
+  }
+  const tomorrow = new Date(now);
+  tomorrow.setDate(now.getDate() + 1);
+  if (
+    d.getFullYear() === tomorrow.getFullYear() &&
+    d.getMonth() === tomorrow.getMonth() &&
+    d.getDate() === tomorrow.getDate()
+  ) {
+    return { time, sub: "Tom" };
+  }
+  return {
+    time,
+    sub: d.toLocaleDateString([], { month: "short", day: "numeric" }),
+  };
+}
+
 export function RemindersView({
   notes,
   folders,
@@ -172,6 +199,24 @@ export function RemindersView({
   );
   const [manualScheduleOverride, setManualScheduleOverride] = useState(false);
 
+  // Celebratory momentum burst when checking off a task
+  const [celebratePulse, setCelebratePulse] = useState(0);
+  const [showBurst, setShowBurst] = useState(false);
+  const burstTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (burstTimerRef.current) window.clearTimeout(burstTimerRef.current);
+    };
+  }, []);
+
+  const triggerCelebration = () => {
+    setCelebratePulse((c) => c + 1);
+    setShowBurst(true);
+    if (burstTimerRef.current) window.clearTimeout(burstTimerRef.current);
+    burstTimerRef.current = window.setTimeout(() => setShowBurst(false), 1100);
+  };
+
   const parsedQuickInput = useMemo(
     () => parseNaturalReminderInput(title, folders),
     [title, folders],
@@ -193,42 +238,74 @@ export function RemindersView({
       .sort((a, b) => (a.dueAt ?? 0) - (b.dueAt ?? 0));
   }, [notes, colorFilter, searchQuery]);
 
-  const { overdueList, todayList, upcomingList, completedList } =
-    useMemo(() => {
-      const endOfToday = new Date();
-      endOfToday.setHours(23, 59, 59, 999);
-      const endOfTodayMs = endOfToday.getTime();
+  const {
+    overdueList,
+    todayList,
+    upcomingList,
+    completedList,
+    todayDoneCount,
+    todayTotalCount,
+  } = useMemo(() => {
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    const startOfTodayMs = startOfToday.getTime();
+    const endOfToday = new Date();
+    endOfToday.setHours(23, 59, 59, 999);
+    const endOfTodayMs = endOfToday.getTime();
 
-      const overdue: Note[] = [];
-      const today: Note[] = [];
-      const upcoming: Note[] = [];
-      const completed: Note[] = [];
+    const overdue: Note[] = [];
+    const today: Note[] = [];
+    const upcoming: Note[] = [];
+    const completed: Note[] = [];
+    let doneToday = 0;
 
-      for (const item of reminderItems) {
-        if (item.reminderDone) {
-          completed.push(item);
-          continue;
+    for (const item of reminderItems) {
+      if (item.reminderDone) {
+        completed.push(item);
+        const refTs = item.completedAt ?? item.dueAt ?? 0;
+        if (refTs >= startOfTodayMs && refTs <= endOfTodayMs) {
+          doneToday += 1;
         }
-        const due = item.dueAt ?? 0;
-        if (due < now) {
-          overdue.push(item);
-        } else if (due <= endOfTodayMs) {
-          today.push(item);
-        } else {
-          upcoming.push(item);
-        }
+        continue;
       }
-      completed.sort(
-        (a, b) =>
-          (b.completedAt ?? b.updatedAt) - (a.completedAt ?? a.updatedAt),
-      );
-      return {
-        overdueList: overdue,
-        todayList: today,
-        upcomingList: upcoming,
-        completedList: completed,
-      };
-    }, [reminderItems, now]);
+      // Also count recurring tasks completed earlier today (completedAt is today, dueAt bumped ahead)
+      if (
+        item.completedAt &&
+        item.completedAt >= startOfTodayMs &&
+        item.completedAt <= endOfTodayMs
+      ) {
+        doneToday += 1;
+      }
+      const due = item.dueAt ?? 0;
+      if (due < now) {
+        overdue.push(item);
+      } else if (due <= endOfTodayMs) {
+        today.push(item);
+      } else {
+        upcoming.push(item);
+      }
+    }
+    completed.sort(
+      (a, b) => (b.completedAt ?? b.updatedAt) - (a.completedAt ?? a.updatedAt),
+    );
+    const remainingToday = today.length;
+    return {
+      overdueList: overdue,
+      todayList: today,
+      upcomingList: upcoming,
+      completedList: completed,
+      todayDoneCount: doneToday,
+      todayTotalCount: remainingToday + doneToday,
+    };
+  }, [reminderItems, now]);
+
+  const todayPercent =
+    todayTotalCount > 0
+      ? Math.min(100, Math.round((todayDoneCount / todayTotalCount) * 100))
+      : 0;
+  const ringRadius = 26;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringDashOffset = ringCircumference * (1 - todayPercent / 100);
 
   const applyQuickPreset = (preset: "15m" | "1h" | "tonight" | "tomorrow") => {
     setManualScheduleOverride(true);
@@ -329,6 +406,7 @@ export function RemindersView({
           : 7 * 24 * 60 * 60 * 1000;
       const base = Math.max(item.dueAt ?? Date.now(), Date.now());
       const nextDue = base + stepMs;
+      triggerCelebration();
       await onUpdateReminder({
         ...item,
         dueAt: nextDue,
@@ -344,6 +422,7 @@ export function RemindersView({
     }
 
     const nextDone = !item.reminderDone;
+    if (nextDone) triggerCelebration();
     await onUpdateReminder({
       ...item,
       reminderDone: nextDone,
@@ -419,7 +498,12 @@ export function RemindersView({
     NOTIFICATION_TONES.find((t) => t.id === defaultTone) ??
     NOTIFICATION_TONES[0];
 
-  const renderReminderCard = (item: Note) => {
+  const renderTimelineItem = (
+    item: Note,
+    idx: number,
+    totalInGroup: number,
+    options?: { timeline?: boolean; isOverdue?: boolean },
+  ) => {
     const pal = resolvePalette(item.color, customPalettes);
     const cardBg = isDark ? pal.darkBg : pal.lightBg;
     const cardBorder = isDark ? pal.darkBorder : pal.lightBorder;
@@ -430,18 +514,18 @@ export function RemindersView({
     const toneMeta = NOTIFICATION_TONES.find(
       (t) => t.id === (item.notificationTone ?? defaultTone),
     );
+    const streamStamp = formatStreamTime(item.dueAt ?? now);
+    const useTimeline = options?.timeline ?? true;
+    const isLast = idx === totalInGroup - 1;
 
-    return (
+    const cardNode = (
       <div
-        key={item.id}
-        className={`relative rounded-xl border p-3.5 sm:p-4 transition-all ${
+        className={`relative flex-1 min-w-0 rounded-2xl border p-3.5 sm:p-4 transition-all ${
           item.reminderDone ? "opacity-60" : "shadow-xs hover:shadow-md"
         }`}
         style={{
           backgroundColor: cardBg,
           borderColor: cardBorder,
-          borderLeftWidth: "4px",
-          borderLeftColor: pal.swatch,
         }}
       >
         <div className="flex items-start gap-3">
@@ -452,7 +536,7 @@ export function RemindersView({
             aria-label={
               item.reminderDone ? "Mark as not done" : "Mark reminder complete"
             }
-            className="mt-0.5 h-5 w-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-transform hover:scale-110 cursor-pointer"
+            className="mt-0.5 h-5 w-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-transform hover:scale-110 active:scale-95 cursor-pointer"
             style={{
               borderColor: pal.swatch,
               backgroundColor: item.reminderDone ? pal.swatch : "transparent",
@@ -472,6 +556,10 @@ export function RemindersView({
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
+                  <span
+                    className="h-2 w-2 rounded-full shrink-0"
+                    style={{ backgroundColor: pal.swatch }}
+                  />
                   <h3
                     className={`text-sm font-semibold truncate group-hover:underline ${
                       item.reminderDone ? "line-through opacity-75" : ""
@@ -480,18 +568,14 @@ export function RemindersView({
                     {item.title}
                   </h3>
                   <span
-                    className="text-[10.5px] font-medium px-2 py-0.5 rounded-md border shrink-0"
-                    style={{
-                      borderColor: `${pal.swatch}66`,
-                      color: pal.swatch,
-                      backgroundColor: `${pal.swatch}14`,
-                    }}
+                    className="text-[10.5px] font-medium opacity-75 shrink-0"
+                    style={{ color: pal.swatch }}
                   >
-                    {pal.label}
+                    · {pal.label}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-1.5 text-[11px] shrink-0">
+                <div className="flex items-center gap-2 text-[11px] shrink-0">
                   <span
                     className={`inline-flex items-center gap-1 font-medium tabular-nums ${
                       !item.reminderDone && overdue
@@ -528,7 +612,7 @@ export function RemindersView({
               )}
             </div>
 
-            {/* Action bar */}
+            {/* Action bar with quick-snooze chips */}
             <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                 {/* Quick color switcher */}
@@ -572,45 +656,27 @@ export function RemindersView({
                   )}
                 </div>
 
-                {/* Snooze shortcuts */}
+                {/* Swipe-style quick snooze chips */}
                 {!item.reminderDone && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => void handleSnooze(item, "5m")}
-                      className="px-2 py-1 rounded-md border border-black/10 dark:border-white/12 hover:bg-black/6 dark:hover:bg-white/8 cursor-pointer"
-                    >
-                      +5m
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleSnooze(item, "10m")}
-                      className="px-2 py-1 rounded-md border border-black/10 dark:border-white/12 hover:bg-black/6 dark:hover:bg-white/8 cursor-pointer"
-                    >
-                      +10m
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleSnooze(item, "15m")}
-                      className="px-2 py-1 rounded-md border border-black/10 dark:border-white/12 hover:bg-black/6 dark:hover:bg-white/8 cursor-pointer"
-                    >
-                      +15m
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleSnooze(item, "1h")}
-                      className="px-2 py-1 rounded-md border border-black/10 dark:border-white/12 hover:bg-black/6 dark:hover:bg-white/8 cursor-pointer"
-                    >
-                      +1h
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleSnooze(item, "tomorrow")}
-                      className="px-2 py-1 rounded-md border border-black/10 dark:border-white/12 hover:bg-black/6 dark:hover:bg-white/8 cursor-pointer"
-                    >
-                      Tomorrow
-                    </button>
-                  </>
+                  <div className="inline-flex items-center gap-1 rounded-lg bg-black/[0.03] dark:bg-white/[0.04] p-0.5 border border-black/8 dark:border-white/10">
+                    {(
+                      [
+                        { id: "5m", label: "+5m" },
+                        { id: "10m", label: "+10m" },
+                        { id: "1h", label: "+1h" },
+                        { id: "tomorrow", label: "Tomorrow" },
+                      ] as const
+                    ).map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => void handleSnooze(item, s.id)}
+                        className="px-2 py-0.5 rounded-md text-[11px] font-medium hover:bg-black/8 dark:hover:bg-white/10 active:scale-95 transition-all cursor-pointer"
+                      >
+                        {s.label}
+                      </button>
+                    ))}
+                  </div>
                 )}
 
                 {toneMeta && (
@@ -623,7 +689,7 @@ export function RemindersView({
                     className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-black/10 dark:border-white/12 text-[#6B7280] dark:text-[#98A0AE] hover:text-[#14161A] dark:hover:text-white cursor-pointer"
                   >
                     <Volume2 className="h-3 w-3" />
-                    <span>{toneMeta.label}</span>
+                    <span className="hidden sm:inline">{toneMeta.label}</span>
                   </button>
                 )}
               </div>
@@ -647,7 +713,7 @@ export function RemindersView({
                   className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium hover:bg-black/8 dark:hover:bg-white/10 cursor-pointer"
                 >
                   <FileText className="h-3 w-3" />
-                  <span>Full Note</span>
+                  <span className="hidden sm:inline">Full Note</span>
                 </button>
                 <button
                   type="button"
@@ -664,37 +730,208 @@ export function RemindersView({
         </div>
       </div>
     );
+
+    if (!useTimeline) {
+      return <div key={item.id}>{cardNode}</div>;
+    }
+
+    return (
+      <div
+        key={item.id}
+        className="relative flex gap-2.5 sm:gap-4 items-stretch"
+      >
+        {/* Chronological Time-Stream Gutter & Node */}
+        <div className="relative w-14 sm:w-20 shrink-0 flex flex-col items-end pt-3.5 pr-3 sm:pr-4">
+          <span
+            className={`text-[11px] font-mono font-semibold tabular-nums leading-tight ${
+              options?.isOverdue
+                ? "text-rose-500"
+                : "text-[#14161A] dark:text-[#E5E7EB]"
+            }`}
+          >
+            {streamStamp.time}
+          </span>
+          <span className="text-[10px] text-[#6B7280] dark:text-[#8E96A4] tabular-nums">
+            {streamStamp.sub}
+          </span>
+
+          {/* Vertical Timeline Rail */}
+          {!isLast && (
+            <span
+              aria-hidden="true"
+              className="absolute right-[5px] sm:right-[7px] top-7 bottom-0 w-px bg-black/12 dark:bg-white/12"
+            />
+          )}
+          {/* Timeline Node Marker */}
+          <span
+            aria-hidden="true"
+            className="absolute right-0 sm:right-[2px] top-4 h-3 w-3 rounded-full ring-4 ring-[#F6F5F1] dark:ring-[#0B0D10]"
+            style={{
+              backgroundColor: options?.isOverdue ? "#F43F5E" : pal.swatch,
+            }}
+          />
+        </div>
+
+        <div className="flex-1 min-w-0 pb-3">{cardNode}</div>
+      </div>
+    );
   };
 
   const selectedPalette = resolvePalette(selectedColor, customPalettes);
 
   return (
     <div className="space-y-6">
-      {/* Reminder Status & Notification Tone Studio Bar */}
-      <div className="rounded-2xl border border-black/10 dark:border-white/10 bg-white/75 dark:bg-[#151820] p-4 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {/* Summary Counters */}
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-500/12 text-rose-600 dark:text-rose-400 font-semibold tabular-nums">
-              <AlarmClock className="h-3.5 w-3.5" />
-              {overdueList.length} Overdue
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold tabular-nums">
-              <CalendarClock className="h-3.5 w-3.5" />
-              {todayList.length} Today
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-black/5 dark:bg-white/8 text-[#4B5563] dark:text-[#C4CBD6] font-medium tabular-nums">
-              {upcomingList.length} Upcoming
-            </span>
-            {completedList.length > 0 && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 font-medium tabular-nums">
-                {completedList.length} Done
+      {/* Today Momentum Ring + Alert Controls Header */}
+      <div className="relative overflow-hidden rounded-2xl border border-black/10 dark:border-white/10 bg-white/80 dark:bg-[#151820]/90 backdrop-blur-sm p-4 sm:p-5 space-y-4">
+        {/* Subtle celebratory shimmer wave when checking off a task */}
+        <AnimatePresence>
+          {showBurst && (
+            <motion.div
+              key={`shimmer-${celebratePulse}`}
+              initial={{ x: "-100%", opacity: 0.7 }}
+              animate={{ x: "130%", opacity: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-emerald-400/20 to-transparent skew-x-[-20deg]"
+            />
+          )}
+        </AnimatePresence>
+
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          {/* Today Momentum Circular SVG Ring */}
+          <div className="flex items-center gap-4">
+            <div className="relative h-16 w-16 shrink-0 flex items-center justify-center">
+              <svg
+                width="64"
+                height="64"
+                viewBox="0 0 64 64"
+                className="-rotate-90"
+              >
+                <circle
+                  cx="32"
+                  cy="32"
+                  r={ringRadius}
+                  fill="none"
+                  stroke={
+                    isDark ? "rgba(255,255,255,0.09)" : "rgba(20,22,26,0.08)"
+                  }
+                  strokeWidth="5.5"
+                />
+                <motion.circle
+                  cx="32"
+                  cy="32"
+                  r={ringRadius}
+                  fill="none"
+                  stroke={
+                    todayPercent === 100 ? "#34D399" : "var(--echo-accent)"
+                  }
+                  strokeWidth="5.5"
+                  strokeLinecap="round"
+                  strokeDasharray={ringCircumference}
+                  initial={false}
+                  animate={{ strokeDashoffset: ringDashOffset }}
+                  transition={{ type: "spring", stiffness: 160, damping: 24 }}
+                />
+              </svg>
+              <span className="absolute inset-0 flex items-center justify-center text-xs font-mono font-bold tabular-nums">
+                {todayTotalCount > 0 ? `${todayPercent}%` : "—"}
               </span>
-            )}
+
+              {/* Celebratory radial burst particles */}
+              <AnimatePresence>
+                {showBurst && (
+                  <motion.svg
+                    key={`burst-${celebratePulse}`}
+                    width="88"
+                    height="88"
+                    viewBox="0 0 88 88"
+                    initial={{ scale: 0.6, opacity: 1 }}
+                    animate={{ scale: 1.18, opacity: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.75, ease: "easeOut" }}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -inset-3"
+                  >
+                    {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => {
+                      const rad = (deg * Math.PI) / 180;
+                      const x1 = 44 + Math.cos(rad) * 28;
+                      const y1 = 44 + Math.sin(rad) * 28;
+                      const x2 = 44 + Math.cos(rad) * 40;
+                      const y2 = 44 + Math.sin(rad) * 40;
+                      return (
+                        <line
+                          key={deg}
+                          x1={x1}
+                          y1={y1}
+                          x2={x2}
+                          y2={y2}
+                          stroke={deg % 90 === 0 ? "#34D399" : "#E5A235"}
+                          strokeWidth="2.4"
+                          strokeLinecap="round"
+                        />
+                      );
+                    })}
+                  </motion.svg>
+                )}
+              </AnimatePresence>
+            </div>
+
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h2
+                  className="text-base font-semibold tracking-tight"
+                  style={{ fontFamily: "var(--font-display)" }}
+                >
+                  Today Momentum
+                </h2>
+                {todayTotalCount > 0 && (
+                  <span className="text-xs font-mono tabular-nums text-emerald-600 dark:text-emerald-400 font-semibold">
+                    {todayDoneCount}/{todayTotalCount}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-[#6B7280] dark:text-[#8E96A4] mt-0.5">
+                {todayTotalCount === 0
+                  ? "Clear day ahead — add a timed reminder below."
+                  : todayPercent === 100
+                    ? "Everything scheduled for today is complete."
+                    : `${todayList.length} remaining today · keep the streak moving`}
+              </p>
+              <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11.5px] tabular-nums text-[#4B5563] dark:text-[#C4CBD6]">
+                <span
+                  className={
+                    overdueList.length > 0 ? "text-rose-500 font-semibold" : ""
+                  }
+                >
+                  {overdueList.length} Overdue
+                </span>
+                <span aria-hidden="true" className="opacity-40">
+                  ·
+                </span>
+                <span className="font-medium text-[var(--echo-accent)]">
+                  {todayList.length} Today
+                </span>
+                <span aria-hidden="true" className="opacity-40">
+                  ·
+                </span>
+                <span>{upcomingList.length} Upcoming</span>
+                {completedList.length > 0 && (
+                  <>
+                    <span aria-hidden="true" className="opacity-40">
+                      ·
+                    </span>
+                    <span className="text-emerald-600 dark:text-emerald-400">
+                      {completedList.length} Done
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
           </div>
 
           {/* Notification Tone & Desktop Alert Controls */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setShowTonePicker((v) => !v)}
@@ -705,7 +942,7 @@ export function RemindersView({
               }`}
             >
               <Music2 className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
-              <span>Alert Tone: {activeToneMeta.label}</span>
+              <span>Tone: {activeToneMeta.label}</span>
               <ChevronDown
                 className={`h-3.5 w-3.5 transition-transform ${showTonePicker ? "rotate-180" : ""}`}
               />
@@ -760,7 +997,7 @@ export function RemindersView({
           </div>
         </div>
 
-        {/* Beautiful Interactive Notification Tone Selector Panel */}
+        {/* Interactive Notification Tone Selector Panel */}
         {showTonePicker && (
           <div className="pt-3 border-t border-black/8 dark:border-white/10">
             <div className="flex items-center justify-between mb-2.5">
@@ -1081,40 +1318,53 @@ export function RemindersView({
         </div>
       ) : (
         <div className="space-y-6">
-          {/* Overdue */}
+          {/* Overdue Time-Stream */}
           {overdueList.length > 0 && (
-            <section className="space-y-2.5">
+            <section className="space-y-3">
               <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-rose-500 flex items-center gap-2">
                 <AlarmClock className="h-3.5 w-3.5" />
                 Overdue ({overdueList.length})
               </h2>
-              <div className="space-y-2.5">
-                {overdueList.map(renderReminderCard)}
+              <div>
+                {overdueList.map((item, idx) =>
+                  renderTimelineItem(item, idx, overdueList.length, {
+                    timeline: true,
+                    isOverdue: true,
+                  }),
+                )}
               </div>
             </section>
           )}
 
-          {/* Today */}
+          {/* Today Time-Stream */}
           {todayList.length > 0 && (
-            <section className="space-y-2.5">
+            <section className="space-y-3">
               <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--echo-accent)] flex items-center gap-2">
                 <CalendarClock className="h-3.5 w-3.5" />
-                Today ({todayList.length})
+                Today Time-Stream ({todayList.length})
               </h2>
-              <div className="space-y-2.5">
-                {todayList.map(renderReminderCard)}
+              <div>
+                {todayList.map((item, idx) =>
+                  renderTimelineItem(item, idx, todayList.length, {
+                    timeline: true,
+                  }),
+                )}
               </div>
             </section>
           )}
 
-          {/* Upcoming */}
+          {/* Upcoming Time-Stream */}
           {upcomingList.length > 0 && (
-            <section className="space-y-2.5">
+            <section className="space-y-3">
               <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#6B7280] dark:text-[#8E96A4]">
                 Upcoming ({upcomingList.length})
               </h2>
-              <div className="space-y-2.5">
-                {upcomingList.map(renderReminderCard)}
+              <div>
+                {upcomingList.map((item, idx) =>
+                  renderTimelineItem(item, idx, upcomingList.length, {
+                    timeline: true,
+                  }),
+                )}
               </div>
             </section>
           )}
@@ -1146,8 +1396,12 @@ export function RemindersView({
                 )}
               </div>
               {showCompleted && (
-                <div className="space-y-2">
-                  {completedList.map(renderReminderCard)}
+                <div className="space-y-2.5">
+                  {completedList.map((item, idx) =>
+                    renderTimelineItem(item, idx, completedList.length, {
+                      timeline: false,
+                    }),
+                  )}
                 </div>
               )}
             </section>

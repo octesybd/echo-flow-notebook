@@ -2,6 +2,7 @@ import type {
   BuiltInColorKey,
   NoteFontKey,
   NotificationToneId,
+  PaperTextureKey,
   ViewMode,
 } from "../types";
 import { NOTE_FONTS } from "./palettes";
@@ -19,6 +20,7 @@ export interface LocalProfile {
   dailyWordGoal?: number;
   defaultEditorFont?: NoteFontKey;
   defaultEditorFontSize?: number;
+  defaultPaperTexture?: PaperTextureKey;
   editorMaxWidth?: EditorWidthPreset;
   editorSpellCheck?: boolean;
   reduceMotion?: boolean;
@@ -133,6 +135,7 @@ export const DEFAULT_LOCAL_PROFILE: LocalProfile = {
   dailyWordGoal: 500,
   defaultEditorFont: "sans",
   defaultEditorFontSize: 16,
+  defaultPaperTexture: "minimal",
   editorMaxWidth: "standard",
   editorSpellCheck: true,
   reduceMotion: false,
@@ -263,6 +266,13 @@ export function loadLocalProfile(): LocalProfile {
         NOTE_FONTS.some((f) => f.key === parsed.defaultEditorFont)
           ? (parsed.defaultEditorFont as NoteFontKey)
           : DEFAULT_LOCAL_PROFILE.defaultEditorFont,
+      defaultPaperTexture:
+        parsed.defaultPaperTexture === "dot-grid" ||
+        parsed.defaultPaperTexture === "ruled" ||
+        parsed.defaultPaperTexture === "linen" ||
+        parsed.defaultPaperTexture === "minimal"
+          ? parsed.defaultPaperTexture
+          : "minimal",
       defaultEditorFontSize:
         typeof parsed.defaultEditorFontSize === "number" &&
         Number.isFinite(parsed.defaultEditorFontSize) &&

@@ -216,6 +216,88 @@
   margin: 0.8em 0;
 }
 
+/* Tactile paper textures for Note Editor (Write + Preview) & Stacked Folios */
+.echo-paper-minimal {
+  background-image: none;
+}
+.echo-paper-dot-grid {
+  background-image: radial-gradient(
+    rgba(20, 22, 26, 0.11) 1px,
+    transparent 1px
+  );
+  background-size: 20px 20px;
+}
+.dark .echo-paper-dot-grid {
+  background-image: radial-gradient(
+    rgba(255, 255, 255, 0.08) 1px,
+    transparent 1px
+  );
+}
+.echo-paper-ruled {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 29px,
+    rgba(20, 22, 26, 0.065) 29px,
+    rgba(20, 22, 26, 0.065) 30px
+  );
+  background-position-y: 8px;
+}
+.dark .echo-paper-ruled {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 29px,
+    rgba(255, 255, 255, 0.055) 29px,
+    rgba(255, 255, 255, 0.055) 30px
+  );
+}
+.echo-paper-linen {
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(20, 22, 26, 0.025) 0px,
+      rgba(20, 22, 26, 0.025) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(20, 22, 26, 0.022) 0px,
+      rgba(20, 22, 26, 0.022) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+}
+.dark .echo-paper-linen {
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.028) 0px,
+      rgba(255, 255, 255, 0.028) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.024) 0px,
+      rgba(255, 255, 255, 0.024) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+}
+.echo-folio-blueprint {
+  background-image:
+    linear-gradient(to right, rgba(79, 134, 232, 0.09) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(79, 134, 232, 0.09) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+.dark .echo-folio-blueprint {
+  background-image:
+    linear-gradient(to right, rgba(138, 179, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(138, 179, 255, 0.08) 1px, transparent 1px);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

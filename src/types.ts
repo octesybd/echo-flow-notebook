@@ -24,6 +24,8 @@ export type NoteFontKey =
   | "reenie"
   | "architects";
 
+export type PaperTextureKey = "minimal" | "dot-grid" | "ruled" | "linen";
+
 export type ViewMode =
   | "stacked"
   | "grid"
@@ -85,6 +87,7 @@ export interface Note {
   font: NoteFontKey;
   fontSize: number; // 14 - 28
   lineHeight: number; // 1.4 - 2.1
+  paperTexture?: PaperTextureKey; // Canvas texture behind editor Write & Preview
   pinned: boolean;
   archived: boolean;
   isDraft?: boolean;

@@ -30,17 +30,22 @@ import {
   LogIn,
   LogOut,
   Menu,
+  Mic,
   Moon,
   Network,
+  PenTool,
   Pencil,
   Pin,
   Plus,
   RotateCcw,
   Search,
   Settings,
+  ShieldAlert,
+  ShieldCheck,
   Sparkles,
   StickyNote,
   Sun,
+  Timer,
   Trash2,
   X,
 } from "lucide-react";
@@ -110,6 +115,11 @@ import {
   subscribeDesktopReminderActions,
   syncDesktopMirrorVault,
 } from "./lib/desktopBridge";
+import {
+  hideAndroidSplashScreen,
+  subscribeAndroidBackButton,
+  syncAndroidSystemBars,
+} from "./lib/mobileBridge";
 import {
   applyProfileThemeVars,
   getGreeting,
@@ -236,6 +246,9 @@ export default function App() {
   // Active modals / editor
   const [overviewNoteId, setOverviewNoteId] = useState<string | null>(null);
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
+  const [editorQuickAction, setEditorQuickAction] = useState<
+    "voice" | "sketch" | null
+  >(null);
   const [openTabIds, setOpenTabIds] = useState<string[]>([]);
   const [reminderEditorNoteId, setReminderEditorNoteId] = useState<
     string | null
@@ -324,7 +337,7 @@ export default function App() {
     toastTimerRef.current = window.setTimeout(() => setToast(null), 3000);
   }, []);
 
-  // Sync Tailwind .dark class on <html>
+  // Sync Tailwind .dark class on <html> and Android native StatusBar colors
   useEffect(() => {
     const root = document.documentElement;
     if (theme === "dark") {
@@ -332,7 +345,13 @@ export default function App() {
     } else {
       root.classList.remove("dark");
     }
+    void syncAndroidSystemBars(theme === "dark");
   }, [theme]);
+
+  // Hide Capacitor native splash screen seamlessly once mounted
+  useEffect(() => {
+    void hideAndroidSplashScreen();
+  }, []);
 
   // Boot loader timer (6.5s staged intro transforming into the app)
   useEffect(() => {
@@ -1169,6 +1188,7 @@ export default function App() {
       font: localProfile.defaultEditorFont ?? "sans",
       fontSize: localProfile.defaultEditorFontSize ?? 16,
       lineHeight: 1.72,
+      paperTexture: localProfile.defaultPaperTexture ?? "minimal",
       pinned: false,
       archived: false,
       isDraft: asDraft,
@@ -1976,6 +1996,26 @@ export default function App() {
     () => notes.filter((n) => Boolean(n.deletedAt)).length,
     [notes],
   );
+  const encryptedCount = useMemo(
+    () => liveNotes.filter((n) => n.isEncrypted).length,
+    [liveNotes],
+  );
+  const vaultStorageLabel = useMemo(() => {
+    try {
+      const bytes = new Blob([JSON.stringify(notes)]).size;
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    } catch {
+      return "—";
+    }
+  }, [notes]);
+
+  const ambientMood: "notes" | "reminders" | "focus" = useMemo(() => {
+    if (showSoundscapes || timerRunning) return "focus";
+    if (navFilter === "reminders") return "reminders";
+    return "notes";
+  }, [showSoundscapes, timerRunning, navFilter]);
 
   const folderCounts = useMemo(() => {
     const map = new Map<string, number>();
@@ -2748,14 +2788,108 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [booting, vaultLocked, showWelcome]);
 
+  // Android hardware Back button closes top-most sheet/modal/editor before exiting
+  const androidBackRef = useRef<() => boolean>(() => false);
+  androidBackRef.current = () => {
+    if (booting) {
+      setBooting(false);
+      return true;
+    }
+    if (showReleaseCarousel) {
+      setShowReleaseCarousel(false);
+      return true;
+    }
+    if (showSupportModal) {
+      setShowSupportModal(false);
+      return true;
+    }
+    if (reminderEditorNoteId) {
+      setReminderEditorNoteId(null);
+      return true;
+    }
+    if (flashcardTarget) {
+      setFlashcardTarget(null);
+      return true;
+    }
+    if (thinkTarget) {
+      setThinkTarget(null);
+      return true;
+    }
+    if (shareTarget) {
+      setShareTarget(null);
+      return true;
+    }
+    if (encryptTarget) {
+      setEncryptTarget(null);
+      return true;
+    }
+    if (folderModalState.open) {
+      setFolderModalState({ open: false, editing: null });
+      return true;
+    }
+    if (showTemplates) {
+      setShowTemplates(false);
+      return true;
+    }
+    if (showImportModal) {
+      setShowImportModal(false);
+      return true;
+    }
+    if (showSyncModal) {
+      setShowSyncModal(false);
+      return true;
+    }
+    if (showSoundscapes) {
+      setShowSoundscapes(false);
+      return true;
+    }
+    if (showScratchpad) {
+      setShowScratchpad(false);
+      return true;
+    }
+    if (showCommandPalette) {
+      setShowCommandPalette(false);
+      return true;
+    }
+    if (authModalMode) {
+      setAuthModalMode(null);
+      return true;
+    }
+    if (settingsTab) {
+      setSettingsTab(null);
+      return true;
+    }
+    if (overviewNoteId) {
+      setOverviewNoteId(null);
+      return true;
+    }
+    if (mobileMenuOpen) {
+      setMobileMenuOpen(false);
+      return true;
+    }
+    if (editingNoteId) {
+      setEditingNoteId(null);
+      return true;
+    }
+    if (navFilter !== "all") {
+      setNavFilter("all");
+      return true;
+    }
+    return false;
+  };
+
+  useEffect(() => {
+    return subscribeAndroidBackButton(() => androidBackRef.current());
+  }, []);
+
   return (
     <MotionConfig reducedMotion={localProfile.reduceMotion ? "always" : "user"}>
       <motion.div
         animate={
           booting ? { scale: 0.985, opacity: 0.92 } : { scale: 1, opacity: 1 }
         }
-        transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-        className="h-screen w-screen overflow-hidden flex bg-[var(--echo-bg-light)] dark:bg-[var(--echo-bg-dark)] text-[#14161A] dark:text-[#F1F3F5]"
+        transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+        className="h-dvh w-full overflow-hidden flex bg-[var(--echo-bg-light)] dark:bg-[var(--echo-bg-dark)] text-[#14161A] dark:text-[#F1F3F5]"
       >
         {/* Animated Boot Loader */}
         <AnimatePresence>
@@ -2865,7 +2999,7 @@ export default function App() {
 
         {/* Left Windows-Style Navigation Rail */}
         <aside
-          className={`fixed lg:static inset-y-0 left-0 z-30 w-64 shrink-0 flex flex-col border-r border-black/8 dark:border-white/8 bg-[var(--echo-sidebar-light)] dark:bg-[var(--echo-sidebar-dark)] transition-transform duration-200 ease-out no-print ${
+          className={`fixed lg:static inset-y-0 left-0 z-30 w-72 sm:w-64 shrink-0 flex flex-col pt-safe pb-safe pl-safe border-r border-black/8 dark:border-white/8 bg-[var(--echo-sidebar-light)] dark:bg-[var(--echo-sidebar-dark)] transition-transform duration-200 ease-out no-print ${
             mobileMenuOpen
               ? "translate-x-0"
               : "-translate-x-full lg:translate-x-0"
@@ -2942,8 +3076,92 @@ export default function App() {
             </button>
           </div>
 
+          {/* Profile & Vault Status Card */}
+          <div className="px-3 pt-3 shrink-0">
+            <div className="rounded-xl border border-black/10 dark:border-white/10 bg-white/70 dark:bg-[#161B24]/90 p-3 space-y-2.5 shadow-xs">
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSettingsTab("profile");
+                    setMobileMenuOpen(false);
+                  }}
+                  className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer group"
+                >
+                  <div className="h-9 w-9 rounded-lg bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] flex items-center justify-center text-xs font-bold shrink-0 shadow-xs">
+                    {getInitials(activeDisplayName)}
+                  </div>
+                  <div className="min-w-0 leading-tight">
+                    <div className="text-xs font-semibold truncate group-hover:underline">
+                      {activeDisplayName || "Local Studio"}
+                    </div>
+                    <div className="text-[10.5px] text-[#6B7280] dark:text-[#8E96A4] truncate mt-0.5">
+                      {authUser ? "Cloud connected" : "Offline vault"}
+                    </div>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setTheme((t) => {
+                      const next: "dark" | "light" =
+                        t === "dark" ? "light" : "dark";
+                      setLocalProfile((prev) => {
+                        const updated: LocalProfile = { ...prev, theme: next };
+                        saveLocalProfile(updated);
+                        return updated;
+                      });
+                      return next;
+                    })
+                  }
+                  title={
+                    isDark ? "Switch to Light Paper" : "Switch to Dark Studio"
+                  }
+                  aria-label={
+                    isDark ? "Switch to light mode" : "Switch to dark mode"
+                  }
+                  className="p-1.5 rounded-lg border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/10 active:scale-95 transition-all cursor-pointer shrink-0"
+                >
+                  {isDark ? (
+                    <Sun className="h-3.5 w-3.5 text-amber-400" />
+                  ) : (
+                    <Moon className="h-3.5 w-3.5" />
+                  )}
+                </button>
+              </div>
+
+              <div className="pt-2 border-t border-black/8 dark:border-white/8 flex items-center justify-between gap-2 text-[10.5px] tabular-nums">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSettingsTab("security");
+                    setMobileMenuOpen(false);
+                  }}
+                  className={`inline-flex items-center gap-1 font-medium cursor-pointer hover:underline ${
+                    localProfile.pinHash
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : "text-[#6B7280] dark:text-[#8E96A4]"
+                  }`}
+                >
+                  {localProfile.pinHash ? (
+                    <ShieldCheck className="h-3 w-3 shrink-0" />
+                  ) : (
+                    <ShieldAlert className="h-3 w-3 shrink-0" />
+                  )}
+                  <span>
+                    {localProfile.pinHash ? "PIN Locked" : "Set Vault PIN"}
+                  </span>
+                </button>
+                <span className="text-[#6B7280] dark:text-[#8E96A4] truncate">
+                  {encryptedCount} enc · {vaultStorageLabel}
+                </span>
+              </div>
+            </div>
+          </div>
+
           {/* Scrollable nav content */}
-          <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+          <div className="flex-1 overflow-y-auto px-3 py-3 space-y-6">
             {/* Primary views */}
             <nav className="space-y-0.5" aria-label="Library views">
               {[
@@ -3509,6 +3727,25 @@ export default function App() {
               </span>
             </button>
 
+            {localProfile.pinHash && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setVaultLocked(true);
+                }}
+                className="sm:hidden w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-[#4B5563] dark:text-[#C4CBD6] hover:bg-black/6 dark:hover:bg-white/8 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Lock className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                  <span>Lock Vault</span>
+                </span>
+                <span className="text-[10px] text-[#6B7280] dark:text-[#8E96A4]">
+                  PIN active
+                </span>
+              </button>
+            )}
+
             {authUser ? (
               <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-black/[0.04] dark:bg-white/[0.05]">
                 <div className="min-w-0">
@@ -3551,7 +3788,23 @@ export default function App() {
         </aside>
 
         {/* Main Content Area */}
-        <main className="flex-1 min-w-0 flex flex-col h-full overflow-hidden">
+        <main className="relative flex-1 min-w-0 flex flex-col h-full overflow-hidden">
+          {/* Color-Shifting Ambient Radial Aurora Backdrop */}
+          {!editingNote && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-80 z-0 transition-all duration-700 ease-out"
+              style={{
+                background:
+                  ambientMood === "focus"
+                    ? "radial-gradient(65% 78% at 50% -12%, rgba(99, 102, 241, 0.22), rgba(79, 134, 232, 0.10) 48%, transparent 80%)"
+                    : ambientMood === "reminders"
+                      ? "radial-gradient(58% 72% at 28% -10%, rgba(52, 211, 153, 0.16), transparent 60%), radial-gradient(52% 64% at 84% 0%, rgba(251, 113, 133, 0.12), transparent 64%)"
+                      : "radial-gradient(64% 76% at 38% -12%, rgba(229, 162, 53, 0.17), rgba(94, 163, 122, 0.08) 52%, transparent 80%)",
+              }}
+            />
+          )}
+
           {editingNote ? (
             <NoteEditor
               key={editingNote.id}
@@ -3571,6 +3824,11 @@ export default function App() {
               }
               editorMaxWidth={localProfile.editorMaxWidth ?? "standard"}
               spellCheck={localProfile.editorSpellCheck !== false}
+              defaultPaperTexture={
+                localProfile.defaultPaperTexture ?? "minimal"
+              }
+              initialQuickAction={editorQuickAction}
+              onConsumeInitialQuickAction={() => setEditorQuickAction(null)}
               customPalettes={customPalettes}
               folders={folders}
               timerRunning={timerRunning}
@@ -3598,23 +3856,23 @@ export default function App() {
           ) : (
             <>
               {/* Clean Single-Row Top Bar: Name Left · Search Center · Actions Right */}
-              <header className="h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 border-b border-black/8 dark:border-white/8 shrink-0 no-print">
+              <header className="relative z-10 pt-safe min-h-15 sm:min-h-16 px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-3 border-b border-black/8 dark:border-white/8 backdrop-blur-[2px] shrink-0 no-print">
                 {/* Left: Mobile menu + Prominent User Name & Avatar */}
-                <div className="flex items-center gap-2.5 min-w-0 shrink-0">
+                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                   <button
                     type="button"
                     onClick={() => setMobileMenuOpen(true)}
                     aria-label="Open menu"
-                    className="lg:hidden p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer shrink-0"
+                    className="lg:hidden min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl hover:bg-black/5 dark:hover:bg-white/10 active:scale-95 transition-all cursor-pointer shrink-0"
                   >
-                    <Menu className="h-4 w-4" />
+                    <Menu className="h-4.5 w-4.5" />
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setSettingsTab("profile")}
                     title="Edit profile & appearance"
-                    className="group inline-flex items-center gap-2.5 min-w-0 px-2 py-1.5 -ml-2 rounded-xl hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors cursor-pointer text-left"
+                    className="group inline-flex items-center gap-2.5 min-w-0 p-1 sm:px-2 sm:py-1.5 sm:-ml-2 rounded-xl hover:bg-black/[0.04] dark:hover:bg-white/[0.06] active:scale-95 transition-all cursor-pointer text-left"
                   >
                     <div className="h-8 w-8 rounded-lg bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] flex items-center justify-center text-xs font-bold shrink-0 shadow-xs">
                       {getInitials(activeDisplayName)}
@@ -3631,16 +3889,26 @@ export default function App() {
                 </div>
 
                 {/* Center: Instant Keyword Search */}
-                <div className="relative flex-1 min-w-[140px] max-w-md mx-auto">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6B7280] dark:text-[#7E8796]" />
+                <div className="relative flex-1 min-w-0 max-w-md mx-auto">
+                  <Search className="pointer-events-none absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6B7280] dark:text-[#7E8796]" />
                   <input
                     ref={searchInputRef}
                     type="search"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search notes, tags, or keywords… (Ctrl+K)"
-                    className="w-full h-9 pl-9 pr-3 rounded-lg border border-black/10 dark:border-white/10 bg-white/80 dark:bg-[#151820] text-sm placeholder:text-[#8E96A4] focus:outline-none focus:ring-2 focus:ring-[var(--echo-accent)]"
+                    placeholder="Search notes…"
+                    className="w-full h-9 pl-8 sm:pl-9 pr-7 rounded-xl border border-black/10 dark:border-white/10 bg-white/80 dark:bg-[#151820] text-sm placeholder:text-[#8E96A4] focus:outline-none focus:ring-2 focus:ring-[var(--echo-accent)]"
                   />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery("")}
+                      aria-label="Clear search"
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-[#6B7280] dark:text-[#8E96A4] hover:bg-black/8 dark:hover:bg-white/10"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 </div>
 
                 {/* Right: Workspace Actions */}
@@ -3679,7 +3947,7 @@ export default function App() {
                       </button>
                     )}
 
-                  {/* View mode segmented switcher */}
+                  {/* Fluid View Mode Segmented Switcher */}
                   {navFilter !== "reminders" && (
                     <div className="hidden sm:flex items-center gap-0.5 p-0.5 rounded-lg border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.04]">
                       {(
@@ -3687,7 +3955,7 @@ export default function App() {
                           {
                             id: "stacked" as ViewMode,
                             icon: Layers,
-                            label: "Stacked",
+                            label: "Decks",
                           },
                           {
                             id: "grid" as ViewMode,
@@ -3711,22 +3979,49 @@ export default function App() {
                             label: "Graph",
                           },
                         ] as const
-                      ).map((m) => (
-                        <button
-                          key={m.id}
-                          type="button"
-                          onClick={() => setViewMode(m.id)}
-                          title={`${m.label} view`}
-                          className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                            viewMode === m.id
-                              ? "bg-white dark:bg-[#222732] text-[#14161A] dark:text-white shadow-xs"
-                              : "text-[#6B7280] dark:text-[#8E96A4] hover:text-[#14161A] dark:hover:text-white"
-                          }`}
-                        >
-                          <m.icon className="h-3.5 w-3.5" />
-                          <span className="hidden 2xl:inline">{m.label}</span>
-                        </button>
-                      ))}
+                      ).map((m) => {
+                        const active = viewMode === m.id;
+                        return (
+                          <button
+                            key={m.id}
+                            type="button"
+                            onClick={() => setViewMode(m.id)}
+                            title={`${m.label} view`}
+                            className={`relative inline-flex items-center gap-1 px-2 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                              active
+                                ? "text-[#14161A] dark:text-white font-semibold"
+                                : "text-[#6B7280] dark:text-[#8E96A4] hover:text-[#14161A] dark:hover:text-white"
+                            }`}
+                          >
+                            {active && (
+                              <>
+                                <motion.span
+                                  layoutId="desktop-view-pill"
+                                  transition={{
+                                    type: "spring",
+                                    stiffness: 420,
+                                    damping: 32,
+                                  }}
+                                  className="absolute inset-0 rounded-md bg-white dark:bg-[#222732] shadow-xs"
+                                />
+                                <motion.span
+                                  layoutId="desktop-view-glow"
+                                  transition={{
+                                    type: "spring",
+                                    stiffness: 420,
+                                    damping: 32,
+                                  }}
+                                  className="absolute inset-x-1.5 -bottom-0.5 h-0.5 rounded-full bg-[var(--echo-accent)] shadow-[0_0_8px_var(--echo-accent)]"
+                                />
+                              </>
+                            )}
+                            <m.icon className="relative z-10 h-3.5 w-3.5" />
+                            <span className="relative z-10 hidden 2xl:inline">
+                              {m.label}
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
 
@@ -3737,7 +4032,7 @@ export default function App() {
                       onClick={() => setVaultLocked(true)}
                       title="Lock Vault Now"
                       aria-label="Lock Vault"
-                      className="p-2 rounded-lg border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/8 transition-colors cursor-pointer shrink-0"
+                      className="hidden sm:inline-flex p-2 rounded-lg border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/8 transition-colors cursor-pointer shrink-0"
                     >
                       <Lock className="h-4 w-4" />
                     </button>
@@ -3764,7 +4059,7 @@ export default function App() {
                     aria-label={
                       isDark ? "Switch to light mode" : "Switch to dark mode"
                     }
-                    className="p-2 rounded-lg border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/8 transition-colors cursor-pointer shrink-0"
+                    className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-xl border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/8 active:scale-95 transition-all cursor-pointer shrink-0"
                   >
                     {isDark ? (
                       <Sun className="h-4 w-4" />
@@ -3779,7 +4074,7 @@ export default function App() {
                     onClick={() => setSettingsTab("appearance")}
                     title="Settings & Appearance"
                     aria-label="Open Settings"
-                    className="p-2 rounded-lg border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/8 transition-colors cursor-pointer shrink-0"
+                    className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-xl border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/8 active:scale-95 transition-all cursor-pointer shrink-0"
                   >
                     <Settings className="h-4 w-4" />
                   </button>
@@ -3810,7 +4105,7 @@ export default function App() {
                         navFilter === "drafts",
                       );
                     }}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] hover:opacity-90 transition-opacity cursor-pointer whitespace-nowrap shrink-0"
+                    className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] hover:opacity-90 transition-opacity cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <Plus className="h-4 w-4" />
                     <span>
@@ -3825,169 +4120,462 @@ export default function App() {
               </header>
 
               {/* Workspace Canvas */}
-              <div className="flex-1 overflow-y-auto px-4 sm:px-8 lg:px-10 py-8">
+              <div className="relative z-10 flex-1 overflow-y-auto overflow-x-hidden px-4 sm:px-8 lg:px-10 pt-4 sm:pt-7 pb-24 sm:pb-8">
                 <div className="max-w-7xl mx-auto">
-                  {/* Quiet Editorial Section Header */}
-                  <div className="flex flex-wrap items-baseline justify-between gap-4 mb-8">
-                    <div>
-                      {navFilter === "all" && activeDisplayName && (
-                        <p className="text-xs font-medium text-[var(--echo-accent)] mb-1">
-                          {getGreeting()}, {activeDisplayName}
-                        </p>
-                      )}
-                      <div className="flex items-center gap-2.5">
-                        {activeFolder && (
-                          <span
-                            className="h-3.5 w-3.5 rounded-sm shrink-0"
-                            style={{
-                              backgroundColor:
-                                activeFolder.customHex ??
-                                resolvePalette(
-                                  activeFolder.color,
-                                  customPalettes,
-                                ).swatch,
-                            }}
-                          />
-                        )}
-                        <h1
-                          className="text-2xl sm:text-3xl font-semibold tracking-tight"
-                          style={{ fontFamily: "var(--font-display)" }}
-                        >
-                          {activeHeading}
-                        </h1>
+                  {/* Interactive Hero Studio Pulse Strip (on All Notes) + Editorial Section Header */}
+                  {navFilter === "all" &&
+                  !searchQuery.trim() &&
+                  !colorFilter &&
+                  !tagFilter ? (
+                    <div className="mb-6 sm:mb-8 rounded-2xl border border-black/10 dark:border-white/10 bg-white/65 dark:bg-[#141821]/75 backdrop-blur-md p-4 sm:p-5 shadow-xs space-y-4">
+                      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-[var(--echo-accent)] mb-1">
+                            {getGreeting()}
+                            {activeDisplayName ? `, ${activeDisplayName}` : ""}
+                          </p>
+                          <div className="flex items-baseline gap-3 flex-wrap">
+                            <h1
+                              className="text-2xl sm:text-3xl font-semibold tracking-tight"
+                              style={{ fontFamily: "var(--font-display)" }}
+                            >
+                              {activeHeading}
+                            </h1>
+                            <span className="text-xs text-[#6B7280] dark:text-[#8E96A4] tabular-nums">
+                              {filteredNotes.length}{" "}
+                              {filteredNotes.length === 1 ? "note" : "notes"} ·{" "}
+                              {!isAuthenticated
+                                ? localProfile.localAutoSave
+                                  ? "Saved on device"
+                                  : "Local session"
+                                : isOnline
+                                  ? "Cloud synced"
+                                  : "Offline queue"}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Live Daily Streak & Activity Spark */}
+                        <div className="flex items-center gap-4 px-3.5 py-2.5 rounded-xl border border-black/8 dark:border-white/10 bg-black/[0.025] dark:bg-white/[0.03] shrink-0">
+                          <div>
+                            <div className="flex items-center gap-1.5 text-xs font-semibold tabular-nums">
+                              <Flame className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                              <span>{streakDays}d streak</span>
+                            </div>
+                            <div className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] tabular-nums mt-0.5">
+                              {todayWords} / {dailyWordGoal} words today
+                            </div>
+                          </div>
+                          {/* Mini 7-bar activity spark */}
+                          <div
+                            className="flex items-end gap-1 h-7"
+                            aria-hidden="true"
+                          >
+                            {[
+                              0.35,
+                              0.55,
+                              0.45,
+                              0.75,
+                              0.6,
+                              0.85,
+                              Math.max(
+                                0.25,
+                                Math.min(
+                                  1,
+                                  todayWords / Math.max(1, dailyWordGoal),
+                                ),
+                              ),
+                            ].map((ratio, i) => (
+                              <span
+                                key={i}
+                                className="w-1.5 rounded-full transition-all duration-300"
+                                style={{
+                                  height: `${Math.round(ratio * 24)}px`,
+                                  backgroundColor:
+                                    i === 6
+                                      ? "var(--echo-accent)"
+                                      : isDark
+                                        ? "rgba(255,255,255,0.18)"
+                                        : "rgba(20,22,26,0.16)",
+                                }}
+                              />
+                            ))}
+                          </div>
+                        </div>
                       </div>
-                      <p className="mt-1 text-xs text-[#6B7280] dark:text-[#8E96A4] tabular-nums">
-                        {navFilter === "reminders" ? (
-                          <>
-                            {reminderCount}{" "}
-                            {reminderCount === 1
-                              ? "active reminder"
-                              : "active reminders"}
-                          </>
-                        ) : (
-                          <>
-                            {filteredNotes.length}{" "}
-                            {navFilter === "drafts"
-                              ? filteredNotes.length === 1
-                                ? "draft"
-                                : "drafts"
-                              : filteredNotes.length === 1
-                                ? "note"
-                                : "notes"}
-                          </>
-                        )}
-                        {colorFilter && (
-                          <>
-                            <span aria-hidden="true"> · </span>
-                            <span>
+
+                      {/* 4 Quick-Launch Studio Action Tiles */}
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <motion.button
+                          type="button"
+                          whileHover={{ y: -2 }}
+                          whileTap={{ scale: 0.97 }}
+                          onClick={() => {
+                            const t = new Date().toLocaleTimeString([], {
+                              hour: "numeric",
+                              minute: "2-digit",
+                            });
+                            setEditorQuickAction("voice");
+                            void handleCreateNote(
+                              "Ideas",
+                              `Voice Memo — ${t}`,
+                              "",
+                              false,
                               {
-                                resolvePalette(colorFilter, customPalettes)
-                                  .label
-                              }
+                                tags: ["voice"],
+                              },
+                            );
+                          }}
+                          className="flex items-center gap-2.5 p-2.5 sm:px-3 sm:py-2.5 rounded-xl border border-black/8 dark:border-white/10 bg-white/75 dark:bg-[#191E29] hover:border-rose-400/50 text-left transition-colors cursor-pointer"
+                        >
+                          <span className="h-8 w-8 rounded-lg bg-rose-500/12 text-rose-500 flex items-center justify-center shrink-0">
+                            <Mic className="h-4 w-4" />
+                          </span>
+                          <span className="min-w-0 leading-tight">
+                            <span className="block text-xs font-semibold truncate">
+                              Voice Memo
                             </span>
-                          </>
-                        )}
-                        {tagFilter && (
-                          <>
-                            <span aria-hidden="true"> · </span>
-                            <span>#{tagFilter}</span>
-                          </>
-                        )}
-                        {searchQuery.trim() && (
-                          <>
-                            <span aria-hidden="true"> · </span>
-                            <span>
-                              matching &ldquo;{searchQuery.trim()}&rdquo;
+                            <span className="block text-[10.5px] text-[#6B7280] dark:text-[#8E96A4] truncate">
+                              Record offline
                             </span>
-                          </>
+                          </span>
+                        </motion.button>
+
+                        <motion.button
+                          type="button"
+                          whileHover={{ y: -2 }}
+                          whileTap={{ scale: 0.97 }}
+                          onClick={() => {
+                            const t = new Date().toLocaleTimeString([], {
+                              hour: "numeric",
+                              minute: "2-digit",
+                            });
+                            setEditorQuickAction("sketch");
+                            void handleCreateNote(
+                              "Ideas",
+                              `Sketch — ${t}`,
+                              "",
+                              false,
+                              {
+                                tags: ["sketch"],
+                              },
+                            );
+                          }}
+                          className="flex items-center gap-2.5 p-2.5 sm:px-3 sm:py-2.5 rounded-xl border border-black/8 dark:border-white/10 bg-white/75 dark:bg-[#191E29] hover:border-amber-400/50 text-left transition-colors cursor-pointer"
+                        >
+                          <span className="h-8 w-8 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                            <PenTool className="h-4 w-4" />
+                          </span>
+                          <span className="min-w-0 leading-tight">
+                            <span className="block text-xs font-semibold truncate">
+                              Freehand Sketch
+                            </span>
+                            <span className="block text-[10.5px] text-[#6B7280] dark:text-[#8E96A4] truncate">
+                              Ink canvas
+                            </span>
+                          </span>
+                        </motion.button>
+
+                        <motion.button
+                          type="button"
+                          whileHover={{ y: -2 }}
+                          whileTap={{ scale: 0.97 }}
+                          onClick={() => {
+                            void handleCreateNote(
+                              "Work",
+                              "New Task",
+                              "- [ ] ",
+                              false,
+                              {
+                                tags: ["todo"],
+                                dueAt: Date.now() + 60 * 60_000,
+                              },
+                            );
+                          }}
+                          className="flex items-center gap-2.5 p-2.5 sm:px-3 sm:py-2.5 rounded-xl border border-black/8 dark:border-white/10 bg-white/75 dark:bg-[#191E29] hover:border-emerald-400/50 text-left transition-colors cursor-pointer"
+                        >
+                          <span className="h-8 w-8 rounded-lg bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                            <CheckSquare className="h-4 w-4" />
+                          </span>
+                          <span className="min-w-0 leading-tight">
+                            <span className="block text-xs font-semibold truncate">
+                              Quick Task
+                            </span>
+                            <span className="block text-[10.5px] text-[#6B7280] dark:text-[#8E96A4] truncate">
+                              Checklist &amp; due
+                            </span>
+                          </span>
+                        </motion.button>
+
+                        <motion.button
+                          type="button"
+                          whileHover={{ y: -2 }}
+                          whileTap={{ scale: 0.97 }}
+                          onClick={() => {
+                            const mins = localProfile.pomodoroWorkMinutes ?? 25;
+                            setTimerLabel("Pomodoro");
+                            setTimerTotal(mins * 60);
+                            setTimerSeconds(mins * 60);
+                            setTimerRunning(true);
+                            setShowSoundscapes(true);
+                            notify(`${mins}m focus sprint started.`);
+                          }}
+                          className="flex items-center gap-2.5 p-2.5 sm:px-3 sm:py-2.5 rounded-xl border border-black/8 dark:border-white/10 bg-white/75 dark:bg-[#191E29] hover:border-indigo-400/50 text-left transition-colors cursor-pointer"
+                        >
+                          <span className="h-8 w-8 rounded-lg bg-indigo-500/14 text-indigo-500 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                            <Timer className="h-4 w-4" />
+                          </span>
+                          <span className="min-w-0 leading-tight">
+                            <span className="block text-xs font-semibold truncate">
+                              {localProfile.pomodoroWorkMinutes ?? 25}m Sprint
+                            </span>
+                            <span className="block text-[10.5px] text-[#6B7280] dark:text-[#8E96A4] truncate">
+                              {timerRunning
+                                ? formatClock(timerSeconds)
+                                : "Focus stage"}
+                            </span>
+                          </span>
+                        </motion.button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap items-baseline justify-between gap-3 sm:gap-4 mb-5 sm:mb-8">
+                      <div>
+                        <div className="flex items-center gap-2.5">
+                          {activeFolder && (
+                            <span
+                              className="h-3.5 w-3.5 rounded-sm shrink-0"
+                              style={{
+                                backgroundColor:
+                                  activeFolder.customHex ??
+                                  resolvePalette(
+                                    activeFolder.color,
+                                    customPalettes,
+                                  ).swatch,
+                              }}
+                            />
+                          )}
+                          <h1
+                            className="text-2xl sm:text-3xl font-semibold tracking-tight"
+                            style={{ fontFamily: "var(--font-display)" }}
+                          >
+                            {activeHeading}
+                          </h1>
+                        </div>
+                        <p className="mt-1 text-xs text-[#6B7280] dark:text-[#8E96A4] tabular-nums">
+                          {navFilter === "reminders" ? (
+                            <>
+                              {reminderCount}{" "}
+                              {reminderCount === 1
+                                ? "active reminder"
+                                : "active reminders"}
+                            </>
+                          ) : (
+                            <>
+                              {filteredNotes.length}{" "}
+                              {navFilter === "drafts"
+                                ? filteredNotes.length === 1
+                                  ? "draft"
+                                  : "drafts"
+                                : filteredNotes.length === 1
+                                  ? "note"
+                                  : "notes"}
+                            </>
+                          )}
+                          {colorFilter && (
+                            <>
+                              <span aria-hidden="true"> · </span>
+                              <span>
+                                {
+                                  resolvePalette(colorFilter, customPalettes)
+                                    .label
+                                }
+                              </span>
+                            </>
+                          )}
+                          {tagFilter && (
+                            <>
+                              <span aria-hidden="true"> · </span>
+                              <span>#{tagFilter}</span>
+                            </>
+                          )}
+                          {searchQuery.trim() && (
+                            <>
+                              <span aria-hidden="true"> · </span>
+                              <span>
+                                matching &ldquo;{searchQuery.trim()}&rdquo;
+                              </span>
+                            </>
+                          )}
+                          {!isAuthenticated ? (
+                            <>
+                              <span aria-hidden="true"> · </span>
+                              <span>
+                                {localProfile.localAutoSave ? (
+                                  "Saved on this device"
+                                ) : (
+                                  <>
+                                    Local session ·{" "}
+                                    <button
+                                      type="button"
+                                      onClick={() => setAuthModalMode("signup")}
+                                      className="text-[var(--echo-accent)] hover:underline underline-offset-2 cursor-pointer font-medium"
+                                    >
+                                      Sign in for cloud save
+                                    </button>
+                                  </>
+                                )}
+                              </span>
+                            </>
+                          ) : !isOnline ? (
+                            <>
+                              <span aria-hidden="true"> · </span>
+                              <span className="text-amber-500">
+                                Offline (syncs on reconnect)
+                              </span>
+                            </>
+                          ) : null}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-4">
+                        {navFilter === "trash" &&
+                          trashCount > 0 &&
+                          (!confirmEmptyTrash ? (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmEmptyTrash(true)}
+                              className="inline-flex items-center gap-1.5 text-xs font-medium text-rose-600 dark:text-rose-400 hover:underline cursor-pointer whitespace-nowrap"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              Empty Trash
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => void handleEmptyTrash()}
+                              className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700 cursor-pointer whitespace-nowrap"
+                            >
+                              Confirm empty ({trashCount})
+                            </button>
+                          ))}
+                        {activeFolder && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setFolderModalState({
+                                open: true,
+                                editing: activeFolder,
+                              })
+                            }
+                            className="inline-flex items-center gap-1.5 text-xs text-[#6B7280] dark:text-[#98A0AE] hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+                          >
+                            <Pencil className="h-3 w-3" />
+                            Edit folder
+                          </button>
                         )}
-                        {!isAuthenticated ? (
-                          <>
-                            <span aria-hidden="true"> · </span>
-                            <span>
-                              {localProfile.localAutoSave ? (
-                                "Saved on this device"
-                              ) : (
+                        {(colorFilter ||
+                          tagFilter ||
+                          searchQuery.trim() ||
+                          navFilter !== "all") && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setColorFilter(null);
+                              setTagFilter(null);
+                              setSearchQuery("");
+                              setNavFilter("all");
+                              setConfirmEmptyTrash(false);
+                            }}
+                            className="text-xs text-[#6B7280] dark:text-[#98A0AE] hover:text-[#14161A] dark:hover:text-white underline underline-offset-4 cursor-pointer whitespace-nowrap"
+                          >
+                            Clear filters
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Mobile & Narrow-Screen Fluid View Switcher (Phones < 640px) */}
+                  {navFilter !== "reminders" && (
+                    <div className="sm:hidden -mx-4 px-4 mb-5 overflow-x-auto no-scrollbar no-print">
+                      <div className="inline-flex items-center gap-1 p-1 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.04]">
+                        {(
+                          [
+                            {
+                              id: "stacked" as ViewMode,
+                              icon: Layers,
+                              label: "Decks",
+                            },
+                            {
+                              id: "grid" as ViewMode,
+                              icon: LayoutGrid,
+                              label: "Grid",
+                            },
+                            {
+                              id: "list" as ViewMode,
+                              icon: List,
+                              label: "List",
+                            },
+                            {
+                              id: "board" as ViewMode,
+                              icon: Columns3,
+                              label: "Board",
+                            },
+                            {
+                              id: "calendar" as ViewMode,
+                              icon: CalendarDays,
+                              label: "Calendar",
+                            },
+                            {
+                              id: "graph" as ViewMode,
+                              icon: Network,
+                              label: "Graph",
+                            },
+                          ] as const
+                        ).map((m) => {
+                          const active = viewMode === m.id;
+                          return (
+                            <button
+                              key={m.id}
+                              type="button"
+                              onClick={() => setViewMode(m.id)}
+                              className={`relative inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors active:scale-95 cursor-pointer whitespace-nowrap shrink-0 ${
+                                active
+                                  ? "text-[#14161A] dark:text-white font-semibold"
+                                  : "text-[#6B7280] dark:text-[#8E96A4]"
+                              }`}
+                            >
+                              {active && (
                                 <>
-                                  Local session ·{" "}
-                                  <button
-                                    type="button"
-                                    onClick={() => setAuthModalMode("signup")}
-                                    className="text-[var(--echo-accent)] hover:underline underline-offset-2 cursor-pointer font-medium"
-                                  >
-                                    Sign in for cloud save
-                                  </button>
+                                  <motion.span
+                                    layoutId="mobile-view-pill"
+                                    transition={{
+                                      type: "spring",
+                                      stiffness: 420,
+                                      damping: 32,
+                                    }}
+                                    className="absolute inset-0 rounded-lg bg-white dark:bg-[#222732] shadow-xs"
+                                  />
+                                  <motion.span
+                                    layoutId="mobile-view-glow"
+                                    transition={{
+                                      type: "spring",
+                                      stiffness: 420,
+                                      damping: 32,
+                                    }}
+                                    className="absolute inset-x-2 -bottom-0.5 h-0.5 rounded-full bg-[var(--echo-accent)] shadow-[0_0_8px_var(--echo-accent)]"
+                                  />
                                 </>
                               )}
-                            </span>
-                          </>
-                        ) : !isOnline ? (
-                          <>
-                            <span aria-hidden="true"> · </span>
-                            <span className="text-amber-500">
-                              Offline (syncs on reconnect)
-                            </span>
-                          </>
-                        ) : null}
-                      </p>
+                              <m.icon className="relative z-10 h-3.5 w-3.5" />
+                              <span className="relative z-10">{m.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-
-                    <div className="flex items-center gap-4">
-                      {navFilter === "trash" &&
-                        trashCount > 0 &&
-                        (!confirmEmptyTrash ? (
-                          <button
-                            type="button"
-                            onClick={() => setConfirmEmptyTrash(true)}
-                            className="inline-flex items-center gap-1.5 text-xs font-medium text-rose-600 dark:text-rose-400 hover:underline cursor-pointer whitespace-nowrap"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                            Empty Trash
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => void handleEmptyTrash()}
-                            className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700 cursor-pointer whitespace-nowrap"
-                          >
-                            Confirm empty ({trashCount})
-                          </button>
-                        ))}
-                      {activeFolder && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setFolderModalState({
-                              open: true,
-                              editing: activeFolder,
-                            })
-                          }
-                          className="inline-flex items-center gap-1.5 text-xs text-[#6B7280] dark:text-[#98A0AE] hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer whitespace-nowrap"
-                        >
-                          <Pencil className="h-3 w-3" />
-                          Edit folder
-                        </button>
-                      )}
-                      {(colorFilter ||
-                        tagFilter ||
-                        searchQuery.trim() ||
-                        navFilter !== "all") && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setColorFilter(null);
-                            setTagFilter(null);
-                            setSearchQuery("");
-                            setNavFilter("all");
-                            setConfirmEmptyTrash(false);
-                          }}
-                          className="text-xs text-[#6B7280] dark:text-[#98A0AE] hover:text-[#14161A] dark:hover:text-white underline underline-offset-4 cursor-pointer whitespace-nowrap"
-                        >
-                          Clear filters
-                        </button>
-                      )}
-                    </div>
-                  </div>
+                  )}
 
                   {/* Trash 30-day notice */}
                   {navFilter === "trash" && trashCount > 0 && (
@@ -4259,6 +4847,130 @@ export default function App() {
                   )}
                 </div>
               </div>
+
+              {/* Spotlight Bottom Dock (Android Phones < 640px) */}
+              <nav
+                aria-label="Mobile quick actions"
+                className="relative z-10 sm:hidden shrink-0 border-t border-black/8 dark:border-white/10 bg-[var(--echo-sidebar-light)]/95 dark:bg-[var(--echo-sidebar-dark)]/95 backdrop-blur-md pb-safe px-2.5 no-print"
+              >
+                <div className="grid grid-cols-4 h-15 items-center gap-1.5 py-1">
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.93 }}
+                    onClick={() => setNavFilter("all")}
+                    className={`relative flex flex-col items-center justify-center min-h-[44px] rounded-xl text-[10.5px] font-medium transition-colors cursor-pointer ${
+                      !showSoundscapes && navFilter !== "reminders"
+                        ? "text-[var(--echo-accent)] font-semibold"
+                        : "text-[#6B7280] dark:text-[#9CA3AF]"
+                    }`}
+                  >
+                    {!showSoundscapes && navFilter !== "reminders" && (
+                      <motion.span
+                        layoutId="spotlight-dock-glow"
+                        transition={{
+                          type: "spring",
+                          stiffness: 420,
+                          damping: 30,
+                        }}
+                        className="absolute inset-x-1 inset-y-0.5 rounded-xl bg-[var(--echo-accent)]/14 border border-[var(--echo-accent)]/25 shadow-[0_0_16px_-4px_var(--echo-accent)]"
+                      />
+                    )}
+                    <Layers className="relative z-10 h-4.5 w-4.5 mb-0.5" />
+                    <span className="relative z-10">Notes</span>
+                  </motion.button>
+
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.93 }}
+                    onClick={() => setNavFilter("reminders")}
+                    className={`relative flex flex-col items-center justify-center min-h-[44px] rounded-xl text-[10.5px] font-medium transition-colors cursor-pointer ${
+                      !showSoundscapes && navFilter === "reminders"
+                        ? "text-[var(--echo-accent)] font-semibold"
+                        : "text-[#6B7280] dark:text-[#9CA3AF]"
+                    }`}
+                  >
+                    {!showSoundscapes && navFilter === "reminders" && (
+                      <motion.span
+                        layoutId="spotlight-dock-glow"
+                        transition={{
+                          type: "spring",
+                          stiffness: 420,
+                          damping: 30,
+                        }}
+                        className="absolute inset-x-1 inset-y-0.5 rounded-xl bg-[var(--echo-accent)]/14 border border-[var(--echo-accent)]/25 shadow-[0_0_16px_-4px_var(--echo-accent)]"
+                      />
+                    )}
+                    <span className="relative z-10">
+                      <CalendarClock className="h-4.5 w-4.5 mb-0.5" />
+                      {reminderCount > 0 && (
+                        <span className="absolute -top-1 -right-2 min-w-[14px] h-[14px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center tabular-nums">
+                          {reminderCount > 9 ? "9+" : reminderCount}
+                        </span>
+                      )}
+                    </span>
+                    <span className="relative z-10">Reminders</span>
+                  </motion.button>
+
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.93 }}
+                    onClick={() => setShowSoundscapes(true)}
+                    className={`relative flex flex-col items-center justify-center min-h-[44px] rounded-xl text-[10.5px] font-medium transition-colors cursor-pointer ${
+                      showSoundscapes || audioPlaying || timerRunning
+                        ? "text-[var(--echo-accent)] font-semibold"
+                        : "text-[#6B7280] dark:text-[#9CA3AF]"
+                    }`}
+                  >
+                    {(showSoundscapes || audioPlaying || timerRunning) && (
+                      <motion.span
+                        layoutId="spotlight-dock-glow"
+                        transition={{
+                          type: "spring",
+                          stiffness: 420,
+                          damping: 30,
+                        }}
+                        className="absolute inset-x-1 inset-y-0.5 rounded-xl bg-[var(--echo-accent)]/14 border border-[var(--echo-accent)]/25 shadow-[0_0_16px_-4px_var(--echo-accent)]"
+                      />
+                    )}
+                    <Headphones className="relative z-10 h-4.5 w-4.5 mb-0.5" />
+                    <span className="relative z-10 tabular-nums">
+                      {timerRunning ? formatClock(timerSeconds) : "Focus"}
+                    </span>
+                  </motion.button>
+
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.92 }}
+                    onClick={() => {
+                      if (navFilter === "reminders") {
+                        const input = document.getElementById(
+                          "quick-reminder-input",
+                        );
+                        if (input instanceof HTMLInputElement) {
+                          input.scrollIntoView({
+                            behavior: "smooth",
+                            block: "center",
+                          });
+                          input.focus();
+                        }
+                        return;
+                      }
+                      void handleCreateNote(
+                        navFilter.startsWith("cat:")
+                          ? navFilter.slice(4)
+                          : "Ideas",
+                        "",
+                        "",
+                        navFilter === "drafts",
+                      );
+                    }}
+                    className="flex flex-col items-center justify-center min-h-[44px] rounded-xl bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] text-[10.5px] font-bold shadow-sm cursor-pointer"
+                  >
+                    <Plus className="h-4.5 w-4.5 mb-0.5" />
+                    <span>{navFilter === "reminders" ? "Remind" : "New"}</span>
+                  </motion.button>
+                </div>
+              </nav>
             </>
           )}
         </main>
@@ -4706,7 +5418,7 @@ export default function App() {
               exit={{ opacity: 0, y: 8 }}
               transition={{ duration: 0.18 }}
               role="status"
-              className="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl border border-black/12 dark:border-white/14 bg-[#14171D] dark:bg-[#F3F4F6] text-white dark:text-[#111419] text-xs font-medium shadow-xl no-print"
+              className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] sm:bottom-5 right-4 sm:right-5 z-50 px-4 py-2.5 rounded-xl border border-black/12 dark:border-white/14 bg-[#14171D] dark:bg-[#F3F4F6] text-white dark:text-[#111419] text-xs font-medium shadow-xl no-print"
             >
               {toast}
             </motion.div>
