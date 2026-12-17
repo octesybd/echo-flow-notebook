@@ -43,7 +43,7 @@
         </a>
       </td>
       <td align="left">
-        <b>EchoFlow v2.0.0 — Atmospheric Studio + 6 Productivity Engines</b><br />
+        <b>EchoFlow v2.0.0 — Atmospheric Studio + 6 Productivity Engines (UPCOMING)</b><br />
         <sub>
           Now featuring an adaptive radial aurora shell, paper-textured folios, vertical Focus Soundstage console faders, global <b>Ctrl+K Quick-Capture Command Palette</b>, <b>SM-2 Spaced-Repetition Recall</b>, <b>Habit &amp; Routine Streaks</b>, <b>Time-Blocking Daily Agenda</b>, <b>Cross-Device QR &amp; <code>.echovault</code> Sync</b>, and <b>Android Web Share Target</b> clipping.
         </sub>
