@@ -37,6 +37,15 @@ export default defineConfig(() => {
           display: "standalone",
           start_url: "/",
           scope: "/",
+          share_target: {
+            action: "/?share-target=1",
+            method: "GET",
+            params: {
+              title: "title",
+              text: "text",
+              url: "url",
+            },
+          },
           icons: [
             {
               src: "/pwa-192x192.png",

@@ -134,11 +134,11 @@ const POMODORO_BREAK_PRESETS = [3, 5, 10, 15];
 
 const SHORTCUTS = [
   { keys: "Ctrl + Shift + Space", label: "Global Quick Capture (Desktop)" },
-  { keys: "Ctrl + K", label: "Focus search bar" },
+  { keys: "Ctrl + K", label: "Open Quick-Capture Command Palette" },
   { keys: "Ctrl + F / Ctrl + H", label: "Find & Replace in Editor" },
   { keys: "Ctrl + B / I / U", label: "Bold, Italic, Underline" },
   { keys: "Ctrl + Shift + H", label: "Highlight selected text" },
-  { keys: "Ctrl + Shift + P", label: "Open Command Palette" },
+  { keys: "Ctrl + Shift + P", label: "Toggle Command Palette" },
   { keys: "Ctrl + Shift + N", label: "Toggle Quick Scratchpad" },
   { keys: "/", label: "Slash commands inside editor" },
   { keys: "[[", label: "Link to another note" },
@@ -586,10 +586,10 @@ export function SettingsModal({
         exit={{ opacity: 0, y: 10, scale: 0.98 }}
         transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-4xl h-dvh sm:h-auto sm:max-h-[88vh] rounded-none sm:rounded-2xl overflow-hidden border-0 sm:border border-black/10 dark:border-white/10 bg-[var(--echo-bg-light)] dark:bg-[var(--echo-bg-dark)] text-[#14161A] dark:text-[#F1F3F5] shadow-2xl flex flex-col sm:flex-row pt-safe sm:pt-0"
+        className="w-full max-w-4xl h-dvh sm:h-auto sm:max-h-[88vh] rounded-none sm:rounded-2xl overflow-hidden border-0 sm:border border-black/10 dark:border-white/10 bg-(--echo-bg-light) dark:bg-(--echo-bg-dark) text-[#14161A] dark:text-[#F1F3F5] shadow-2xl flex flex-col sm:flex-row pt-safe sm:pt-0"
       >
         {/* Left Settings Rail */}
-        <div className="sm:w-60 shrink-0 border-b sm:border-b-0 sm:border-r border-black/8 dark:border-white/8 bg-[var(--echo-sidebar-light)] dark:bg-[var(--echo-sidebar-dark)] p-3.5 sm:p-4 flex flex-col justify-between">
+        <div className="sm:w-60 shrink-0 border-b sm:border-b-0 sm:border-r border-black/8 dark:border-white/8 bg-(--echo-sidebar-light) dark:bg-(--echo-sidebar-dark) p-3.5 sm:p-4 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between px-1 sm:px-2 mb-3 sm:mb-4">
               <div>
@@ -607,7 +607,7 @@ export function SettingsModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Close settings"
-                className="sm:hidden p-2 rounded-lg hover:bg-black/8 dark:hover:bg-white/10 cursor-pointer min-h-[36px] min-w-[36px] flex items-center justify-center"
+                className="sm:hidden p-2 rounded-lg hover:bg-black/8 dark:hover:bg-white/10 cursor-pointer min-h-9 min-w-9 flex items-center justify-center"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -621,9 +621,9 @@ export function SettingsModal({
                     key={item.id}
                     type="button"
                     onClick={() => setTab(item.id)}
-                    className={`inline-flex items-center gap-2 sm:gap-2.5 px-3 py-2 min-h-[36px] rounded-xl text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    className={`inline-flex items-center gap-2 sm:gap-2.5 px-3 py-2 min-h-9 rounded-xl text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                       active
-                        ? "bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] font-semibold"
+                        ? "bg-(--echo-accent) text-(--echo-accent-fg) font-semibold"
                         : "text-[#4B5563] dark:text-[#9CA3AF] hover:bg-black/6 dark:hover:bg-white/7 hover:text-[#14161A] dark:hover:text-white"
                     }`}
                   >
@@ -641,13 +641,13 @@ export function SettingsModal({
                   onClose();
                   onOpenReleaseCarousel();
                 }}
-                className="mt-2.5 sm:mt-3 w-full inline-flex items-center justify-between gap-2 px-3 py-2 min-h-[36px] rounded-xl text-xs font-semibold border border-[var(--echo-accent)]/35 bg-[var(--echo-accent)]/12 text-[#14161A] dark:text-[#F1F3F5] hover:bg-[var(--echo-accent)]/20 transition-colors cursor-pointer whitespace-nowrap"
+                className="mt-2.5 sm:mt-3 w-full inline-flex items-center justify-between gap-2 px-3 py-2 min-h-9 rounded-xl text-xs font-semibold border border-(--echo-accent)/35 bg-(--echo-accent)/12 text-[#14161A] dark:text-[#F1F3F5] hover:bg-(--echo-accent)/20 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <span className="inline-flex items-center gap-2 min-w-0">
-                  <Sparkles className="h-3.5 w-3.5 text-[var(--echo-accent)] shrink-0" />
-                  <span className="truncate">v1.5.0 Carousel</span>
+                  <Sparkles className="h-3.5 w-3.5 text-(--echo-accent) shrink-0" />
+                  <span className="truncate">v2.0.0 Carousel</span>
                 </span>
-                <Download className="h-3.5 w-3.5 text-[var(--echo-accent)] shrink-0" />
+                <Download className="h-3.5 w-3.5 text-(--echo-accent) shrink-0" />
               </button>
             )}
           </div>
@@ -758,13 +758,7 @@ export function SettingsModal({
                           className="font-semibold truncate"
                           style={{
                             fontFamily: previewFontOption.cssFamily,
-                            fontSize: `${Math.min(
-                              19,
-                              Math.max(
-                                13,
-                                (profile.defaultEditorFontSize ?? 16) + 1,
-                              ),
-                            )}px`,
+                            fontSize: `${Math.min(19, Math.max(13, (profile.defaultEditorFontSize ?? 16) + 1))}px`,
                           }}
                         >
                           Live Workspace Preview
@@ -773,13 +767,7 @@ export function SettingsModal({
                           className="mt-0.5 opacity-85 truncate"
                           style={{
                             fontFamily: previewFontOption.cssFamily,
-                            fontSize: `${Math.min(
-                              16,
-                              Math.max(
-                                12,
-                                (profile.defaultEditorFontSize ?? 16) - 2,
-                              ),
-                            )}px`,
+                            fontSize: `${Math.min(16, Math.max(12, (profile.defaultEditorFontSize ?? 16) - 2))}px`,
                           }}
                         >
                           {previewFontOption.sample}
@@ -882,7 +870,7 @@ export function SettingsModal({
                     <label
                       title="Pick any custom color"
                       className={`relative h-9 px-3 rounded-xl border border-black/15 dark:border-white/15 inline-flex items-center gap-1.5 text-xs font-medium hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer transition-colors ${
-                        isCustomAccent ? "ring-2 ring-[var(--echo-accent)]" : ""
+                        isCustomAccent ? "ring-2 ring-(--echo-accent)" : ""
                       }`}
                     >
                       <Palette className="h-3.5 w-3.5" />
@@ -923,7 +911,7 @@ export function SettingsModal({
                           }
                           className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-medium transition-all cursor-pointer ${
                             selected
-                              ? "border-[var(--echo-accent)] bg-black/[0.04] dark:bg-white/[0.06]"
+                              ? "border-(--echo-accent) bg-black/4 dark:bg-white/6"
                               : "border-black/10 dark:border-white/10 hover:border-black/25 dark:hover:border-white/25"
                           }`}
                         >
@@ -989,7 +977,7 @@ export function SettingsModal({
                 {/* Default Editor Typography & Motion */}
                 <section className="p-4 rounded-2xl border border-black/8 dark:border-white/10 space-y-4">
                   <div className="text-xs font-semibold flex items-center gap-1.5">
-                    <Type className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                    <Type className="h-3.5 w-3.5 text-(--echo-accent)" />
                     Default Editor Typography &amp; Canvas
                   </div>
 
@@ -1035,7 +1023,7 @@ export function SettingsModal({
                     <div>
                       <div className="flex items-center justify-between text-[11px] text-[#6B7280] dark:text-[#8E96A4] mb-1">
                         <span>Default Font Size</span>
-                        <span className="font-mono font-semibold tabular-nums text-[var(--echo-accent)]">
+                        <span className="font-mono font-semibold tabular-nums text-(--echo-accent)">
                           {profile.defaultEditorFontSize ?? 16}px
                         </span>
                       </div>
@@ -1051,7 +1039,7 @@ export function SettingsModal({
                           })
                         }
                         aria-label="Default editor font size"
-                        className="w-full mt-2 accent-[var(--echo-accent)] cursor-pointer"
+                        className="w-full mt-2 accent-(--echo-accent) cursor-pointer"
                       />
                     </div>
                   </div>
@@ -1060,7 +1048,7 @@ export function SettingsModal({
                     <span className="text-xs text-[#6B7280] dark:text-[#8E96A4]">
                       Writing Column Width
                     </span>
-                    <div className="inline-flex items-center gap-1 p-0.5 rounded-lg border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.04]">
+                    <div className="inline-flex items-center gap-1 p-0.5 rounded-lg border border-black/10 dark:border-white/10 bg-black/3 dark:bg-white/4">
                       {(
                         [
                           {
@@ -1085,7 +1073,7 @@ export function SettingsModal({
                             }
                             className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
                               active
-                                ? "bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] font-semibold"
+                                ? "bg-(--echo-accent) text-(--echo-accent-fg) font-semibold"
                                 : "text-[#6B7280] dark:text-[#8E96A4] hover:text-[#14161A] dark:hover:text-white"
                             }`}
                           >
@@ -1116,7 +1104,7 @@ export function SettingsModal({
                         }
                         className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer shrink-0 ${
                           profile.editorSpellCheck !== false
-                            ? "border-transparent bg-[var(--echo-accent)] text-[var(--echo-accent-fg)]"
+                            ? "border-transparent bg-(--echo-accent) text-(--echo-accent-fg)"
                             : "border-black/12 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8"
                         }`}
                       >
@@ -1140,7 +1128,7 @@ export function SettingsModal({
                         }
                         className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer shrink-0 ${
                           profile.reduceMotion
-                            ? "border-transparent bg-[var(--echo-accent)] text-[var(--echo-accent-fg)]"
+                            ? "border-transparent bg-(--echo-accent) text-(--echo-accent-fg)"
                             : "border-black/12 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8"
                         }`}
                       >
@@ -1169,7 +1157,7 @@ export function SettingsModal({
             {tab === "profile" && (
               <>
                 {/* Live Identity Preview */}
-                <div className="flex items-center gap-4 p-4 rounded-2xl border border-black/8 dark:border-white/10 bg-black/[0.025] dark:bg-white/[0.03]">
+                <div className="flex items-center gap-4 p-4 rounded-2xl border border-black/8 dark:border-white/10 bg-black/2.5 dark:bg-white/3">
                   <div
                     className="h-12 w-12 rounded-xl flex items-center justify-center text-sm font-bold shrink-0 shadow-sm"
                     style={{
@@ -1180,7 +1168,7 @@ export function SettingsModal({
                     {getInitials(liveName)}
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[11px] font-medium text-[var(--echo-accent)]">
+                    <div className="text-[11px] font-medium text-(--echo-accent)">
                       {getGreeting()}
                     </div>
                     <div className="text-base font-semibold truncate">
@@ -1213,7 +1201,7 @@ export function SettingsModal({
                       patchProfile({ displayName: val.trim() });
                     }}
                     placeholder="Enter your name"
-                    className="w-full px-3.5 py-2.5 rounded-xl text-sm border border-black/12 dark:border-white/12 bg-white/70 dark:bg-white/[0.04] focus:outline-none focus:ring-2 focus:ring-[var(--echo-accent)]"
+                    className="w-full px-3.5 py-2.5 rounded-xl text-sm border border-black/12 dark:border-white/12 bg-white/70 dark:bg-white/4 focus:outline-none focus:ring-2 focus:ring-(--echo-accent)"
                   />
                   <p className="mt-1.5 text-[11px] text-[#6B7280] dark:text-[#8E96A4]">
                     Shown in the top bar and workspace greeting even when you
@@ -1224,7 +1212,7 @@ export function SettingsModal({
                 {/* Cloud Account Section */}
                 <section className="p-4 rounded-2xl border border-black/8 dark:border-white/10 space-y-3">
                   <div className="flex items-center gap-2 text-xs font-semibold">
-                    <Cloud className="h-4 w-4 text-[var(--echo-accent)]" />
+                    <Cloud className="h-4 w-4 text-(--echo-accent)" />
                     <span>Cloud Save &amp; Sync</span>
                   </div>
                   {authUser ? (
@@ -1261,7 +1249,7 @@ export function SettingsModal({
                             onClose();
                             onOpenAuth("login");
                           }}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] hover:opacity-90 transition-opacity cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-(--echo-accent) text-(--echo-accent-fg) hover:opacity-90 transition-opacity cursor-pointer"
                         >
                           <LogIn className="h-3.5 w-3.5" />
                           Sign In
@@ -1358,7 +1346,7 @@ export function SettingsModal({
                     <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#6B7280] dark:text-[#8E96A4]">
                       Daily Writing Goal
                     </span>
-                    <span className="text-xs font-mono font-semibold text-[var(--echo-accent)] tabular-nums">
+                    <span className="text-xs font-mono font-semibold text-(--echo-accent) tabular-nums">
                       {dailyWordGoal} words / day
                     </span>
                   </div>
@@ -1373,7 +1361,7 @@ export function SettingsModal({
                       onChangeDailyWordGoal(nextGoal);
                       patchProfile({ dailyWordGoal: nextGoal });
                     }}
-                    className="w-full accent-[var(--echo-accent)] cursor-pointer"
+                    className="w-full accent-(--echo-accent) cursor-pointer"
                   />
                   <div className="flex flex-wrap gap-1.5 mt-2.5">
                     {GOAL_PRESETS.map((preset) => (
@@ -1386,7 +1374,7 @@ export function SettingsModal({
                         }}
                         className={`px-2.5 py-1 rounded-lg text-[11px] font-mono border transition-colors cursor-pointer ${
                           dailyWordGoal === preset
-                            ? "border-[var(--echo-accent)] text-[var(--echo-accent)] bg-black/[0.04] dark:bg-white/[0.06] font-semibold"
+                            ? "border-(--echo-accent) text-(--echo-accent) bg-black/4 dark:bg-white/6 font-semibold"
                             : "border-black/10 dark:border-white/10 text-[#6B7280] dark:text-[#8E96A4] hover:text-[#14161A] dark:hover:text-white"
                         }`}
                       >
@@ -1400,7 +1388,7 @@ export function SettingsModal({
                 <section className="p-4 rounded-2xl border border-black/8 dark:border-white/10 space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="text-xs font-semibold flex items-center gap-1.5">
-                      <Timer className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                      <Timer className="h-3.5 w-3.5 text-(--echo-accent)" />
                       Focus &amp; Pomodoro Timings
                     </div>
                     <span className="text-[11px] font-mono tabular-nums text-[#6B7280] dark:text-[#8E96A4]">
@@ -1429,7 +1417,7 @@ export function SettingsModal({
                               }}
                               className={`px-2.5 py-1 rounded-lg text-[11px] font-mono tabular-nums border cursor-pointer ${
                                 active
-                                  ? "border-transparent bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] font-semibold"
+                                  ? "border-transparent bg-(--echo-accent) text-(--echo-accent-fg) font-semibold"
                                   : "border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/8"
                               }`}
                             >
@@ -1459,7 +1447,7 @@ export function SettingsModal({
                               }}
                               className={`px-2.5 py-1 rounded-lg text-[11px] font-mono tabular-nums border cursor-pointer ${
                                 active
-                                  ? "border-transparent bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] font-semibold"
+                                  ? "border-transparent bg-(--echo-accent) text-(--echo-accent-fg) font-semibold"
                                   : "border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/8"
                               }`}
                             >
@@ -1477,7 +1465,7 @@ export function SettingsModal({
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <div className="text-xs font-semibold flex items-center gap-1.5">
-                        <Bell className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                        <Bell className="h-3.5 w-3.5 text-(--echo-accent)" />
                         Reminder Notifications
                       </div>
                       <p className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] mt-0.5">
@@ -1490,7 +1478,7 @@ export function SettingsModal({
                       onClick={() => void handleToggleNotifications()}
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                         profile.notificationsEnabled
-                          ? "border-transparent bg-[var(--echo-accent)] text-[var(--echo-accent-fg)]"
+                          ? "border-transparent bg-(--echo-accent) text-(--echo-accent-fg)"
                           : "border-black/12 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8"
                       }`}
                     >
@@ -1539,7 +1527,7 @@ export function SettingsModal({
                           title="Preview floating reminder popup card"
                           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-black/12 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
                         >
-                          <Bell className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                          <Bell className="h-3.5 w-3.5 text-(--echo-accent)" />
                           <span>Test Popup</span>
                         </button>
                       )}
@@ -1570,7 +1558,7 @@ export function SettingsModal({
                         onClick={() => customToneFileRef.current?.click()}
                         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-black/12 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
                       >
-                        <Music2 className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                        <Music2 className="h-3.5 w-3.5 text-(--echo-accent)" />
                         <span>
                           {profile.customAlertToneUrl
                             ? "Replace Audio"
@@ -1637,7 +1625,7 @@ export function SettingsModal({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <span className="text-xs text-[#6B7280] dark:text-[#8E96A4] inline-flex items-center gap-1.5">
-                          <MoonStar className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                          <MoonStar className="h-3.5 w-3.5 text-(--echo-accent)" />
                           Quiet Hours (Mute Alert Chimes)
                         </span>
                         <span className="text-[11px] text-[#6B7280]/80 dark:text-[#8E96A4]/80 block">
@@ -1658,7 +1646,7 @@ export function SettingsModal({
                         }}
                         className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                           profile.quietHoursEnabled
-                            ? "border-transparent bg-[var(--echo-accent)] text-[var(--echo-accent-fg)]"
+                            ? "border-transparent bg-(--echo-accent) text-(--echo-accent-fg)"
                             : "border-black/12 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8"
                         }`}
                       >
@@ -1704,7 +1692,7 @@ export function SettingsModal({
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <div className="text-xs font-semibold flex items-center gap-1.5">
-                        <MonitorSmartphone className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                        <MonitorSmartphone className="h-3.5 w-3.5 text-(--echo-accent)" />
                         Windows Startup &amp; Global Quick Capture
                       </div>
                       <p className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] mt-0.5">
@@ -1718,7 +1706,7 @@ export function SettingsModal({
                         onClick={() => void handleToggleAutoLaunch()}
                         className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                           autoLaunch
-                            ? "border-transparent bg-[var(--echo-accent)] text-[var(--echo-accent-fg)]"
+                            ? "border-transparent bg-(--echo-accent) text-(--echo-accent-fg)"
                             : "border-black/12 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8"
                         }`}
                       >
@@ -1733,10 +1721,10 @@ export function SettingsModal({
 
                   <div className="pt-3 border-t border-black/8 dark:border-white/8 flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 text-xs text-[#6B7280] dark:text-[#8E96A4]">
-                      <Zap className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                      <Zap className="h-3.5 w-3.5 text-(--echo-accent)" />
                       System-wide Quick Capture hotkey
                     </span>
-                    <kbd className="px-2 py-0.5 rounded-md font-mono text-[11px] bg-black/[0.06] dark:bg-white/[0.08] border border-black/10 dark:border-white/10">
+                    <kbd className="px-2 py-0.5 rounded-md font-mono text-[11px] bg-black/6 dark:bg-white/8 border border-black/10 dark:border-white/10">
                       Ctrl + Shift + Space
                     </kbd>
                   </div>
@@ -1746,7 +1734,7 @@ export function SettingsModal({
                 <section className="p-4 rounded-2xl border border-black/8 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <div className="text-xs font-semibold flex items-center gap-1.5">
-                      <Volume2 className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                      <Volume2 className="h-3.5 w-3.5 text-(--echo-accent)" />
                       Startup Studio Chime
                     </div>
                     <p className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] mt-0.5">
@@ -1776,7 +1764,7 @@ export function SettingsModal({
                       }}
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                         profile.startupSoundEnabled !== false
-                          ? "border-transparent bg-[var(--echo-accent)] text-[var(--echo-accent-fg)]"
+                          ? "border-transparent bg-(--echo-accent) text-(--echo-accent-fg)"
                           : "border-black/12 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8"
                       }`}
                     >
@@ -1791,7 +1779,7 @@ export function SettingsModal({
                 <section className="p-4 rounded-2xl border border-black/8 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <div className="text-xs font-semibold flex items-center gap-1.5">
-                      <Sparkles className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                      <Sparkles className="h-3.5 w-3.5 text-(--echo-accent)" />
                       Welcome Screen
                     </div>
                     <p className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] mt-0.5">
@@ -1819,7 +1807,7 @@ export function SettingsModal({
                 <section className="p-4 rounded-2xl border border-black/8 dark:border-white/10 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <div className="text-xs font-semibold flex items-center gap-1.5">
-                      <Database className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                      <Database className="h-3.5 w-3.5 text-(--echo-accent)" />
                       Local Vault Summary
                     </div>
                     <span className="text-[11px] font-mono tabular-nums text-[#6B7280] dark:text-[#8E96A4]">
@@ -1827,7 +1815,7 @@ export function SettingsModal({
                     </span>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
-                    <div className="px-3 py-2 rounded-xl border border-black/8 dark:border-white/8 bg-black/[0.02] dark:bg-white/[0.02]">
+                    <div className="px-3 py-2 rounded-xl border border-black/8 dark:border-white/8 bg-black/2 dark:bg-white/2">
                       <div className="text-[11px] text-[#6B7280] dark:text-[#8E96A4]">
                         Notes &amp; Tasks
                       </div>
@@ -1835,7 +1823,7 @@ export function SettingsModal({
                         {vaultStats.activeCount}
                       </div>
                     </div>
-                    <div className="px-3 py-2 rounded-xl border border-black/8 dark:border-white/8 bg-black/[0.02] dark:bg-white/[0.02]">
+                    <div className="px-3 py-2 rounded-xl border border-black/8 dark:border-white/8 bg-black/2 dark:bg-white/2">
                       <div className="text-[11px] text-[#6B7280] dark:text-[#8E96A4]">
                         Total Words
                       </div>
@@ -1843,7 +1831,7 @@ export function SettingsModal({
                         {vaultStats.wordCount.toLocaleString()}
                       </div>
                     </div>
-                    <div className="px-3 py-2 rounded-xl border border-black/8 dark:border-white/8 bg-black/[0.02] dark:bg-white/[0.02]">
+                    <div className="px-3 py-2 rounded-xl border border-black/8 dark:border-white/8 bg-black/2 dark:bg-white/2">
                       <div className="text-[11px] text-[#6B7280] dark:text-[#8E96A4]">
                         Encrypted
                       </div>
@@ -1851,7 +1839,7 @@ export function SettingsModal({
                         {vaultStats.encryptedCount}
                       </div>
                     </div>
-                    <div className="px-3 py-2 rounded-xl border border-black/8 dark:border-white/8 bg-black/[0.02] dark:bg-white/[0.02]">
+                    <div className="px-3 py-2 rounded-xl border border-black/8 dark:border-white/8 bg-black/2 dark:bg-white/2">
                       <div className="text-[11px] text-[#6B7280] dark:text-[#8E96A4]">
                         In Trash
                       </div>
@@ -1866,7 +1854,7 @@ export function SettingsModal({
                 <section className="p-4 rounded-2xl border border-black/8 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
                   <div className="max-w-md">
                     <div className="text-xs font-semibold flex items-center gap-1.5">
-                      <HardDrive className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                      <HardDrive className="h-3.5 w-3.5 text-(--echo-accent)" />
                       Auto-save on this device (no account)
                     </div>
                     <p className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] mt-1 leading-relaxed">
@@ -1889,7 +1877,7 @@ export function SettingsModal({
                     }}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer shrink-0 ${
                       profile.localAutoSave
-                        ? "border-transparent bg-[var(--echo-accent)] text-[var(--echo-accent-fg)]"
+                        ? "border-transparent bg-(--echo-accent) text-(--echo-accent-fg)"
                         : "border-black/12 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8"
                     }`}
                   >
@@ -1904,7 +1892,7 @@ export function SettingsModal({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <div className="text-xs font-semibold flex items-center gap-1.5">
-                        <KeyRound className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                        <KeyRound className="h-3.5 w-3.5 text-(--echo-accent)" />
                         Master Vault Lock PIN
                       </div>
                       <p className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] mt-0.5">
@@ -1921,7 +1909,7 @@ export function SettingsModal({
                             onClose();
                             onLockNow();
                           }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] hover:opacity-90 cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-(--echo-accent) text-(--echo-accent-fg) hover:opacity-90 cursor-pointer"
                         >
                           <Lock className="h-3 w-3" />
                           Lock Now
@@ -1951,7 +1939,7 @@ export function SettingsModal({
                           ? "New PIN (4+ chars)"
                           : "Set PIN (4+ chars)"
                       }
-                      className="px-3 py-2 rounded-lg text-xs border border-black/12 dark:border-white/12 bg-white/70 dark:bg-white/[0.04] focus:outline-none focus:ring-2 focus:ring-[var(--echo-accent)]"
+                      className="px-3 py-2 rounded-lg text-xs border border-black/12 dark:border-white/12 bg-white/70 dark:bg-white/4 focus:outline-none focus:ring-2 focus:ring-(--echo-accent)"
                     />
                     <input
                       type="password"
@@ -1959,7 +1947,7 @@ export function SettingsModal({
                       value={confirmPin}
                       onChange={(e) => setConfirmPin(e.target.value)}
                       placeholder="Confirm PIN"
-                      className="px-3 py-2 rounded-lg text-xs border border-black/12 dark:border-white/12 bg-white/70 dark:bg-white/[0.04] focus:outline-none focus:ring-2 focus:ring-[var(--echo-accent)]"
+                      className="px-3 py-2 rounded-lg text-xs border border-black/12 dark:border-white/12 bg-white/70 dark:bg-white/4 focus:outline-none focus:ring-2 focus:ring-(--echo-accent)"
                     />
                     <button
                       type="submit"
@@ -2001,7 +1989,7 @@ export function SettingsModal({
                 <section className="p-4 rounded-2xl border border-black/8 dark:border-white/10 space-y-3">
                   <div>
                     <div className="text-xs font-semibold flex items-center gap-1.5">
-                      <Lock className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                      <Lock className="h-3.5 w-3.5 text-(--echo-accent)" />
                       Portable Encrypted Vault Backup
                     </div>
                     <p className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] mt-0.5">
@@ -2016,7 +2004,7 @@ export function SettingsModal({
                     <button
                       type="button"
                       onClick={() => setShowEncExport((v) => !v)}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] hover:opacity-90 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-(--echo-accent) text-(--echo-accent-fg) hover:opacity-90 cursor-pointer"
                     >
                       <Lock className="h-3.5 w-3.5" />
                       Export Encrypted (.echoflow)
@@ -2043,7 +2031,7 @@ export function SettingsModal({
                     <input
                       ref={backupFileRef}
                       type="file"
-                      accept=".echoflow,.json,application/json"
+                      accept=".echovault,.echoflow,.json,application/json"
                       onChange={(e) => void handleImportBackupFile(e)}
                       className="hidden"
                     />
@@ -2076,12 +2064,12 @@ export function SettingsModal({
                         value={encPassphrase}
                         onChange={(e) => setEncPassphrase(e.target.value)}
                         placeholder="Passphrase to lock .echoflow backup (4+ chars)"
-                        className="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg text-xs border border-black/12 dark:border-white/12 bg-white/70 dark:bg-white/[0.04]"
+                        className="flex-1 min-w-50 px-3 py-1.5 rounded-lg text-xs border border-black/12 dark:border-white/12 bg-white/70 dark:bg-white/4"
                       />
                       <button
                         type="submit"
                         disabled={encPassphrase.trim().length < 4}
-                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] disabled:opacity-40 cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-(--echo-accent) text-(--echo-accent-fg) disabled:opacity-40 cursor-pointer"
                       >
                         Download
                       </button>
@@ -2106,7 +2094,7 @@ export function SettingsModal({
                         />
                         <button
                           type="submit"
-                          className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-(--echo-accent) text-(--echo-accent-fg) cursor-pointer"
                         >
                           Unlock &amp; Restore
                         </button>
@@ -2124,7 +2112,7 @@ export function SettingsModal({
                 <section className="p-4 rounded-2xl border border-black/8 dark:border-white/10 space-y-3">
                   <div>
                     <div className="text-xs font-semibold flex items-center gap-1.5">
-                      <FolderSync className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                      <FolderSync className="h-3.5 w-3.5 text-(--echo-accent)" />
                       Local Markdown Mirror Folder
                     </div>
                     <p className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] mt-0.5 leading-relaxed">
@@ -2138,7 +2126,7 @@ export function SettingsModal({
                   {desktopMode ? (
                     <>
                       {profile.mirrorFolderPath ? (
-                        <div className="px-3 py-2 rounded-lg text-[11px] font-mono bg-black/[0.04] dark:bg-white/[0.05] border border-black/8 dark:border-white/8 truncate">
+                        <div className="px-3 py-2 rounded-lg text-[11px] font-mono bg-black/4 dark:bg-white/5 border border-black/8 dark:border-white/8 truncate">
                           {profile.mirrorFolderPath}
                         </div>
                       ) : null}
@@ -2146,7 +2134,7 @@ export function SettingsModal({
                         <button
                           type="button"
                           onClick={() => void handlePickMirrorFolder()}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] hover:opacity-90 cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-(--echo-accent) text-(--echo-accent-fg) hover:opacity-90 cursor-pointer"
                         >
                           <FolderSync className="h-3.5 w-3.5" />
                           {profile.mirrorFolderPath
@@ -2166,9 +2154,7 @@ export function SettingsModal({
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-black/12 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8 disabled:opacity-50 cursor-pointer"
                           >
                             <RefreshCw
-                              className={`h-3.5 w-3.5 ${
-                                mirroringBusy ? "animate-spin" : ""
-                              }`}
+                              className={`h-3.5 w-3.5 ${mirroringBusy ? "animate-spin" : ""}`}
                             />
                             Sync Now
                           </button>
@@ -2190,7 +2176,7 @@ export function SettingsModal({
                       </div>
                     </>
                   ) : (
-                    <div className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] px-3 py-2 rounded-lg bg-black/[0.03] dark:bg-white/[0.04]">
+                    <div className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] px-3 py-2 rounded-lg bg-black/3 dark:bg-white/4">
                       Available in the EchoFlow Windows Desktop app (uses native
                       folder access). In the web app, use Export JSON or
                       .echoflow backups above.
@@ -2202,7 +2188,7 @@ export function SettingsModal({
                 <section className="p-4 rounded-2xl border border-black/8 dark:border-white/10 space-y-3">
                   <div>
                     <div className="text-xs font-semibold flex items-center gap-1.5">
-                      <RotateCcw className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                      <RotateCcw className="h-3.5 w-3.5 text-(--echo-accent)" />
                       Maintenance &amp; Reset
                     </div>
                     <p className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] mt-0.5">
@@ -2288,7 +2274,7 @@ export function SettingsModal({
 
             {tab === "about" && (
               <>
-                <div className="flex items-center gap-4 p-4 rounded-2xl border border-black/8 dark:border-white/10 bg-black/[0.025] dark:bg-white/[0.03]">
+                <div className="flex items-center gap-4 p-4 rounded-2xl border border-black/8 dark:border-white/10 bg-black/2.5 dark:bg-white/3">
                   <svg
                     width="42"
                     height="42"
@@ -2333,7 +2319,7 @@ export function SettingsModal({
                       >
                         EchoFlow
                       </span>
-                      <span className="text-xs font-mono font-semibold text-[var(--echo-accent)]">
+                      <span className="text-xs font-mono font-semibold text-(--echo-accent)">
                         v{appVersion}
                       </span>
                     </div>
@@ -2344,16 +2330,16 @@ export function SettingsModal({
                 </div>
 
                 {onOpenReleaseCarousel && (
-                  <section className="p-4 rounded-2xl border border-[var(--echo-accent)]/30 bg-[var(--echo-accent)]/8 flex flex-wrap items-center justify-between gap-3">
+                  <section className="p-4 rounded-2xl border border-(--echo-accent)/30 bg-(--echo-accent)/8 flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <div className="text-xs font-semibold flex items-center gap-1.5">
-                        <Sparkles className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
-                        v1.5.0 Launch Carousel (7 Slides)
+                        <Sparkles className="h-3.5 w-3.5 text-(--echo-accent)" />
+                        Release Launch Carousel (7 Slides)
                       </div>
                       <p className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] mt-0.5">
                         Preview &amp; download a 7-slide update carousel with
-                        the EchoFlow logo and v1.5.0 feature mockups (PNG, ZIP
-                        &amp; PDF).
+                        the EchoFlow logo and feature mockups (PNG, ZIP &amp;
+                        PDF).
                       </p>
                     </div>
                     <button
@@ -2362,7 +2348,7 @@ export function SettingsModal({
                         onClose();
                         onOpenReleaseCarousel();
                       }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] hover:opacity-90 cursor-pointer whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-(--echo-accent) text-(--echo-accent-fg) hover:opacity-90 cursor-pointer whitespace-nowrap"
                     >
                       <Download className="h-3.5 w-3.5" />
                       Open Carousel
@@ -2381,18 +2367,16 @@ export function SettingsModal({
                       value={repoInput}
                       onChange={(e) => setRepoInput(e.target.value)}
                       placeholder="owner/repo (e.g. octesy/echo-flow-notebook)"
-                      className="flex-1 min-w-[200px] px-3 py-2 rounded-lg text-xs border border-black/12 dark:border-white/12 bg-white/70 dark:bg-white/[0.04]"
+                      className="flex-1 min-w-50 px-3 py-2 rounded-lg text-xs border border-black/12 dark:border-white/12 bg-white/70 dark:bg-white/4"
                     />
                     <button
                       type="button"
                       disabled={checkingUpdate}
                       onClick={() => void handleCheckUpdates()}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-(--echo-accent) text-(--echo-accent-fg) hover:opacity-90 disabled:opacity-50 cursor-pointer"
                     >
                       <RefreshCw
-                        className={`h-3.5 w-3.5 ${
-                          checkingUpdate ? "animate-spin" : ""
-                        }`}
+                        className={`h-3.5 w-3.5 ${checkingUpdate ? "animate-spin" : ""}`}
                       />
                       {checkingUpdate ? "Checking…" : "Check Releases"}
                     </button>
@@ -2403,8 +2387,8 @@ export function SettingsModal({
                         updateStatus.kind === "available"
                           ? "text-amber-500"
                           : updateStatus.kind === "latest"
-                          ? "text-emerald-500"
-                          : "text-[#6B7280] dark:text-[#8E96A4]"
+                            ? "text-emerald-500"
+                            : "text-[#6B7280] dark:text-[#8E96A4]"
                       }`}
                     >
                       <span>{updateStatus.text}</span>
@@ -2449,7 +2433,7 @@ export function SettingsModal({
                         onClose();
                         onOpenSupport();
                       }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] hover:opacity-90 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-(--echo-accent) text-(--echo-accent-fg) hover:opacity-90 cursor-pointer"
                     >
                       <Heart className="h-3.5 w-3.5" />
                       Show Care
@@ -2458,7 +2442,7 @@ export function SettingsModal({
                 )}
 
                 <div className="flex items-start gap-2.5 text-xs text-[#6B7280] dark:text-[#8E96A4] leading-relaxed">
-                  <Lock className="h-4 w-4 text-[var(--echo-accent)] shrink-0 mt-0.5" />
+                  <Lock className="h-4 w-4 text-(--echo-accent) shrink-0 mt-0.5" />
                   <span>
                     Locked notes are encrypted client-side with{" "}
                     <b className="text-[#14161A] dark:text-white">
@@ -2482,7 +2466,7 @@ export function SettingsModal({
                         <span className="text-[#4B5563] dark:text-[#9CA3AF]">
                           {s.label}
                         </span>
-                        <kbd className="px-2 py-0.5 rounded-md font-mono text-[11px] bg-black/[0.06] dark:bg-white/[0.08] border border-black/10 dark:border-white/10">
+                        <kbd className="px-2 py-0.5 rounded-md font-mono text-[11px] bg-black/6 dark:bg-white/8 border border-black/10 dark:border-white/10">
                           {s.keys}
                         </kbd>
                       </div>

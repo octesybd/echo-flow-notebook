@@ -8,6 +8,7 @@ import {
   CheckSquare,
   ChevronDown,
   ChevronRight,
+  ClipboardPaste,
   Cloud,
   CloudOff,
   Columns3,
@@ -37,6 +38,7 @@ import {
   Pencil,
   Pin,
   Plus,
+  QrCode,
   RotateCcw,
   Search,
   Settings,
@@ -75,6 +77,19 @@ import {
   extractFlashcardsFromNotes,
   type FlashcardItem,
 } from "./lib/flashcards";
+import {
+  addCustomHabit,
+  deleteCustomHabit,
+  formatHabitDayKey,
+  loadHabitStore,
+  toggleHabitCompletion,
+  type HabitStore,
+} from "./lib/habits";
+import { parseNaturalReminderInput } from "./lib/naturalDate";
+import {
+  consumeIncomingWebShare,
+  type SharedWebClipPayload,
+} from "./lib/clipper";
 import type { NoteTemplate } from "./lib/templates";
 import { BootLoader } from "./components/BootLoader";
 import { StackedNoteDecks } from "./components/StackedNoteDecks";
@@ -95,6 +110,7 @@ import { ImportMarkdownModal } from "./components/ImportMarkdownModal";
 import { ScratchpadDrawer } from "./components/ScratchpadDrawer";
 import { CommandPalette } from "./components/CommandPalette";
 import { FlashcardModal } from "./components/FlashcardModal";
+import { HabitTrackerView } from "./components/HabitTrackerView";
 import { VaultLockScreen } from "./components/VaultLockScreen";
 import { PWAInstallButton } from "./components/PWAInstallButton";
 import { WelcomeScreen } from "./components/WelcomeScreen";
@@ -107,6 +123,8 @@ import {
   type ActiveReminderPopup,
 } from "./components/ReminderPopup";
 import { SettingsModal, type SettingsTab } from "./components/SettingsModal";
+import { VaultTransferModal } from "./components/VaultTransferModal";
+import { WebClipperModal } from "./components/WebClipperModal";
 import {
   dismissDesktopReminderPopup,
   isDesktopApp,
@@ -138,6 +156,7 @@ type NavFilter =
   | "drafts"
   | "pinned"
   | "reminders"
+  | "habits"
   | "encrypted"
   | "media"
   | "archived"
@@ -276,6 +295,11 @@ export default function App() {
   const [showImportModal, setShowImportModal] = useState(false);
   const [showScratchpad, setShowScratchpad] = useState(false);
   const [showCommandPalette, setShowCommandPalette] = useState(false);
+  const [showVaultTransfer, setShowVaultTransfer] = useState(false);
+  const [webClipperData, setWebClipperData] = useState<{
+    open: boolean;
+    initial: SharedWebClipPayload | null;
+  }>({ open: false, initial: null });
   const [showSupportModal, setShowSupportModal] = useState(false);
   const [showReleaseCarousel, setShowReleaseCarousel] = useState(false);
   const [activeReminderPopups, setActiveReminderPopups] = useState<
@@ -337,6 +361,35 @@ export default function App() {
     toastTimerRef.current = window.setTimeout(() => setToast(null), 3000);
   }, []);
 
+  // Shared daily habits state (synced between sidebar Habit Tracker & Calendar)
+  const [habitStore, setHabitStore] = useState<HabitStore>(() =>
+    loadHabitStore(),
+  );
+  const handleToggleHabit = useCallback((dKey: string, habitId: string) => {
+    setHabitStore((prev) => toggleHabitCompletion(prev, dKey, habitId));
+  }, []);
+  const handleAddHabit = useCallback(
+    (label: string, colorHex: string) => {
+      const trimmed = label.trim();
+      if (!trimmed) return;
+      setHabitStore((prev) => addCustomHabit(prev, trimmed, colorHex));
+      notify(`Added habit "${trimmed}".`);
+    },
+    [notify],
+  );
+  const handleDeleteHabit = useCallback(
+    (habitId: string) => {
+      setHabitStore((prev) => deleteCustomHabit(prev, habitId));
+      notify("Habit removed.");
+    },
+    [notify],
+  );
+  const todayHabitKey = formatHabitDayKey(new Date());
+  const todayHabitsDoneCount = useMemo(() => {
+    const doneIds = new Set(habitStore.completions[todayHabitKey] ?? []);
+    return habitStore.habits.filter((h) => doneIds.has(h.id)).length;
+  }, [habitStore, todayHabitKey]);
+
   // Sync Tailwind .dark class on <html> and Android native StatusBar colors
   useEffect(() => {
     const root = document.documentElement;
@@ -353,8 +406,14 @@ export default function App() {
     void hideAndroidSplashScreen();
   }, []);
 
-  // Boot loader timer (6.5s staged intro transforming into the app)
+  // Boot loader timer & incoming Android Web Share Target / quick-capture deep links
   useEffect(() => {
+    const incomingShare = consumeIncomingWebShare();
+    if (incomingShare) {
+      setBooting(false);
+      setWebClipperData({ open: true, initial: incomingShare });
+      return;
+    }
     const params = new URLSearchParams(window.location.search);
     if (
       params.get("quick") === "1" ||
@@ -833,9 +892,7 @@ export default function App() {
         setShowScratchpad((v) => !v);
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setEditingNoteId(null);
-        setOverviewNoteId(null);
-        window.setTimeout(() => searchInputRef.current?.focus(), 40);
+        setShowCommandPalette((v) => !v);
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "n") {
         e.preventDefault();
         void handleCreateNote(
@@ -2013,7 +2070,7 @@ export default function App() {
 
   const ambientMood: "notes" | "reminders" | "focus" = useMemo(() => {
     if (showSoundscapes || timerRunning) return "focus";
-    if (navFilter === "reminders") return "reminders";
+    if (navFilter === "reminders" || navFilter === "habits") return "reminders";
     return "notes";
   }, [showSoundscapes, timerRunning, navFilter]);
 
@@ -2312,6 +2369,7 @@ export default function App() {
     if (navFilter === "drafts") return "Drafts";
     if (navFilter === "pinned") return "Pinned";
     if (navFilter === "reminders") return "Reminders";
+    if (navFilter === "habits") return "Habit Tracker";
     if (navFilter === "encrypted") return "Encrypted Vault";
     if (navFilter === "media") return "Media & Clips";
     if (navFilter === "archived") return "Archive";
@@ -2851,6 +2909,14 @@ export default function App() {
       setShowCommandPalette(false);
       return true;
     }
+    if (showVaultTransfer) {
+      setShowVaultTransfer(false);
+      return true;
+    }
+    if (webClipperData.open) {
+      setWebClipperData({ open: false, initial: null });
+      return true;
+    }
     if (authModalMode) {
       setAuthModalMode(null);
       return true;
@@ -3164,58 +3230,79 @@ export default function App() {
           <div className="flex-1 overflow-y-auto px-3 py-3 space-y-6">
             {/* Primary views */}
             <nav className="space-y-0.5" aria-label="Library views">
-              {[
-                {
-                  id: "all" as NavFilter,
-                  label: "All Notes",
-                  icon: Layers,
-                  count: activeNotes.length,
-                },
-                {
-                  id: "drafts" as NavFilter,
-                  label: "Drafts",
-                  icon: FilePenLine,
-                  count: draftCount,
-                },
-                {
-                  id: "pinned" as NavFilter,
-                  label: "Pinned",
-                  icon: Pin,
-                  count: activeNotes.filter((n) => n.pinned).length,
-                },
-                {
-                  id: "reminders" as NavFilter,
-                  label: "Reminders",
-                  icon: CalendarClock,
-                  count: reminderCount,
-                },
-                {
-                  id: "encrypted" as NavFilter,
-                  label: "Encrypted Vault",
-                  icon: Lock,
-                  count: activeNotes.filter((n) => n.isEncrypted).length,
-                },
-                {
-                  id: "media" as NavFilter,
-                  label: "Media & Clips",
-                  icon: ImageIcon,
-                  count: activeNotes.filter((n) => n.attachments.length > 0)
-                    .length,
-                },
-                {
-                  id: "archived" as NavFilter,
-                  label: "Archive",
-                  icon: Archive,
-                  count: archivedCount,
-                },
-                {
-                  id: "trash" as NavFilter,
-                  label: "Trash",
-                  icon: Trash2,
-                  count: trashCount,
-                },
-              ].map((item) => {
+              {(
+                [
+                  {
+                    id: "all" as NavFilter,
+                    label: "All Notes",
+                    icon: Layers,
+                    count: activeNotes.length,
+                  },
+                  {
+                    id: "drafts" as NavFilter,
+                    label: "Drafts",
+                    icon: FilePenLine,
+                    count: draftCount,
+                  },
+                  {
+                    id: "pinned" as NavFilter,
+                    label: "Pinned",
+                    icon: Pin,
+                    count: activeNotes.filter((n) => n.pinned).length,
+                  },
+                  {
+                    id: "reminders" as NavFilter,
+                    label: "Reminders",
+                    icon: CalendarClock,
+                    count: reminderCount,
+                  },
+                  {
+                    id: "habits" as NavFilter,
+                    label: "Habit Tracker",
+                    icon: Flame,
+                    count: todayHabitsDoneCount,
+                    countLabel:
+                      habitStore.habits.length > 0
+                        ? `${todayHabitsDoneCount}/${habitStore.habits.length}`
+                        : undefined,
+                  },
+                  {
+                    id: "encrypted" as NavFilter,
+                    label: "Encrypted Vault",
+                    icon: Lock,
+                    count: activeNotes.filter((n) => n.isEncrypted).length,
+                  },
+                  {
+                    id: "media" as NavFilter,
+                    label: "Media & Clips",
+                    icon: ImageIcon,
+                    count: activeNotes.filter((n) => n.attachments.length > 0)
+                      .length,
+                  },
+                  {
+                    id: "archived" as NavFilter,
+                    label: "Archive",
+                    icon: Archive,
+                    count: archivedCount,
+                  },
+                  {
+                    id: "trash" as NavFilter,
+                    label: "Trash",
+                    icon: Trash2,
+                    count: trashCount,
+                  },
+                ] as Array<{
+                  id: NavFilter;
+                  label: string;
+                  icon: typeof Layers;
+                  count: number;
+                  countLabel?: string;
+                }>
+              ).map((item) => {
                 const active = !editingNoteId && navFilter === item.id;
+                const trailingCount =
+                  item.countLabel ??
+                  (item.count > 0 ? String(item.count) : null);
                 return (
                   <button
                     key={item.id}
@@ -3235,9 +3322,9 @@ export default function App() {
                       <item.icon className="h-4 w-4 shrink-0 opacity-80" />
                       <span className="truncate">{item.label}</span>
                     </span>
-                    {item.count > 0 && (
+                    {trailingCount && (
                       <span className="text-xs opacity-65 tabular-nums">
-                        {item.count}
+                        {trailingCount}
                       </span>
                     )}
                   </button>
@@ -3611,6 +3698,30 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => {
+                  setWebClipperData({ open: true, initial: null });
+                  setMobileMenuOpen(false);
+                }}
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
+              >
+                <ClipboardPaste className="h-4 w-4 shrink-0 opacity-80" />
+                <span className="truncate">Web &amp; Text Clipper</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowVaultTransfer(true);
+                  setMobileMenuOpen(false);
+                }}
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
+              >
+                <QrCode className="h-4 w-4 shrink-0 opacity-80" />
+                <span className="truncate">QR &amp; .echovault Sync</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
                   setShowSoundscapes(true);
                   setMobileMenuOpen(false);
                 }}
@@ -3917,15 +4028,16 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setShowCommandPalette(true)}
-                    title="Command Palette (Ctrl+Shift+P)"
+                    title="Quick-Capture Command Palette (Ctrl+K or Ctrl+Shift+P)"
                     aria-label="Open Command Palette"
-                    className="hidden lg:inline-flex p-2 rounded-lg border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/8 transition-colors cursor-pointer shrink-0"
+                    className="inline-flex p-2 rounded-lg border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/8 transition-colors cursor-pointer shrink-0"
                   >
                     <Command className="h-4 w-4" />
                   </button>
 
                   {/* Bulk select toggle */}
                   {navFilter !== "reminders" &&
+                    navFilter !== "habits" &&
                     viewMode !== "graph" &&
                     viewMode !== "calendar" &&
                     filteredNotes.length > 0 && (
@@ -3948,7 +4060,7 @@ export default function App() {
                     )}
 
                   {/* Fluid View Mode Segmented Switcher */}
-                  {navFilter !== "reminders" && (
+                  {navFilter !== "reminders" && navFilter !== "habits" && (
                     <div className="hidden sm:flex items-center gap-0.5 p-0.5 rounded-lg border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.04]">
                       {(
                         [
@@ -4096,6 +4208,18 @@ export default function App() {
                         }
                         return;
                       }
+                      if (navFilter === "habits") {
+                        const input =
+                          document.getElementById("new-habit-input");
+                        if (input instanceof HTMLInputElement) {
+                          input.scrollIntoView({
+                            behavior: "smooth",
+                            block: "center",
+                          });
+                          input.focus();
+                        }
+                        return;
+                      }
                       void handleCreateNote(
                         navFilter.startsWith("cat:")
                           ? navFilter.slice(4)
@@ -4111,9 +4235,11 @@ export default function App() {
                     <span>
                       {navFilter === "reminders"
                         ? "New Reminder"
-                        : navFilter === "drafts"
-                          ? "New Draft"
-                          : "New Note"}
+                        : navFilter === "habits"
+                          ? "New Habit"
+                          : navFilter === "drafts"
+                            ? "New Draft"
+                            : "New Note"}
                     </span>
                   </button>
                 </div>
@@ -4370,6 +4496,12 @@ export default function App() {
                                 ? "active reminder"
                                 : "active reminders"}
                             </>
+                          ) : navFilter === "habits" ? (
+                            <>
+                              {todayHabitsDoneCount} of{" "}
+                              {habitStore.habits.length} completed today ·
+                              synced with Calendar
+                            </>
                           ) : (
                             <>
                               {filteredNotes.length}{" "}
@@ -4497,7 +4629,7 @@ export default function App() {
                   )}
 
                   {/* Mobile & Narrow-Screen Fluid View Switcher (Phones < 640px) */}
-                  {navFilter !== "reminders" && (
+                  {navFilter !== "reminders" && navFilter !== "habits" && (
                     <div className="sm:hidden -mx-4 px-4 mb-5 overflow-x-auto no-scrollbar no-print">
                       <div className="inline-flex items-center gap-1 p-1 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.04]">
                         {(
@@ -4727,7 +4859,7 @@ export default function App() {
                     </div>
                   )}
 
-                  {/* Dedicated Reminders View / Graph / Kanban Board / Calendar / Stacked Decks */}
+                  {/* Dedicated Reminders / Habit Tracker / Graph / Kanban Board / Calendar / Stacked Decks */}
                   {navFilter === "reminders" ? (
                     <RemindersView
                       notes={liveNotes}
@@ -4758,6 +4890,17 @@ export default function App() {
                       onToggleNotifications={handleToggleDesktopNotifications}
                       onTestPopup={handleTestReminderPopup}
                       onNotify={notify}
+                    />
+                  ) : navFilter === "habits" ? (
+                    <HabitTrackerView
+                      habitStore={habitStore}
+                      onToggleHabit={handleToggleHabit}
+                      onAddHabit={handleAddHabit}
+                      onDeleteHabit={handleDeleteHabit}
+                      onOpenCalendar={() => {
+                        setNavFilter("all");
+                        setViewMode("calendar");
+                      }}
                     />
                   ) : viewMode === "graph" ? (
                     <KnowledgeGraph
@@ -4801,12 +4944,19 @@ export default function App() {
                     <CalendarNotesView
                       notes={liveNotes.filter((n) => !n.archived)}
                       customPalettes={customPalettes}
+                      habitStore={habitStore}
+                      onToggleHabit={handleToggleHabit}
+                      onAddHabit={handleAddHabit}
+                      onDeleteHabit={handleDeleteHabit}
                       onSelectNote={(n) =>
                         isDedicatedReminderOrTodo(n)
                           ? openReminderOrTodoEditor(n)
                           : setOverviewNoteId(n.id)
                       }
                       onOpenDailyNote={handleOpenDailyNote}
+                      onUpdateNote={(n) => void commitNote(n, true)}
+                      onNotify={notify}
+                      isDark={isDark}
                     />
                   ) : (
                     <StackedNoteDecks
@@ -4955,6 +5105,18 @@ export default function App() {
                         }
                         return;
                       }
+                      if (navFilter === "habits") {
+                        const input =
+                          document.getElementById("new-habit-input");
+                        if (input instanceof HTMLInputElement) {
+                          input.scrollIntoView({
+                            behavior: "smooth",
+                            block: "center",
+                          });
+                          input.focus();
+                        }
+                        return;
+                      }
                       void handleCreateNote(
                         navFilter.startsWith("cat:")
                           ? navFilter.slice(4)
@@ -4967,7 +5129,13 @@ export default function App() {
                     className="flex flex-col items-center justify-center min-h-[44px] rounded-xl bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] text-[10.5px] font-bold shadow-sm cursor-pointer"
                   >
                     <Plus className="h-4.5 w-4.5 mb-0.5" />
-                    <span>{navFilter === "reminders" ? "Remind" : "New"}</span>
+                    <span>
+                      {navFilter === "reminders"
+                        ? "Remind"
+                        : navFilter === "habits"
+                          ? "Habit"
+                          : "New"}
+                    </span>
                   </motion.button>
                 </div>
               </nav>
@@ -5056,21 +5224,74 @@ export default function App() {
           )}
         </AnimatePresence>
 
-        {/* Global Command Palette (Ctrl+Shift+P) */}
+        {/* Global Quick-Capture Command Palette (Ctrl+K / Ctrl+Shift+P) */}
         <AnimatePresence>
           {showCommandPalette && (
             <CommandPalette
               notes={notes}
+              folders={folders}
               isDark={isDark}
               hasVaultPin={Boolean(localProfile.pinHash)}
-              onNewNote={() => void handleCreateNote("Ideas", "", "", false)}
+              pomodoroWorkMinutes={localProfile.pomodoroWorkMinutes ?? 25}
+              onNewNote={(initialTitle) =>
+                void handleCreateNote(
+                  navFilter.startsWith("cat:") ? navFilter.slice(4) : "Ideas",
+                  initialTitle ?? "",
+                  "",
+                  false,
+                )
+              }
               onNewDraft={() => void handleCreateNote("Ideas", "", "", true)}
+              onQuickTask={(rawInput) => {
+                const parsed = parseNaturalReminderInput(rawInput, folders);
+                const matchedFolder = parsed.category
+                  ? folders.find(
+                      (f) =>
+                        f.name.toLowerCase() === parsed.category!.toLowerCase(),
+                    )
+                  : undefined;
+                const category =
+                  matchedFolder?.name ?? parsed.category ?? "Work";
+                const dueAt = parsed.dueAt ?? Date.now() + 60 * 60_000;
+                void handleCreateReminder({
+                  title: parsed.cleanTitle || rawInput.trim(),
+                  details: "- [ ] ",
+                  dueAt,
+                  color: matchedFolder?.color ?? "cobalt",
+                  recurrence: parsed.recurrence ?? "none",
+                  category,
+                  notificationTone: localProfile.notificationTone ?? "chime",
+                  notifyBeforeMinutes:
+                    localProfile.defaultReminderLeadMinutes ?? 10,
+                });
+              }}
+              onLaunchFocusSprint={() => {
+                const mins = localProfile.pomodoroWorkMinutes ?? 25;
+                setTimerLabel("Pomodoro");
+                setTimerTotal(mins * 60);
+                setTimerSeconds(mins * 60);
+                setTimerRunning(true);
+                setShowSoundscapes(true);
+                notify(`${mins}m focus sprint started.`);
+              }}
               onOpenTemplates={() => setShowTemplates(true)}
               onOpenNewFolder={() =>
                 setFolderModalState({ open: true, editing: null })
               }
               onOpenScratchpad={() => setShowScratchpad((v) => !v)}
               onOpenImport={() => setShowImportModal(true)}
+              onOpenWebClipper={() =>
+                setWebClipperData({ open: true, initial: null })
+              }
+              onOpenVaultTransfer={() => setShowVaultTransfer(true)}
+              onOpenReminders={() => {
+                setEditingNoteId(null);
+                setNavFilter("reminders");
+              }}
+              onOpenHabits={() => {
+                setEditingNoteId(null);
+                setNavFilter("habits");
+              }}
               onOpenGraph={() => {
                 setEditingNoteId(null);
                 setViewMode("graph");
@@ -5087,6 +5308,14 @@ export default function App() {
                 setEditingNoteId(null);
                 setViewMode("stacked");
               }}
+              onOpenGrid={() => {
+                setEditingNoteId(null);
+                setViewMode("grid");
+              }}
+              onOpenList={() => {
+                setEditingNoteId(null);
+                setViewMode("list");
+              }}
               onOpenFlashcards={handleOpenGlobalFlashcards}
               onOpenSoundscapes={() => setShowSoundscapes(true)}
               onOpenThink={() => setThinkTarget({ note: null, content: "" })}
@@ -5100,6 +5329,37 @@ export default function App() {
                 setOverviewNoteId(n.id);
               }}
               onClose={() => setShowCommandPalette(false)}
+            />
+          )}
+        </AnimatePresence>
+
+        {/* Cross-Device QR & Encrypted .echovault Transfer Modal */}
+        <AnimatePresence>
+          {showVaultTransfer && (
+            <VaultTransferModal
+              notes={notes}
+              folders={folders}
+              customPalettes={customPalettes}
+              onImportVault={handleImportVault}
+              onNotify={notify}
+              onClose={() => setShowVaultTransfer(false)}
+            />
+          )}
+        </AnimatePresence>
+
+        {/* Smart Markdown Clipper & Android Share Target Modal */}
+        <AnimatePresence>
+          {webClipperData.open && (
+            <WebClipperModal
+              initialClip={webClipperData.initial}
+              folders={folders}
+              onSaveClip={({ title, content, category, tags, asDraft }) => {
+                void handleCreateNote(category, title, content, asDraft, {
+                  tags,
+                });
+                notify(`Saved clip "${title}".`);
+              }}
+              onClose={() => setWebClipperData({ open: false, initial: null })}
             />
           )}
         </AnimatePresence>
