@@ -22,6 +22,10 @@ try {
 }
 
 const DESKTOP_DEFAULT_PORT = 47910;
+const GITHUB_RELEASES_URL =
+  "https://github.com/octesybd/echo-flow-notebook/releases/latest";
+
+const isPortableBuild = Boolean(process.env.PORTABLE_EXECUTABLE_DIR);
 
 let mainWindow = null;
 let serverInstance = null;
@@ -29,7 +33,10 @@ let tray = null;
 let isQuitting = false;
 let trayHintShown = false;
 let updateDownloaded = false;
+let latestKnownUpdateVersion = "";
+let updaterInitialized = false;
 let ipcRegistered = false;
+let currentPreloadPath = "";
 let currentPopupPreloadPath = "";
 let currentIconPath = undefined;
 
@@ -50,19 +57,47 @@ if (process.platform === "win32") {
   app.setAppUserModelId("com.octesy.echoflow");
 }
 
-function isNewerVersion(remote, local) {
-  const parse = (v) =>
-    String(v || "0.0.0")
-      .replace(/^v/i, "")
-      .split(".")
-      .map((n) => parseInt(n, 10) || 0);
-  const a = parse(remote);
-  const b = parse(local);
-  for (let i = 0; i < Math.max(a.length, b.length); i += 1) {
-    if ((a[i] || 0) > (b[i] || 0)) return true;
-    if ((a[i] || 0) < (b[i] || 0)) return false;
+function isAutoUpdateSupported() {
+  return Boolean(
+    autoUpdater && app.isPackaged && !process.env.PORTABLE_EXECUTABLE_DIR,
+  );
+}
+
+function parseSemver(version) {
+  const cleaned = String(version || "")
+    .trim()
+    .replace(/^v/i, "")
+    .split("-")[0];
+  const parts = cleaned.split(".").map((n) => parseInt(n, 10));
+  if (parts.length === 0 || parts.some((n) => !Number.isFinite(n))) {
+    return [0, 0, 0];
+  }
+  while (parts.length < 3) parts.push(0);
+  return parts.slice(0, 3);
+}
+
+function isNewerVersion(remoteVersion, currentVersion) {
+  const r = parseSemver(remoteVersion);
+  const c = parseSemver(currentVersion);
+  for (let i = 0; i < 3; i += 1) {
+    if (r[i] > c[i]) return true;
+    if (r[i] < c[i]) return false;
   }
   return false;
+}
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function safeHexColor(value, fallback = "#F5B82E") {
+  const s = String(value || "").trim();
+  return /^#[0-9a-fA-F]{3,8}$/.test(s) ? s : fallback;
 }
 
 function showMainWindow() {
@@ -104,621 +139,605 @@ function showFatalAndExit(title, err) {
   const details =
     err instanceof Error ? `${err.message}\n\n${err.stack || ""}` : String(err);
   try {
-    const logPath = path.join(app.getPath("userData"), "startup-error.log");
+    const logDir = app.getPath("userData");
+    fs.mkdirSync(logDir, { recursive: true });
     fs.writeFileSync(
-      logPath,
-      `${new Date().toISOString()}\n${details}\n`,
+      path.join(logDir, "echoflow-error.log"),
+      `[${new Date().toISOString()}] ${title}\n${details}\n`,
       "utf-8",
     );
   } catch {
-    // Ignore log write failure
+    // Ignore log write errors
   }
-  dialog.showErrorBox(title, details.slice(0, 1500));
+  try {
+    dialog.showErrorBox(title, details.slice(0, 1200));
+  } catch {
+    // Ignore dialog errors during exit
+  }
   isQuitting = true;
   closeAllPopups();
   stopServer();
   app.exit(1);
 }
 
+function resolveIconPath() {
+  const candidates = [
+    path.join(__dirname, "..", "public", "pwa-512x512.png"),
+    path.join(app.getAppPath(), "public", "pwa-512x512.png"),
+    path.join(app.getAppPath(), "dist", "pwa-512x512.png"),
+    path.join(__dirname, "..", "public", "icon.ico"),
+  ];
+  for (const candidate of candidates) {
+    try {
+      if (fs.existsSync(candidate)) {
+        const img = nativeImage.createFromPath(candidate);
+        if (!img.isEmpty()) {
+          return candidate;
+        }
+      }
+    } catch {
+      // Continue checking candidates
+    }
+  }
+  return undefined;
+}
+
 function ensurePreloadScripts() {
-  const userData = app.getPath("userData");
-  const mainPreloadPath = path.join(userData, "echoflow-preload.cjs");
-  const popupPreloadPath = path.join(userData, "echoflow-popup-preload.cjs");
+  const preloadDir = path.join(app.getPath("userData"), "preloads");
+  fs.mkdirSync(preloadDir, { recursive: true });
 
-  const mainPreloadCode = `
-const { contextBridge, ipcRenderer } = require("electron");
-contextBridge.exposeInMainWorld("echoDesktop", {
-  isElectron: true,
-  showReminderPopup: (payload) => ipcRenderer.send("echoflow:reminder-popup", payload),
-  dismissReminderPopup: (key) => ipcRenderer.send("echoflow:reminder-dismiss", key),
-  onReminderAction: (cb) => {
-    const listener = (_event, data) => cb(data);
-    ipcRenderer.on("echoflow:reminder-action", listener);
-    return () => ipcRenderer.removeListener("echoflow:reminder-action", listener);
-  },
-  getAutoLaunch: () => ipcRenderer.invoke("echoflow:get-auto-launch"),
-  setAutoLaunch: (enabled) => ipcRenderer.invoke("echoflow:set-auto-launch", enabled),
-  pickMirrorFolder: () => ipcRenderer.invoke("echoflow:pick-mirror-folder"),
-  syncMirrorVault: (folderPath, files) =>
-    ipcRenderer.invoke("echoflow:sync-mirror-vault", { folderPath, files }),
-  onQuickCapture: (cb) => {
-    const listener = () => cb();
-    ipcRenderer.on("echoflow:quick-capture", listener);
-    return () => ipcRenderer.removeListener("echoflow:quick-capture", listener);
-  },
-  checkForUpdates: () => ipcRenderer.invoke("echoflow:check-updates"),
-  installUpdate: () => ipcRenderer.invoke("echoflow:install-update"),
-});
-`.trim();
+  const mainPreload = [
+    'const { contextBridge, ipcRenderer } = require("electron");',
+    'contextBridge.exposeInMainWorld("echoDesktop", {',
+    "  isElectron: true,",
+    "  showReminderPopup: (payload) => ipcRenderer.send('echo:show-reminder-popup', payload),",
+    "  dismissReminderPopup: (key) => ipcRenderer.send('echo:dismiss-reminder-popup', key),",
+    "  onReminderAction: (cb) => {",
+    "    if (typeof cb !== 'function') return () => {};",
+    "    const listener = (_event, action) => cb(action);",
+    "    ipcRenderer.on('echo:reminder-action', listener);",
+    "    return () => ipcRenderer.removeListener('echo:reminder-action', listener);",
+    "  },",
+    "  getAutoLaunch: () => ipcRenderer.invoke('echo:get-auto-launch'),",
+    "  setAutoLaunch: (enabled) => ipcRenderer.invoke('echo:set-auto-launch', Boolean(enabled)),",
+    "  pickMirrorFolder: () => ipcRenderer.invoke('echo:pick-mirror-folder'),",
+    "  syncMirrorVault: (folderPath, files) => ipcRenderer.invoke('echo:sync-mirror-vault', folderPath, files),",
+    "  onQuickCapture: (cb) => {",
+    "    if (typeof cb !== 'function') return () => {};",
+    "    const listener = () => cb();",
+    "    ipcRenderer.on('echo:quick-capture', listener);",
+    "    return () => ipcRenderer.removeListener('echo:quick-capture', listener);",
+    "  },",
+    "  checkForUpdates: () => ipcRenderer.invoke('echo:check-for-updates'),",
+    "  installUpdate: () => ipcRenderer.invoke('echo:install-update'),",
+    "});",
+    "",
+  ].join("\n");
 
-  const popupPreloadCode = `
-const { contextBridge, ipcRenderer } = require("electron");
-contextBridge.exposeInMainWorld("echoPopupBridge", {
-  sendAction: (data) => ipcRenderer.send("echoflow:popup-button", data),
-});
-`.trim();
+  const popupPreload = [
+    'const { contextBridge, ipcRenderer } = require("electron");',
+    'contextBridge.exposeInMainWorld("echoPopup", {',
+    "  sendAction: (action, snoozeMinutes) => ipcRenderer.send('echo:popup-action', { action, snoozeMinutes }),",
+    "});",
+    "",
+  ].join("\n");
 
-  fs.writeFileSync(mainPreloadPath, mainPreloadCode, "utf-8");
-  fs.writeFileSync(popupPreloadPath, popupPreloadCode, "utf-8");
-  return { mainPreloadPath, popupPreloadPath };
+  currentPreloadPath = path.join(preloadDir, "echo-preload.cjs");
+  currentPopupPreloadPath = path.join(preloadDir, "echo-popup-preload.cjs");
+
+  fs.writeFileSync(currentPreloadPath, mainPreload, "utf-8");
+  fs.writeFileSync(currentPopupPreloadPath, popupPreload, "utf-8");
 }
 
-function escapeHtml(str) {
-  return String(str || "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
-function layoutPopups() {
-  const workArea = screen.getPrimaryDisplay().workArea;
-  const gap = 12;
+function repositionPopups() {
+  const display = screen.getPrimaryDisplay();
+  const { x, y, width, height } = display.workArea;
+  const gap = 10;
   let offsetY = 16;
 
-  const entries = Array.from(popupWindows.values()).reverse();
-  for (const win of entries) {
+  for (const win of popupWindows.values()) {
     if (!win || win.isDestroyed()) continue;
     const [w, h] = win.getSize();
-    const x = Math.round(workArea.x + workArea.width - w - 16);
-    const y = Math.round(workArea.y + workArea.height - h - offsetY);
-    win.setPosition(x, Math.max(workArea.y + 8, y), false);
+    const posX = Math.round(x + width - w - 16);
+    const posY = Math.round(y + height - h - offsetY);
+    win.setPosition(posX, posY, false);
     offsetY += h + gap;
   }
 }
 
-function closePopupByKey(key) {
+function dismissPopup(key) {
   const win = popupWindows.get(key);
-  if (win && !win.isDestroyed()) {
-    win.close();
-  }
   popupWindows.delete(key);
-  layoutPopups();
+  if (win && !win.isDestroyed()) {
+    try {
+      win.destroy();
+    } catch {
+      // Ignore close errors
+    }
+  }
+  repositionPopups();
 }
 
-function buildPopupHtml(payload) {
-  const isDark = payload.isDark !== false;
-  const bg = isDark ? "#151922" : "#FFFFFF";
-  const fg = isDark ? "#F3F4F6" : "#111827";
-  const muted = isDark ? "#9CA3AF" : "#4B5563";
-  const border = isDark ? "rgba(255,255,255,0.14)" : "rgba(17,24,39,0.12)";
-  const btnBg = isDark ? "rgba(255,255,255,0.08)" : "rgba(17,24,39,0.06)";
-  const swatch = /^#[0-9a-fA-F]{3,8}$/.test(payload.swatch || "")
-    ? payload.swatch
-    : "#E5A235";
+function showReminderPopup(payload) {
+  if (!payload || !payload.key || !currentPopupPreloadPath) return;
 
-  const dueDate = new Date(payload.dueAt || Date.now());
-  const dueStr = dueDate.toLocaleTimeString([], {
-    hour: "numeric",
-    minute: "2-digit",
-  });
-  const minsLeft = Math.max(
-    1,
-    Math.round(((payload.dueAt || Date.now()) - Date.now()) / 60000),
-  );
+  const key = String(payload.key);
+  const noteId = String(payload.noteId || "");
+  if (popupWindows.has(key)) {
+    dismissPopup(key);
+  }
+
+  const isDark = Boolean(payload.isDark);
+  const bg = isDark ? "#171A21" : "#FFFFFF";
+  const fg = isDark ? "#F1F3F5" : "#14161A";
+  const muted = isDark ? "#9CA3AF" : "#5B6472";
+  const border = isDark ? "rgba(255,255,255,0.12)" : "rgba(20,22,26,0.12)";
+  const btnBg = isDark ? "rgba(255,255,255,0.08)" : "rgba(20,22,26,0.06)";
+  const swatch = safeHexColor(payload.swatch);
+
   const badgeText =
-    payload.phase === "due"
-      ? `Due Now · ${dueStr}`
-      : `In ${minsLeft || payload.leadMinutes || 5}m · ${dueStr}`;
-  const badgeBg =
-    payload.phase === "due" ? "rgba(244,63,94,0.18)" : "rgba(245,158,11,0.20)";
-  const badgeFg = payload.phase === "due" ? "#F43F5E" : "#F59E0B";
+    payload.phase === "early"
+      ? `In ${Math.max(1, Number(payload.leadMinutes) || 10)}m`
+      : "Due now";
+  const title = escapeHtml(payload.title || "EchoFlow Reminder");
+  const preview = payload.isEncrypted
+    ? "Encrypted note — open EchoFlow to unlock."
+    : escapeHtml(payload.preview || "Open EchoFlow to view details.");
+  const category = escapeHtml(payload.category || "Reminder");
 
-  const safeData = JSON.stringify({
-    key: String(payload.key || ""),
-    noteId: String(payload.noteId || ""),
-  }).replace(/</g, "\\u003c");
-
-  return `<!DOCTYPE html>
+  const html = `<!doctype html>
 <html>
 <head>
 <meta charset="utf-8" />
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
-  html, body { width: 100%; height: 100%; background: ${bg}; color: ${fg}; overflow: hidden; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: transparent; color: ${fg}; user-select: none;
+  }
   .card {
     width: 100%; height: 100%;
+    background: ${bg};
     border: 1px solid ${border};
-    border-left: 5px solid ${swatch};
-    padding: 13px 14px;
+    border-left: 4px solid ${swatch};
+    border-radius: 14px;
+    padding: 12px 14px;
     display: flex; flex-direction: column; justify-content: space-between;
   }
   .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .meta { display: flex; align-items: center; gap: 6px; min-width: 0; }
-  .badge {
-    font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px;
-    background: ${badgeBg}; color: ${badgeFg}; white-space: nowrap;
+  .meta { font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: ${swatch}; }
+  .close {
+    border: 0; background: transparent; color: ${muted}; cursor: pointer;
+    font-size: 16px; line-height: 1; padding: 2px 4px;
   }
-  .cat { font-size: 11px; color: ${muted}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .close-btn {
-    border: none; background: transparent; color: ${muted}; cursor: pointer;
-    font-size: 16px; line-height: 1; padding: 2px 6px; border-radius: 6px;
-  }
-  .close-btn:hover { background: ${btnBg}; color: ${fg}; }
-  .title {
-    margin-top: 6px; font-size: 14px; font-weight: 700; line-height: 1.3;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  }
-  .preview {
-    margin-top: 4px; font-size: 12px; color: ${muted}; line-height: 1.4;
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  }
-  .actions {
-    margin-top: 10px; padding-top: 8px; border-top: 1px solid ${border};
-    display: flex; align-items: center; justify-content: space-between; gap: 6px;
-  }
-  .left-btns, .right-btns { display: flex; align-items: center; gap: 6px; }
+  .title { font-size: 13.5px; font-weight: 700; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .preview { font-size: 11.5px; color: ${muted}; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .actions { display: flex; gap: 6px; margin-top: 10px; }
   button.act {
-    border: 1px solid ${border}; background: ${btnBg}; color: ${fg};
-    padding: 5px 9px; border-radius: 7px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+    flex: 1; border: 1px solid ${border}; background: ${btnBg}; color: ${fg};
+    border-radius: 8px; padding: 6px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
   }
-  button.act:hover { opacity: 0.88; }
-  button.primary {
-    border: none; background: ${swatch}; color: #14161A; font-weight: 700;
-  }
+  button.primary { background: ${swatch}; border-color: ${swatch}; color: #111318; }
 </style>
 </head>
 <body>
   <div class="card">
     <div>
       <div class="top">
-        <div class="meta">
-          <span class="badge">${escapeHtml(badgeText)}</span>
-          <span class="cat">${escapeHtml(payload.category || "Reminder")}</span>
-        </div>
-        <button class="close-btn" onclick="act('dismiss')" title="Dismiss">&times;</button>
+        <span class="meta">${category} · ${escapeHtml(badgeText)}</span>
+        <button class="close" id="btnDismiss" title="Dismiss">&times;</button>
       </div>
-      <div class="title">${escapeHtml(payload.title || "Scheduled Reminder")}</div>
-      ${payload.preview ? `<div class="preview">${escapeHtml(payload.preview)}</div>` : ""}
+      <div class="title">${title}</div>
+      <div class="preview">${preview}</div>
     </div>
     <div class="actions">
-      <div class="left-btns">
-        <button class="act primary" onclick="act('open')">Open Reminder</button>
-        <button class="act" onclick="act('done')">Done</button>
-      </div>
-      <div class="right-btns">
-        <button class="act" onclick="act('snooze', 5)">+5m</button>
-        <button class="act" onclick="act('snooze', 10)">+10m</button>
-      </div>
+      <button class="act primary" id="btnOpen">Open</button>
+      <button class="act" id="btnDone">Done</button>
+      <button class="act" id="btnSnooze">10m</button>
     </div>
   </div>
   <script>
-    const META = ${safeData};
-    function act(action, snoozeMinutes) {
-      if (window.echoPopupBridge) {
-        window.echoPopupBridge.sendAction({
-          key: META.key,
-          noteId: META.noteId,
-          action: action,
-          snoozeMinutes: snoozeMinutes,
-        });
-      }
-    }
+    document.getElementById("btnOpen").addEventListener("click", () => window.echoPopup.sendAction("open"));
+    document.getElementById("btnDone").addEventListener("click", () => window.echoPopup.sendAction("done"));
+    document.getElementById("btnSnooze").addEventListener("click", () => window.echoPopup.sendAction("snooze", 10));
+    document.getElementById("btnDismiss").addEventListener("click", () => window.echoPopup.sendAction("dismiss"));
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") window.echoPopup.sendAction("dismiss");
+    });
   </script>
 </body>
 </html>`;
-}
 
-function showDesktopPopupWindow(payload, popupPreloadPath, iconPath) {
-  if (!payload || !payload.key) return;
-  if (popupWindows.has(payload.key)) {
-    closePopupByKey(payload.key);
-  }
-
-  if (popupWindows.size >= 3) {
-    const oldestKey = popupWindows.keys().next().value;
-    if (oldestKey) closePopupByKey(oldestKey);
-  }
-
-  const hasPreview = Boolean(payload.preview && payload.preview.trim());
-  const width = 376;
-  const height = hasPreview ? 156 : 124;
-
-  const popup = new BrowserWindow({
-    width,
-    height,
+  const win = new BrowserWindow({
+    width: 340,
+    height: 136,
     frame: false,
+    transparent: true,
     resizable: false,
+    movable: false,
     minimizable: false,
     maximizable: false,
-    alwaysOnTop: true,
     skipTaskbar: true,
-    focusable: true,
+    alwaysOnTop: true,
+    focusable: false,
     show: false,
-    icon: iconPath,
-    backgroundColor: payload.isDark !== false ? "#151922" : "#FFFFFF",
     webPreferences: {
-      preload: popupPreloadPath,
+      preload: currentPopupPreloadPath,
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: false,
     },
   });
 
-  popup.setAlwaysOnTop(true, "screen-saver");
-  popup.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-  popupWindows.set(payload.key, popup);
-  layoutPopups();
+  win.__echoMeta = { key, noteId };
+  popupWindows.set(key, win);
 
-  popup.loadURL(
-    "data:text/html;charset=utf-8," +
-      encodeURIComponent(buildPopupHtml(payload)),
-  );
-  popup.once("ready-to-show", () => {
-    if (!popup.isDestroyed()) {
-      popup.showInactive();
+  win.on("closed", () => {
+    popupWindows.delete(key);
+    repositionPopups();
+  });
+
+  win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+  win.once("ready-to-show", () => {
+    if (win.isDestroyed()) return;
+    repositionPopups();
+    win.showInactive();
+  });
+}
+
+function setupAutoUpdater() {
+  if (!isAutoUpdateSupported() || updaterInitialized) return;
+  updaterInitialized = true;
+
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+
+  autoUpdater.on("update-available", (info) => {
+    const version = info && info.version ? String(info.version) : "";
+    if (!isNewerVersion(version, app.getVersion())) return;
+    latestKnownUpdateVersion = version;
+    if (Notification.isSupported()) {
+      new Notification({
+        title: `EchoFlow v${version} Available`,
+        body: "Downloading update in the background. You can install it from Settings → About.",
+        icon: currentIconPath,
+      }).show();
     }
   });
-  popup.on("closed", () => {
-    popupWindows.delete(payload.key);
-    layoutPopups();
-  });
-}
 
-function resolveBundledServerEntry() {
-  const candidates = [
-    path.join(__dirname, "server.bundle.cjs"),
-    path.join(__dirname, "..", "dist-server", "server.bundle.cjs"),
-    path.join(app.getAppPath(), "dist-server", "server.bundle.cjs"),
-  ];
-  for (const p of candidates) {
-    if (fs.existsSync(p)) return p;
-  }
-  return null;
-}
-
-function resolveDistDir() {
-  const candidates = [
-    path.join(__dirname, "..", "dist"),
-    path.join(app.getAppPath(), "dist"),
-    process.resourcesPath
-      ? path.join(process.resourcesPath, "app", "dist")
-      : "",
-    process.resourcesPath ? path.join(process.resourcesPath, "dist") : "",
-  ].filter(Boolean);
-  for (const dir of candidates) {
-    if (fs.existsSync(path.join(dir, "index.html"))) {
-      return dir;
+  autoUpdater.on("update-downloaded", (info) => {
+    const version = info && info.version ? String(info.version) : "";
+    if (!isNewerVersion(version, app.getVersion())) return;
+    updateDownloaded = true;
+    latestKnownUpdateVersion = version;
+    if (Notification.isSupported()) {
+      const note = new Notification({
+        title: `EchoFlow v${version} Ready`,
+        body: "Restart EchoFlow from Settings → About (or quit the app) to finish installing.",
+        icon: currentIconPath,
+      });
+      note.on("click", showMainWindow);
+      note.show();
     }
-  }
-  return path.join(__dirname, "..", "dist");
-}
+  });
 
-function resolveIconPath() {
-  const candidates = [
-    path.join(__dirname, "icon.ico"),
-    path.join(__dirname, "..", "build", "icon.ico"),
-    path.join(app.getAppPath(), "build", "icon.ico"),
-    path.join(__dirname, "..", "public", "pwa-512x512.png"),
-    path.join(app.getAppPath(), "public", "pwa-512x512.png"),
-  ];
-  for (const p of candidates) {
-    if (fs.existsSync(p)) return p;
-  }
-  return undefined;
-}
+  autoUpdater.on("error", () => {
+    // Fail quietly when offline or rate-limited
+  });
 
-function createTray(iconPath) {
-  if (tray) return;
-  const img = iconPath
-    ? nativeImage.createFromPath(iconPath).resize({ width: 16, height: 16 })
-    : nativeImage.createEmpty();
-  tray = new Tray(img);
-  tray.setToolTip("EchoFlow — Powered by Octesy");
-
-  const menu = Menu.buildFromTemplate([
-    { label: "Open EchoFlow", click: () => showMainWindow() },
-    {
-      label: "Quick Capture (Ctrl+Shift+Space)",
-      click: () => {
-        showMainWindow();
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          mainWindow.webContents.send("echoflow:quick-capture");
-        }
-      },
-    },
-    { type: "separator" },
-    {
-      label: "Quit EchoFlow",
-      click: () => {
-        isQuitting = true;
-        closeAllPopups();
-        stopServer();
-        app.quit();
-      },
-    },
-  ]);
-  tray.setContextMenu(menu);
-  tray.on("click", () => showMainWindow());
+  setTimeout(() => {
+    if (isAutoUpdateSupported() && !isQuitting) {
+      autoUpdater.checkForUpdates().catch(() => {});
+    }
+  }, 5000);
 }
 
 function registerIpcHandlers() {
   if (ipcRegistered) return;
   ipcRegistered = true;
 
-  ipcMain.on("echoflow:reminder-popup", (_ev, payload) => {
-    showDesktopPopupWindow(payload, currentPopupPreloadPath, currentIconPath);
+  ipcMain.on("echo:show-reminder-popup", (_event, payload) => {
+    try {
+      showReminderPopup(payload);
+    } catch {
+      // Ignore popup render errors
+    }
   });
 
-  ipcMain.on("echoflow:reminder-dismiss", (_ev, key) => {
-    if (key) closePopupByKey(String(key));
+  ipcMain.on("echo:dismiss-reminder-popup", (_event, key) => {
+    if (typeof key === "string" && key) {
+      dismissPopup(key);
+    }
   });
 
-  ipcMain.on("echoflow:popup-button", (_ev, data) => {
-    if (!data) return;
-    if (data.key) closePopupByKey(String(data.key));
-    if (data.action === "open") {
+  ipcMain.on("echo:popup-action", (event, data) => {
+    const senderWin = BrowserWindow.fromWebContents(event.sender);
+    if (!senderWin || !senderWin.__echoMeta) return;
+    const { key, noteId } = senderWin.__echoMeta;
+    const action = data && data.action ? String(data.action) : "dismiss";
+    const snoozeMinutes =
+      data && Number.isFinite(Number(data.snoozeMinutes))
+        ? Number(data.snoozeMinutes)
+        : undefined;
+
+    dismissPopup(key);
+
+    if (action === "open") {
       showMainWindow();
     }
     if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send("echoflow:reminder-action", data);
-    }
-  });
-
-  // Auto-launch at login (hidden in tray)
-  ipcMain.handle("echoflow:get-auto-launch", () => {
-    try {
-      const settings = app.getLoginItemSettings({ args: ["--hidden"] });
-      return Boolean(settings.openAtLogin);
-    } catch {
-      return false;
-    }
-  });
-
-  ipcMain.handle("echoflow:set-auto-launch", (_ev, enabled) => {
-    try {
-      const openAtLogin = Boolean(enabled);
-      app.setLoginItemSettings({
-        openAtLogin,
-        path: process.execPath,
-        args: openAtLogin ? ["--hidden"] : [],
+      mainWindow.webContents.send("echo:reminder-action", {
+        key,
+        noteId,
+        action,
+        snoozeMinutes,
       });
-      return openAtLogin;
+    }
+  });
+
+  ipcMain.handle("echo:get-auto-launch", () => {
+    if (isPortableBuild) return false;
+    try {
+      return Boolean(app.getLoginItemSettings().openAtLogin);
     } catch {
       return false;
     }
   });
 
-  // Local Markdown Mirror Vault Folder
-  ipcMain.handle("echoflow:pick-mirror-folder", async () => {
-    const res = await dialog.showOpenDialog(mainWindow || undefined, {
-      title: "Select Local Markdown Mirror Folder",
-      properties: ["openDirectory", "createDirectory"],
-    });
-    if (res.canceled || !res.filePaths || res.filePaths.length === 0) {
+  ipcMain.handle("echo:set-auto-launch", (_event, enabled) => {
+    if (isPortableBuild) return false;
+    try {
+      app.setLoginItemSettings({
+        openAtLogin: Boolean(enabled),
+        openAsHidden: true,
+      });
+      return Boolean(app.getLoginItemSettings().openAtLogin);
+    } catch {
+      return false;
+    }
+  });
+
+  ipcMain.handle("echo:pick-mirror-folder", async () => {
+    try {
+      const result = await dialog.showOpenDialog(mainWindow || undefined, {
+        title: "Choose EchoFlow Mirror Vault Folder",
+        properties: ["openDirectory", "createDirectory"],
+      });
+      if (
+        result.canceled ||
+        !result.filePaths ||
+        result.filePaths.length === 0
+      ) {
+        return null;
+      }
+      return result.filePaths[0];
+    } catch {
       return null;
     }
-    return res.filePaths[0];
   });
 
   ipcMain.handle(
-    "echoflow:sync-mirror-vault",
-    async (_ev, { folderPath, files }) => {
+    "echo:sync-mirror-vault",
+    async (_event, folderPath, files) => {
       try {
-        if (!folderPath || !Array.isArray(files)) {
-          return { ok: false, error: "Invalid mirror folder payload" };
+        if (typeof folderPath !== "string" || !folderPath.trim()) {
+          return { ok: false, error: "Invalid folder path." };
         }
-        const rootDir = path.resolve(String(folderPath));
-        if (!fs.existsSync(rootDir)) {
-          fs.mkdirSync(rootDir, { recursive: true });
+        if (!Array.isArray(files)) {
+          return { ok: false, error: "Invalid file list." };
         }
-        const keepNames = new Set();
+        const targetRoot = path.resolve(folderPath.trim());
+        fs.mkdirSync(targetRoot, { recursive: true });
+
         let count = 0;
         for (const file of files) {
-          if (!file || !file.filename) continue;
-          const safeName = path.basename(String(file.filename));
-          if (!safeName.endsWith(".md")) continue;
-          const dest = path.resolve(rootDir, safeName);
-          if (!dest.startsWith(rootDir + path.sep)) continue;
-          fs.writeFileSync(dest, String(file.content || ""), "utf-8");
-          keepNames.add(safeName);
+          if (!file || typeof file.filename !== "string") continue;
+          const safeName = path
+            .basename(file.filename)
+            .replace(/[<>:"/\\|?*\x00-\x1f]/g, "_");
+          if (!safeName || safeName === "." || safeName === "..") continue;
+          const dest = path.resolve(targetRoot, safeName);
+          if (!dest.startsWith(targetRoot + path.sep)) continue;
+          fs.writeFileSync(dest, String(file.content ?? ""), "utf-8");
           count += 1;
-        }
-        // Prune stale .md mirror files deleted inside EchoFlow
-        for (const existing of fs.readdirSync(rootDir)) {
-          if (
-            existing.endsWith(".md") &&
-            /__[a-z0-9]{4,8}\.md$/i.test(existing) &&
-            !keepNames.has(existing)
-          ) {
-            try {
-              fs.unlinkSync(path.join(rootDir, existing));
-            } catch {
-              // Ignore single file cleanup errors
-            }
-          }
         }
         return { ok: true, count };
       } catch (err) {
         return {
           ok: false,
-          error: err instanceof Error ? err.message : "Failed to mirror files",
+          error:
+            err instanceof Error
+              ? err.message
+              : "Failed to sync mirror folder.",
         };
       }
     },
   );
 
-  // In-app updater IPC (electron-updater via GitHub Releases)
-  if (autoUpdater) {
-    autoUpdater.autoDownload = true;
-    autoUpdater.autoInstallOnAppQuit = true;
-    autoUpdater.on("update-downloaded", (info) => {
-      updateDownloaded = true;
-      if (Notification.isSupported()) {
-        try {
-          new Notification({
-            title: `EchoFlow v${info?.version || ""} is ready`,
-            body: "Open Settings → About and click Install & Restart, or quit EchoFlow to update automatically.",
-          }).show();
-        } catch {
-          // Ignore notification failure
-        }
-      }
-    });
-    autoUpdater.on("error", () => {
-      // Prevent unhandled updater error dialogs when offline
-    });
-  }
-
-  ipcMain.handle("echoflow:check-updates", async () => {
-    if (!autoUpdater || !app.isPackaged) {
-      return { supported: false };
+  ipcMain.handle("echo:check-for-updates", async () => {
+    if (isPortableBuild) {
+      return {
+        supported: false,
+        error: "Auto-update is disabled in the portable build.",
+        url: GITHUB_RELEASES_URL,
+      };
     }
+    if (!isAutoUpdateSupported()) {
+      return {
+        supported: false,
+        error: "Auto-update is only available in the installed desktop app.",
+        url: GITHUB_RELEASES_URL,
+      };
+    }
+
     try {
+      setupAutoUpdater();
+      if (updateDownloaded && latestKnownUpdateVersion) {
+        return {
+          supported: true,
+          updateAvailable: true,
+          downloaded: true,
+          version: latestKnownUpdateVersion,
+          url: GITHUB_RELEASES_URL,
+        };
+      }
+
       const result = await autoUpdater.checkForUpdates();
-      const rawLatest = result?.updateInfo?.version || app.getVersion();
-      const latest = String(rawLatest).replace(/^v/i, "");
-      const current = String(app.getVersion()).replace(/^v/i, "");
-      const updateAvailable = isNewerVersion(latest, current);
+      const remoteVersion =
+        result && result.updateInfo && result.updateInfo.version
+          ? String(result.updateInfo.version)
+          : "";
+      const hasUpdate = isNewerVersion(remoteVersion, app.getVersion());
+
       return {
         supported: true,
-        updateAvailable,
-        downloaded: updateDownloaded,
-        version: latest,
+        updateAvailable: hasUpdate,
+        downloaded: hasUpdate && updateDownloaded,
+        version: remoteVersion || app.getVersion(),
+        url: GITHUB_RELEASES_URL,
       };
     } catch (err) {
       return {
-        supported: true,
-        error: err instanceof Error ? err.message : "Update check failed",
+        supported: false,
+        error: err instanceof Error ? err.message : "Update check failed.",
+        url: GITHUB_RELEASES_URL,
       };
     }
   });
 
-  ipcMain.handle("echoflow:install-update", () => {
-    if (autoUpdater && updateDownloaded) {
-      isQuitting = true;
-      closeAllPopups();
-      stopServer();
-      autoUpdater.quitAndInstall(false, true);
-    }
+  ipcMain.handle("echo:install-update", async () => {
+    if (!isAutoUpdateSupported() || !updateDownloaded) return;
+    isQuitting = true;
+    globalShortcut.unregisterAll();
+    closeAllPopups();
+    stopServer();
+    setImmediate(() => {
+      try {
+        autoUpdater.quitAndInstall(false, true);
+      } catch {
+        // Ignore quitAndInstall errors
+      }
+    });
   });
 }
 
-async function createWindow() {
-  // CRITICAL: Set embedded production flags BEFORE requiring server.bundle.cjs
-  const appRoot = path.join(__dirname, "..");
+function createTray() {
+  if (tray) return;
+  try {
+    const icon = currentIconPath
+      ? nativeImage
+          .createFromPath(currentIconPath)
+          .resize({ width: 16, height: 16 })
+      : nativeImage.createEmpty();
+    tray = new Tray(icon);
+    tray.setToolTip("EchoFlow");
+
+    const menu = Menu.buildFromTemplate([
+      { label: "Open EchoFlow", click: () => showMainWindow() },
+      {
+        label: "Quick Capture (Ctrl+Shift+N)",
+        click: () => {
+          showMainWindow();
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.webContents.send("echo:quick-capture");
+          }
+        },
+      },
+      { type: "separator" },
+      {
+        label: "Quit EchoFlow",
+        click: () => {
+          isQuitting = true;
+          app.quit();
+        },
+      },
+    ]);
+
+    tray.setContextMenu(menu);
+    tray.on("click", () => showMainWindow());
+    tray.on("double-click", () => showMainWindow());
+  } catch {
+    tray = null;
+  }
+}
+
+async function startEmbeddedServer() {
   process.env.ECHOFLOW_EMBEDDED = "1";
-  process.env.NODE_ENV = "production";
-  process.env.APP_ROOT = appRoot;
-  process.env.ECHOFLOW_DIST_DIR = resolveDistDir();
   process.env.ECHOFLOW_DATA_DIR = path.join(
     app.getPath("userData"),
-    "sync-data",
+    ".echoflow-sync",
   );
+  process.env.ECHOFLOW_DIST_DIR = path.join(app.getAppPath(), "dist");
 
-  if (!serverInstance) {
-    const bundlePath = resolveBundledServerEntry();
-    if (!bundlePath) {
-      throw new Error(
-        "Missing compiled server.bundle.cjs. Run npm run desktop:exe or npm run desktop:server first.",
-      );
-    }
-
-    const serverMod = require(bundlePath);
-    const startFn =
-      typeof serverMod.startEchoFlowServer === "function"
-        ? serverMod.startEchoFlowServer
-        : serverMod.default &&
-            typeof serverMod.default.startEchoFlowServer === "function"
-          ? serverMod.default.startEchoFlowServer
-          : null;
-
-    if (!startFn) {
-      throw new Error("server.bundle.cjs did not export startEchoFlowServer");
-    }
-
-    const { server, port } = await startFn(DESKTOP_DEFAULT_PORT);
-    serverInstance = server;
-    process.env.ECHOFLOW_ACTIVE_PORT = String(port);
+  const bundlePath = path.join(__dirname, "server.bundle.cjs");
+  if (!fs.existsSync(bundlePath)) {
+    throw new Error(`Missing embedded server bundle at ${bundlePath}`);
   }
 
-  const activePort =
-    Number(process.env.ECHOFLOW_ACTIVE_PORT) || DESKTOP_DEFAULT_PORT;
-  const { mainPreloadPath, popupPreloadPath } = ensurePreloadScripts();
-  const iconPath = resolveIconPath();
-  currentPopupPreloadPath = popupPreloadPath;
-  currentIconPath = iconPath;
+  const serverMod = require(bundlePath);
+  const startFn =
+    typeof serverMod.startEchoFlowServer === "function"
+      ? serverMod.startEchoFlowServer
+      : serverMod.default &&
+          typeof serverMod.default.startEchoFlowServer === "function"
+        ? serverMod.default.startEchoFlowServer
+        : null;
 
-  registerIpcHandlers();
+  if (!startFn) {
+    throw new Error("server.bundle.cjs does not export startEchoFlowServer.");
+  }
 
-  const launchedHidden = process.argv.includes("--hidden");
+  const started = await startFn(DESKTOP_DEFAULT_PORT);
+  serverInstance = started && started.server ? started.server : null;
+  const port =
+    started && Number.isFinite(started.port)
+      ? started.port
+      : DESKTOP_DEFAULT_PORT;
+  return `http://127.0.0.1:${port}`;
+}
 
+function createMainWindow(startUrl) {
   mainWindow = new BrowserWindow({
-    width: 1320,
-    height: 860,
-    minWidth: 960,
+    width: 1280,
+    height: 820,
+    minWidth: 900,
     minHeight: 620,
-    title: "EchoFlow — Powered by Octesy",
-    icon: iconPath,
+    show: false,
+    title: "EchoFlow",
+    icon: currentIconPath,
+    backgroundColor: "#0F1115",
     autoHideMenuBar: true,
-    show: !launchedHidden,
-    backgroundColor: "#0B0D10",
     webPreferences: {
-      preload: mainPreloadPath,
+      preload: currentPreloadPath,
       contextIsolation: true,
       nodeIntegration: false,
-      backgroundThrottling: false,
+      sandbox: false,
     },
   });
 
-  // Open external links in the system browser instead of a blank Electron window
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(url)) {
-      void shell.openExternal(url);
+      shell.openExternal(url).catch(() => {});
     }
     return { action: "deny" };
   });
 
-  createTray(iconPath);
-
-  // Global Quick Capture Hotkey (Ctrl+Shift+Space)
-  try {
-    globalShortcut.unregister("CommandOrControl+Shift+Space");
-    globalShortcut.register("CommandOrControl+Shift+Space", () => {
-      showMainWindow();
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send("echoflow:quick-capture");
-      }
-    });
-  } catch {
-    // Ignore global shortcut registration conflicts
-  }
+  mainWindow.once("ready-to-show", () => {
+    showMainWindow();
+  });
 
   mainWindow.on("close", (event) => {
-    if (!isQuitting) {
-      event.preventDefault();
-      mainWindow.hide();
-      if (!trayHintShown && Notification.isSupported()) {
-        trayHintShown = true;
-        try {
-          new Notification({
-            title: "EchoFlow stays active in System Tray",
-            body: "Scheduled reminder popups will keep firing. Right-click the tray icon to quit.",
-          }).show();
-        } catch {
-          // Ignore tray notification failure
-        }
-      }
+    if (isQuitting || !tray) return;
+    event.preventDefault();
+    mainWindow.hide();
+    if (!trayHintShown && Notification.isSupported()) {
+      trayHintShown = true;
+      new Notification({
+        title: "EchoFlow is still running",
+        body: "Reminders stay active in the system tray. Right-click the tray icon to quit.",
+        icon: currentIconPath,
+      }).show();
     }
   });
 
@@ -726,43 +745,53 @@ async function createWindow() {
     mainWindow = null;
   });
 
-  await mainWindow.loadURL(`http://127.0.0.1:${activePort}`);
+  mainWindow.loadURL(startUrl);
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   if (!gotLock) return;
-  createWindow().catch((err) => {
+
+  try {
+    currentIconPath = resolveIconPath();
+    ensurePreloadScripts();
+    registerIpcHandlers();
+
+    const startUrl = await startEmbeddedServer();
+    createMainWindow(startUrl);
+    createTray();
+
+    try {
+      globalShortcut.register("CommandOrControl+Shift+N", () => {
+        showMainWindow();
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send("echo:quick-capture");
+        }
+      });
+    } catch {
+      // Ignore global shortcut conflict
+    }
+
+    if (autoUpdater && app.isPackaged && !process.env.PORTABLE_EXECUTABLE_DIR) {
+      setupAutoUpdater();
+    }
+  } catch (err) {
     showFatalAndExit("EchoFlow Failed to Start", err);
-  });
+  }
+});
+
+app.on("activate", () => {
+  showMainWindow();
+});
+
+app.on("window-all-closed", () => {
+  if (isQuitting || !tray) {
+    app.quit();
+  }
 });
 
 app.on("before-quit", () => {
   isQuitting = true;
   globalShortcut.unregisterAll();
   closeAllPopups();
-  if (tray) {
-    try {
-      tray.destroy();
-    } catch {
-      // Ignore tray destroy error
-    }
-    tray = null;
-  }
   stopServer();
-});
-
-app.on("window-all-closed", () => {
-  if (isQuitting && process.platform !== "darwin") {
-    app.quit();
-  }
-});
-
-app.on("activate", () => {
-  if (!mainWindow || mainWindow.isDestroyed()) {
-    createWindow().catch((err) => {
-      showFatalAndExit("EchoFlow Failed to Start", err);
-    });
-  } else {
-    showMainWindow();
-  }
 });
