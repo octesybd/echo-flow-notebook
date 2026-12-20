@@ -49,6 +49,7 @@ import type {
   NoteFolder,
   NoteFontKey,
   NotificationToneId,
+  StartupSoundId,
   ViewMode,
 } from "../types";
 import {
@@ -58,7 +59,11 @@ import {
   NOTE_FONTS,
   resolvePalette,
 } from "../lib/palettes";
-import { NOTIFICATION_TONES, soundscapeEngine } from "../lib/soundscapes";
+import {
+  NOTIFICATION_TONES,
+  soundscapeEngine,
+  STARTUP_SOUNDS,
+} from "../lib/soundscapes";
 import {
   checkDesktopUpdates,
   getDesktopAutoLaunch,
@@ -182,6 +187,7 @@ export function SettingsModal({
   const [newPin, setNewPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
   const [pinError, setPinError] = useState("");
+  const [decoyPinInput, setDecoyPinInput] = useState("");
 
   // Encrypted backup / restore & maintenance confirm state
   const [showEncExport, setShowEncExport] = useState(false);
@@ -342,12 +348,29 @@ export function SettingsModal({
     patchProfile({
       pinSalt: undefined,
       pinHash: undefined,
+      decoyPinSalt: undefined,
+      decoyPinHash: undefined,
       autoLockMinutes: 0,
     });
     setNewPin("");
     setConfirmPin("");
+    setDecoyPinInput("");
     setPinError("");
     onNotify("Master Vault PIN removed.");
+  };
+
+  const handleSaveDecoyPin = async () => {
+    const cleaned = decoyPinInput.trim();
+    if (cleaned.length < 4) {
+      setPinError("Decoy PIN must be at least 4 characters.");
+      return;
+    }
+    const salt = generatePinSalt();
+    const hash = await hashVaultPin(cleaned, salt);
+    patchProfile({ decoyPinSalt: salt, decoyPinHash: hash });
+    setDecoyPinInput("");
+    setPinError("");
+    onNotify("Duress / Decoy PIN configured.");
   };
 
   const handleToggleNotifications = async () => {
@@ -1730,49 +1753,98 @@ export function SettingsModal({
                   </div>
                 </section>
 
-                {/* Startup Studio Sound */}
-                <section className="p-4 rounded-2xl border border-black/8 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <div className="text-xs font-semibold flex items-center gap-1.5">
-                      <Volume2 className="h-3.5 w-3.5 text-(--echo-accent)" />
-                      Startup Studio Chime
+                {/* Startup Studio Sound Selector */}
+                <section className="p-4 rounded-2xl border border-black/8 dark:border-white/10 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div className="text-xs font-semibold flex items-center gap-1.5">
+                        <Volume2 className="h-3.5 w-3.5 text-(--echo-accent)" />
+                        Startup Loader Sound
+                      </div>
+                      <p className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] mt-0.5">
+                        Choose a soothing chime for the celestial boot loader
+                        (Classic Bloom stays default).
+                      </p>
                     </div>
-                    <p className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] mt-0.5">
-                      Play a warm harmonic chime bloom whenever EchoFlow opens.
-                    </p>
+                    <div className="flex items-center gap-2">
+                      <select
+                        value={profile.startupSoundId ?? "aurora-bloom"}
+                        onChange={(e) => {
+                          const nextSound = e.target.value as StartupSoundId;
+                          patchProfile({
+                            startupSoundId: nextSound,
+                            startupSoundEnabled: nextSound !== "off",
+                          });
+                          if (nextSound !== "off") {
+                            void soundscapeEngine.playStartupSound({
+                              soundId: nextSound,
+                            });
+                          }
+                          const meta = STARTUP_SOUNDS.find(
+                            (s) => s.id === nextSound,
+                          );
+                          onNotify(
+                            `Startup sound set to ${meta?.label ?? nextSound}.`,
+                          );
+                        }}
+                        aria-label="Startup sound theme"
+                        className="px-2.5 py-1.5 rounded-lg text-xs border border-black/12 dark:border-white/12 bg-white dark:bg-[#181B24] cursor-pointer"
+                      >
+                        {STARTUP_SOUNDS.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.label}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void soundscapeEngine.playStartupSound({
+                            soundId: profile.startupSoundId ?? "aurora-bloom",
+                          })
+                        }
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-black/12 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
+                      >
+                        <Volume2 className="h-3.5 w-3.5" />
+                        <span>Preview</span>
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => void soundscapeEngine.playStartupSound()}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-black/12 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
-                    >
-                      <Volume2 className="h-3.5 w-3.5" />
-                      <span>Preview</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const nextVal = profile.startupSoundEnabled === false;
-                        patchProfile({ startupSoundEnabled: nextVal });
-                        if (nextVal) void soundscapeEngine.playStartupSound();
-                        onNotify(
-                          nextVal
-                            ? "Startup chime enabled."
-                            : "Startup chime muted.",
-                        );
-                      }}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
-                        profile.startupSoundEnabled !== false
-                          ? "border-transparent bg-(--echo-accent) text-(--echo-accent-fg)"
-                          : "border-black/12 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8"
-                      }`}
-                    >
-                      {profile.startupSoundEnabled !== false
-                        ? "Enabled"
-                        : "Muted"}
-                    </button>
+                </section>
+
+                {/* Custom CSS Overrides */}
+                <section className="p-4 rounded-2xl border border-black/8 dark:border-white/10 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <div className="text-xs font-semibold flex items-center gap-1.5">
+                      <SlidersHorizontal className="h-3.5 w-3.5 text-(--echo-accent)" />
+                      Custom Workspace CSS
+                    </div>
+                    {profile.customCss && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          patchProfile({ customCss: "" });
+                          onNotify("Cleared custom CSS.");
+                        }}
+                        className="text-[11px] text-rose-500 hover:underline cursor-pointer"
+                      >
+                        Reset CSS
+                      </button>
+                    )}
                   </div>
+                  <p className="text-[11px] text-[#6B7280] dark:text-[#8E96A4]">
+                    Fine-tune typography, accent spacing, or custom card
+                    aesthetics live across EchoFlow.
+                  </p>
+                  <textarea
+                    rows={4}
+                    value={profile.customCss ?? ""}
+                    onChange={(e) =>
+                      patchProfile({ customCss: e.target.value })
+                    }
+                    placeholder="/* e.g. :root { --echo-accent: #7AA2F7; } */"
+                    className="w-full px-3 py-2 rounded-xl text-[11.5px] font-mono border border-black/12 dark:border-white/12 bg-black/[0.02] dark:bg-[#0D1016] focus:outline-none focus:ring-2 focus:ring-(--echo-accent)"
+                  />
                 </section>
 
                 {/* Re-open Welcome Screen */}
@@ -1961,27 +2033,80 @@ export function SettingsModal({
                   )}
 
                   {profile.pinHash && (
-                    <div className="pt-2 border-t border-black/8 dark:border-white/8 flex items-center justify-between gap-3">
-                      <span className="text-xs text-[#6B7280] dark:text-[#8E96A4]">
-                        Auto-lock after inactivity
-                      </span>
-                      <select
-                        value={profile.autoLockMinutes ?? 0}
-                        onChange={(e) =>
-                          patchProfile({
-                            autoLockMinutes: Number(e.target.value),
-                          })
-                        }
-                        className="px-2.5 py-1.5 rounded-lg text-xs border border-black/12 dark:border-white/12 bg-white dark:bg-[#181B24] cursor-pointer"
-                        aria-label="Auto-lock idle duration"
-                      >
-                        <option value={0}>Off (startup only)</option>
-                        <option value={1}>1 minute</option>
-                        <option value={5}>5 minutes</option>
-                        <option value={15}>15 minutes</option>
-                        <option value={30}>30 minutes</option>
-                      </select>
-                    </div>
+                    <>
+                      <div className="pt-2 border-t border-black/8 dark:border-white/8 flex items-center justify-between gap-3">
+                        <span className="text-xs text-[#6B7280] dark:text-[#8E96A4]">
+                          Auto-lock after inactivity
+                        </span>
+                        <select
+                          value={profile.autoLockMinutes ?? 0}
+                          onChange={(e) =>
+                            patchProfile({
+                              autoLockMinutes: Number(e.target.value),
+                            })
+                          }
+                          className="px-2.5 py-1.5 rounded-lg text-xs border border-black/12 dark:border-white/12 bg-white dark:bg-[#181B24] cursor-pointer"
+                          aria-label="Auto-lock idle duration"
+                        >
+                          <option value={0}>Off (startup only)</option>
+                          <option value={1}>1 minute</option>
+                          <option value={5}>5 minutes</option>
+                          <option value={15}>15 minutes</option>
+                          <option value={30}>30 minutes</option>
+                        </select>
+                      </div>
+
+                      <div className="pt-3 border-t border-black/8 dark:border-white/8 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <div className="text-xs font-semibold">
+                              Duress / Decoy PIN (Optional)
+                            </div>
+                            <p className="text-[11px] text-[#6B7280] dark:text-[#8E96A4]">
+                              Opens a clean decoy workspace without showing
+                              encrypted or personal notes.
+                            </p>
+                          </div>
+                          {profile.decoyPinHash && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                patchProfile({
+                                  decoyPinHash: undefined,
+                                  decoyPinSalt: undefined,
+                                });
+                                onNotify("Decoy PIN removed.");
+                              }}
+                              className="text-[11px] text-rose-500 hover:underline cursor-pointer shrink-0"
+                            >
+                              Clear Decoy
+                            </button>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="password"
+                            inputMode="numeric"
+                            value={decoyPinInput}
+                            onChange={(e) => setDecoyPinInput(e.target.value)}
+                            placeholder={
+                              profile.decoyPinHash
+                                ? "Replace decoy PIN"
+                                : "Set decoy PIN (4+ chars)"
+                            }
+                            className="flex-1 px-3 py-2 rounded-lg text-xs border border-black/12 dark:border-white/12 bg-white/70 dark:bg-white/4 focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => void handleSaveDecoyPin()}
+                            disabled={decoyPinInput.trim().length < 4}
+                            className="px-3 py-2 rounded-lg text-xs font-semibold border border-black/15 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/8 disabled:opacity-45 cursor-pointer"
+                          >
+                            Save Decoy PIN
+                          </button>
+                        </div>
+                      </div>
+                    </>
                   )}
                 </section>
 

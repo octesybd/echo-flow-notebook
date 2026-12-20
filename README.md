@@ -6,13 +6,13 @@
 
   <!-- Animated Typing Tagline -->
   <a href="#">
-    <img src="https://readme-typing-svg.demolab.com?font=Plus+Jakarta+Sans&weight=700&size=20&duration=2800&pause=900&color=E5A235&center=true&vCenter=true&width=840&lines=Offline-First+Notes%2C+Reminders+%26+To-Do+Studio;v2.0.0+%E2%80%A2+Atmospheric+UI+%2B+6+Power+Productivity+Upgrades;Quick-Capture+Command+Palette+%E2%80%A2+SM-2+Spaced+Repetition;Habit+Streaks+%E2%80%A2+Time-Block+Agenda+%E2%80%A2+QR+.echovault+Sync;6+Views+%E2%80%A2+Knowledge+Graph+%E2%80%A2+AES-GCM-256+%E2%80%A2+100%25+Free" alt="EchoFlow Features Typing Animation" />
+    <img src="https://readme-typing-svg.demolab.com?font=Plus+Jakarta+Sans&weight=700&size=20&duration=2800&pause=900&color=E5A235&center=true&vCenter=true&width=840&lines=Offline-First+Notes%2C+Canvas%2C+Blocks+%26+Habits+Studio;v3.0.0+%E2%80%A2+EchoCanvas+%2B+Block+Studio+%2B+Smart+Views;Flexible+Habits+%E2%80%A2+53-Week+Mosaic+%E2%80%A2+Weekly+Review;Delta+%26+LAN+Sync+%E2%80%A2+Duress+PIN+%E2%80%A2+9+Studio+Themes;8+Views+%E2%80%A2+Binaural+Focus+%E2%80%A2+AES-GCM-256+%E2%80%A2+100%25+Free" alt="EchoFlow Features Typing Animation" />
   </a>
 
   <br />
 
   <p>
-    <img src="https://img.shields.io/badge/Version-v2.0.0-E5A235?style=for-the-badge" alt="EchoFlow v2.0.0" />
+    <img src="https://img.shields.io/badge/Version-v3.0.0-E5A235?style=for-the-badge" alt="EchoFlow v3.0.0" />
     <img src="https://img.shields.io/badge/100%25_Free-Forever-5EA37A?style=for-the-badge" alt="100% Free Forever" />
     <img src="https://img.shields.io/badge/Windows-Electron_Desktop-14181F?style=for-the-badge&logo=electron&logoColor=4F86E8" alt="Windows Electron Desktop" />
     <img src="https://img.shields.io/badge/Android-APK_Phones_%26_Tablets-14181F?style=for-the-badge&logo=android&logoColor=3DDC84" alt="Android APK Phones and Tablets" />
@@ -25,11 +25,11 @@
 
   <p>
     <a href="../../releases/latest">
-      <img src="https://img.shields.io/badge/Download_for_Windows-.EXE_Installer_v2.0.0-E5A235?style=for-the-badge&logo=windows&logoColor=0B0D10" alt="Download EchoFlow for Windows" />
+      <img src="https://img.shields.io/badge/Download_for_Windows-.EXE_Installer_v3.0.0-E5A235?style=for-the-badge&logo=windows&logoColor=0B0D10" alt="Download EchoFlow for Windows" />
     </a>
     &nbsp;
     <a href="../../releases/latest">
-      <img src="https://img.shields.io/badge/Download_for_Android-.APK_v2.0.0-3DDC84?style=for-the-badge&logo=android&logoColor=0B0D10" alt="Download EchoFlow for Android APK" />
+      <img src="https://img.shields.io/badge/Download_for_Android-.APK_v3.0.0-3DDC84?style=for-the-badge&logo=android&logoColor=0B0D10" alt="Download EchoFlow for Android APK" />
     </a>
   </p>
 
@@ -43,9 +43,9 @@
         </a>
       </td>
       <td align="left">
-        <b>EchoFlow v2.0.0 — Atmospheric Studio + 6 Productivity Engines (UPCOMING)</b><br />
+        <b>EchoFlow v3.0.0 — Spatial Canvas, Block Studio &amp; Personal OS</b><br />
         <sub>
-          Now featuring an adaptive radial aurora shell, paper-textured folios, vertical Focus Soundstage console faders, global <b>Ctrl+K Quick-Capture Command Palette</b>, <b>SM-2 Spaced-Repetition Recall</b>, <b>Habit &amp; Routine Streaks</b>, <b>Time-Blocking Daily Agenda</b>, <b>Cross-Device QR &amp; <code>.echovault</code> Sync</b>, and <b>Android Web Share Target</b> clipping.
+          Now featuring <b>EchoCanvas</b> (infinite pan/zoom spatial whiteboard), <b>Block Studio</b> (nested subpages, slash commands &amp; inline databases), <b>Smart Query Views</b>, <b>Weekly &amp; Monthly Review Studio</b>, flexible weekly/weekday habits with <b>Streak Freeze tokens &amp; 53-week Annual Mosaic</b>, live <b>Spreadsheet Formulas</b>, <b>Cloze &amp; Image Occlusion flashcards</b>, <b>Binaural Beats &amp; Focus Time Ledger</b>, <b>Local LAN Peer Sync &amp; 3-way conflict resolution</b>, <b>Duress PIN</b>, and <b>9 Studio Themes</b>.
         </sub>
       </td>
     </tr>
@@ -103,7 +103,21 @@ Designed to replace cluttered subscription apps, EchoFlow unifies:
 ## 🆕 Release Changelog
 
 <details open>
-  <summary><b>🌟 v2.0.0 (Latest) — Atmospheric Studio Redesign + 6 High-Impact Productivity Engines</b></summary>
+  <summary><b>🌟 v3.0.0 (Latest) — EchoCanvas, Block Studio, Smart Views, Weekly Review &amp; Deep Studio Upgrades</b></summary>
+  <br />
+  <ul>
+    <li><b>EchoCanvas (Infinite Spatial Whiteboard)</b> — Pan/zoom dot-grid whiteboard with sticky notes, task cards, live linked note cards, arrow connectors, freehand ink strokes, multi-board tabs, and PNG export.</li>
+    <li><b>Block Studio (Modular Workspace)</b> — Notion-style nested subpage tree, Wiki/Project/Database templates, draggable blocks, <code>/</code> slash-command inserter, inline <i>Table / Board / Gallery</i> databases, live note embeds, and AI draft blocks.</li>
+    <li><b>Smart Query Views &amp; Automated Weekly/Monthly Review Studio</b> — Save dynamic sidebar query folders (<code>AND/OR</code> rules across tags, folders, context tags, due dates, status &amp; recency) and generate Weekly/Monthly summaries with one-click <i>Save as Journal Note</i>.</li>
+    <li><b>Flexible Habits, Streak Freeze &amp; 53-Week Annual Mosaic</b> — Support <i>Daily</i>, <i>X× per week</i>, and specific weekday schedules, rest-day freeze tokens, per-cell micro-log notes, and a GitHub-style annual mosaic.</li>
+    <li><b>Rich Editor, Formulas, Ink &amp; Reader Upgrades</b> — Live zero-eval table formulas (<code>=SUM</code>, <code>=AVG</code>, <code>=COUNT</code>, <code>=MIN</code>, <code>=MAX</code> + currency), incoming Backlinks &amp; Unlinked Mentions footer, collapsible heading folding &amp; drag-to-reorder outline, dual-layer auto-inverting Sketchpad with arrow/text tools, and Read-it-Later highlights with flashcard export.</li>
+    <li><b>Reminders, Kanban &amp; Spaced Repetition Upgrades</b> — Nested subtasks with progress bars, dependency blockers, energy/context tag filters (<code>@desk</code>, <code>@errands</code>, <code>@quick-5m</code>), custom Kanban columns with WIP limits, recurring time-blocks with duration controls, Cloze deletions (<code>{{c1::text}}</code>), Image Occlusion cards, Cram Mode, and a 30-day review load forecast.</li>
+    <li><b>Binaural Focus, Vault Security, LAN Sync &amp; 9 Studio Themes</b> — Alpha/Theta/Beta binaural beats, saved custom mixer presets, sleep timer fade-out, session intention, distraction counter, Focus Time Ledger by folder, differential delta sync with 3-way conflict resolver, Local LAN/Hotspot Peer Sync rooms, Duress/Decoy PIN, auto-lock timer, 9 studio themes (including <i>Tokyo Ink</i>, <i>Nordic Paper</i>, <i>Warm Sepia</i>, <i>Forest Moss</i> &amp; <i>OLED Pitch</i>), <i>Newsreader</i> &amp; <i>Literata</i> fonts, custom CSS injection, and selectable Startup Loader Sounds.</li>
+  </ul>
+</details>
+
+<details>
+  <summary><b>✨ v2.0.0 — Atmospheric Studio Redesign + 6 High-Impact Productivity Engines</b></summary>
   <br />
   <ul>
     <li><b>Global Quick-Capture Command Palette (<code>Ctrl+K</code> / <code>Ctrl+Shift+P</code>)</b> — Keyboard &amp; mobile thumb-sheet command launcher to search any note, switch views, log natural-language tasks (e.g., <i>"Submit report tomorrow 3pm #Work"</i>), open Web Clipper, open QR Transfer, or start a 25m focus sprint from anywhere.</li>
@@ -296,7 +310,7 @@ Designed to replace cluttered subscription apps, EchoFlow unifies:
 ### Windows Desktop App
 
 1. Go to the **[Latest Release](../../releases/latest)**.
-2. Download **`EchoFlow-Setup-2.0.0.exe`** _(standard Windows installer — preserves existing local notes across upgrades)_ or **`EchoFlow-Portable-2.0.0.exe`** _(standalone portable executable)_.
+2. Download **`EchoFlow-Setup-3.0.0.exe`** _(standard Windows installer — preserves existing local notes across upgrades)_ or **`EchoFlow-Portable-3.0.0.exe`** _(standalone portable executable)_.
 3. When you click the window `×` button, EchoFlow stays alive quietly in the **Windows System Tray** so scheduled reminder popups keep firing. Right-click the tray icon → **Quit EchoFlow** to exit completely.
 4. _(If Windows SmartScreen prompts on first launch, click **More info → Run anyway**.)_
 
@@ -306,7 +320,7 @@ Designed to replace cluttered subscription apps, EchoFlow unifies:
 </h3>
 
 1. Go to the **[Latest Release](../../releases/latest)**.
-2. Download **`EchoFlow-v2.0.0.apk`** on your Android phone or tablet.
+2. Download **`EchoFlow-v3.0.0.apk`** on your Android phone or tablet.
 3. Tap the downloaded `.apk` file to install _(if prompted by Android, allow **Install unknown apps** for your browser or file manager)_.
 4. Launch **EchoFlow** — share links straight from Chrome or any app via Android's **Share** sheet, scan QR vaults with your camera, and enjoy 100% offline notes, reminders, habits, and focus audio.
 

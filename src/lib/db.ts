@@ -1,18 +1,24 @@
 import type {
   AppSettings,
+  CanvasBoard,
   CustomColorScheme,
+  FocusLogEntry,
   Note,
   NoteFolder,
+  ReaderHighlight,
   SyncQueueItem,
 } from "../types";
 
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 
 const STORE_NOTES = "notes";
 const STORE_QUEUE = "sync_queue";
 const STORE_PALETTES = "custom_palettes";
 const STORE_FOLDERS = "folders";
 const STORE_META = "meta";
+const STORE_CANVAS = "canvases";
+const STORE_FOCUS_LOG = "focus_log";
+const STORE_READER_HIGHLIGHTS = "reader_highlights";
 
 function dbNameForUser(userId: string): string {
   const safeId = userId.replace(/[^a-zA-Z0-9_-]/g, "");
@@ -45,6 +51,15 @@ function openDB(userId: string): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(STORE_META)) {
         db.createObjectStore(STORE_META, { keyPath: "key" });
       }
+      if (!db.objectStoreNames.contains(STORE_CANVAS)) {
+        db.createObjectStore(STORE_CANVAS, { keyPath: "id" });
+      }
+      if (!db.objectStoreNames.contains(STORE_FOCUS_LOG)) {
+        db.createObjectStore(STORE_FOCUS_LOG, { keyPath: "id" });
+      }
+      if (!db.objectStoreNames.contains(STORE_READER_HIGHLIGHTS)) {
+        db.createObjectStore(STORE_READER_HIGHLIGHTS, { keyPath: "id" });
+      }
     };
     req.onsuccess = () => {
       const db = req.result;
@@ -69,8 +84,7 @@ async function getAll<T>(userId: string, storeName: string): Promise<T[]> {
   const db = await openDB(userId);
   return new Promise((resolve, reject) => {
     const tx = db.transaction(storeName, "readonly");
-    const store = tx.objectStore(storeName);
-    const req = store.getAll();
+    const req = tx.objectStore(storeName).getAll();
     req.onsuccess = () => resolve(req.result as T[]);
     req.onerror = () => reject(req.error);
   });
@@ -131,9 +145,7 @@ export const echoDB = {
     return new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE_NOTES, "readwrite");
       const store = tx.objectStore(STORE_NOTES);
-      for (const note of notes) {
-        store.put(note);
-      }
+      for (const note of notes) store.put(note);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
@@ -149,11 +161,8 @@ export const echoDB = {
     return new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE_QUEUE, "readwrite");
       const store = tx.objectStore(STORE_QUEUE);
-      if (!ids) {
-        store.clear();
-      } else {
-        for (const id of ids) store.delete(id);
-      }
+      if (!ids) store.clear();
+      else for (const id of ids) store.delete(id);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
@@ -181,6 +190,27 @@ export const echoDB = {
   },
   deleteFolder: (userId: string, id: string) =>
     deleteItem(userId, STORE_FOLDERS, id),
+
+  // v3.0.0: EchoCanvas spatial boards
+  getCanvases: (userId: string) => getAll<CanvasBoard>(userId, STORE_CANVAS),
+  saveCanvas: (userId: string, board: CanvasBoard) =>
+    putItem<CanvasBoard>(userId, STORE_CANVAS, board),
+  deleteCanvas: (userId: string, id: string) =>
+    deleteItem(userId, STORE_CANVAS, id),
+
+  // v3.0.0: Focus Time Ledger
+  getFocusLog: (userId: string) =>
+    getAll<FocusLogEntry>(userId, STORE_FOCUS_LOG),
+  saveFocusLogEntry: (userId: string, entry: FocusLogEntry) =>
+    putItem<FocusLogEntry>(userId, STORE_FOCUS_LOG, entry),
+
+  // v3.0.0: Read-it-Later Highlights
+  getReaderHighlights: (userId: string) =>
+    getAll<ReaderHighlight>(userId, STORE_READER_HIGHLIGHTS),
+  saveReaderHighlight: (userId: string, item: ReaderHighlight) =>
+    putItem<ReaderHighlight>(userId, STORE_READER_HIGHLIGHTS, item),
+  deleteReaderHighlight: (userId: string, id: string) =>
+    deleteItem(userId, STORE_READER_HIGHLIGHTS, id),
 
   getSeededFlag: (userId: string) => getMeta<boolean>(userId, "seeded_v1"),
   setSeededFlag: (userId: string) =>

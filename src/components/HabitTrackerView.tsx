@@ -5,24 +5,42 @@ import {
   ChevronLeft,
   ChevronRight,
   Flame,
+  MessageSquare,
   Plus,
+  Snowflake,
   Trash2,
   Trophy,
+  X,
 } from "lucide-react";
 import {
+  buildAnnualHabitMosaic,
   computeBestHabitStreak,
   computeHabitCompletionRate,
   computeHabitStreak,
+  describeHabitSchedule,
   formatHabitDayKey,
   HABIT_COLORS,
+  isHabitScheduledOnDate,
+  WEEKDAY_SHORT,
+  type HabitFrequency,
   type HabitStore,
 } from "../lib/habits";
 
 interface HabitTrackerViewProps {
   habitStore: HabitStore;
   onToggleHabit: (dayKey: string, habitId: string) => void;
-  onAddHabit: (label: string, colorHex: string) => void;
+  onAddHabit: (
+    label: string,
+    colorHex: string,
+    schedule?: {
+      frequency: HabitFrequency;
+      weeklyTarget?: number;
+      weekdays?: number[];
+    },
+  ) => void;
   onDeleteHabit: (habitId: string) => void;
+  onToggleFreeze?: (dayKey: string, habitId: string) => void;
+  onSetHabitNote?: (dayKey: string, habitId: string, text: string) => void;
   onOpenCalendar?: () => void;
 }
 
@@ -31,6 +49,8 @@ export function HabitTrackerView({
   onToggleHabit,
   onAddHabit,
   onDeleteHabit,
+  onToggleFreeze,
+  onSetHabitNote,
   onOpenCalendar,
 }: HabitTrackerViewProps) {
   const today = useMemo(() => {
@@ -43,9 +63,21 @@ export function HabitTrackerView({
   const [weekOffset, setWeekOffset] = useState(0);
   const [newLabel, setNewLabel] = useState("");
   const [newColor, setNewColor] = useState<string>(HABIT_COLORS[0]);
+  const [newFreq, setNewFreq] = useState<HabitFrequency>("daily");
+  const [weeklyTarget, setWeeklyTarget] = useState(4);
+  const [selectedWeekdays, setSelectedWeekdays] = useState<number[]>([1, 3, 5]);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [mosaicHabitFilter, setMosaicHabitFilter] = useState<string>("all");
+  const [activeNoteCell, setActiveNoteCell] = useState<{
+    dayKey: string;
+    habitId: string;
+    label: string;
+    dateLabel: string;
+  } | null>(null);
+  const [noteDraft, setNoteDraft] = useState("");
 
-  // Build 7-day rolling window ending at (today - weekOffset * 7 days)
+  const freezeTokens = habitStore.freezeTokens ?? 3;
+
   const weekDays = useMemo(() => {
     const end = new Date(today);
     end.setDate(end.getDate() - weekOffset * 7);
@@ -73,57 +105,24 @@ export function HabitTrackerView({
     return list;
   }, [today, todayKey, weekOffset]);
 
-  // 12-week combined consistency matrix (last 84 days)
-  const twelveWeekGrid = useMemo(() => {
-    const totalHabits = Math.max(1, habitStore.habits.length);
-    const weeks: Array<
-      Array<{
-        date: Date;
-        key: string;
-        doneCount: number;
-        ratio: number;
-        future: boolean;
-      }>
-    > = [];
-
-    const currentSunday = new Date(today);
-    currentSunday.setDate(currentSunday.getDate() - currentSunday.getDay());
-    const start = new Date(currentSunday);
-    start.setDate(start.getDate() - 11 * 7);
-
-    for (let w = 0; w < 12; w += 1) {
-      const col: Array<{
-        date: Date;
-        key: string;
-        doneCount: number;
-        ratio: number;
-        future: boolean;
-      }> = [];
-      for (let d = 0; d < 7; d += 1) {
-        const dt = new Date(start);
-        dt.setDate(start.getDate() + w * 7 + d);
-        const key = formatHabitDayKey(dt);
-        const future = dt.getTime() > today.getTime();
-        const doneCount = future
-          ? 0
-          : (habitStore.completions[key]?.length ?? 0);
-        col.push({
-          date: dt,
-          key,
-          doneCount,
-          ratio: future ? 0 : Math.min(1, doneCount / totalHabits),
-          future,
-        });
-      }
-      weeks.push(col);
-    }
-    return weeks;
-  }, [habitStore.completions, habitStore.habits.length, today]);
+  // 53-week GitHub-style Annual Habit Mosaic
+  const annualMosaic = useMemo(
+    () =>
+      buildAnnualHabitMosaic(
+        habitStore,
+        mosaicHabitFilter === "all" ? null : mosaicHabitFilter,
+        today,
+      ),
+    [habitStore, mosaicHabitFilter, today],
+  );
 
   const summary = useMemo(() => {
     const total = habitStore.habits.length;
     const todayDoneSet = new Set(habitStore.completions[todayKey] ?? []);
-    const completedToday = habitStore.habits.filter((h) =>
+    const scheduledToday = habitStore.habits.filter((h) =>
+      isHabitScheduledOnDate(h, today),
+    );
+    const completedToday = scheduledToday.filter((h) =>
       todayDoneSet.has(h.id),
     ).length;
     let bestCurrentStreak = 0;
@@ -136,44 +135,79 @@ export function HabitTrackerView({
     }
     if (total > 0) avg30DayRate = Math.round(avg30DayRate / total);
 
-    return { total, completedToday, bestCurrentStreak, avg30DayRate };
+    return {
+      total,
+      scheduledToday: scheduledToday.length,
+      completedToday,
+      bestCurrentStreak,
+      avg30DayRate,
+    };
   }, [habitStore, today, todayKey]);
 
   const handleAddSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const clean = newLabel.trim();
     if (!clean) return;
-    onAddHabit(clean, newColor);
+    onAddHabit(clean, newColor, {
+      frequency: newFreq,
+      weeklyTarget: newFreq === "weekly_target" ? weeklyTarget : undefined,
+      weekdays: newFreq === "weekdays" ? selectedWeekdays : undefined,
+    });
     setNewLabel("");
     setNewColor(
       HABIT_COLORS[(habitStore.habits.length + 1) % HABIT_COLORS.length],
     );
   };
 
+  const toggleWeekday = (wd: number) => {
+    setSelectedWeekdays((prev) =>
+      prev.includes(wd)
+        ? prev.length > 1
+          ? prev.filter((x) => x !== wd)
+          : prev
+        : [...prev, wd].sort((a, b) => a - b),
+    );
+  };
+
+  const openNoteEditor = (
+    dayKey: string,
+    habitId: string,
+    label: string,
+    dateLabel: string,
+  ) => {
+    const existing = habitStore.notes?.[dayKey]?.[habitId] ?? "";
+    setNoteDraft(existing);
+    setActiveNoteCell({ dayKey, habitId, label, dateLabel });
+  };
+
+  const saveNoteDraft = () => {
+    if (!activeNoteCell || !onSetHabitNote) {
+      setActiveNoteCell(null);
+      return;
+    }
+    onSetHabitNote(activeNoteCell.dayKey, activeNoteCell.habitId, noteDraft);
+    setActiveNoteCell(null);
+  };
+
   const todayPct =
-    summary.total > 0
-      ? Math.round((summary.completedToday / summary.total) * 100)
+    summary.scheduledToday > 0
+      ? Math.round((summary.completedToday / summary.scheduledToday) * 100)
       : 0;
 
   return (
     <div className="space-y-6">
-      {/* Top Overview Metrics + Quick Add Strip */}
+      {/* Top Overview Metrics + Flexible Habit Builder */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="lg:col-span-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="p-4 rounded-2xl border border-black/10 dark:border-white/10 bg-white/70 dark:bg-[#141821]/75 flex flex-col justify-between gap-2">
-            <div className="text-xs font-medium text-[#6B7280] dark:text-[#8E96A4]">
-              Today&apos;s Completion
+            <div className="text-[11px] font-medium text-[#6B7280] dark:text-[#8E96A4]">
+              Today
             </div>
-            <div className="flex items-baseline justify-between gap-2">
-              <div
-                className="text-2xl font-semibold tabular-nums"
-                style={{ fontFamily: "var(--font-display)" }}
-              >
-                {summary.completedToday}/{summary.total}
-              </div>
-              <span className="text-xs font-mono tabular-nums text-[var(--echo-accent)]">
-                {todayPct}%
-              </span>
+            <div
+              className="text-2xl font-semibold tabular-nums"
+              style={{ fontFamily: "var(--font-display)" }}
+            >
+              {summary.completedToday}/{summary.scheduledToday}
             </div>
             <div className="h-1.5 rounded-full bg-black/8 dark:bg-white/10 overflow-hidden">
               <div
@@ -184,29 +218,29 @@ export function HabitTrackerView({
           </div>
 
           <div className="p-4 rounded-2xl border border-black/10 dark:border-white/10 bg-white/70 dark:bg-[#141821]/75 flex flex-col justify-between gap-2">
-            <div className="text-xs font-medium text-[#6B7280] dark:text-[#8E96A4]">
-              Top Active Streak
+            <div className="text-[11px] font-medium text-[#6B7280] dark:text-[#8E96A4]">
+              Best Run
             </div>
-            <div className="flex items-center gap-2">
-              <Flame className="h-5 w-5 text-[var(--echo-accent)] shrink-0" />
+            <div className="flex items-center gap-1.5">
+              <Flame className="h-4 w-4 text-[var(--echo-accent)] shrink-0" />
               <div
                 className="text-2xl font-semibold tabular-nums"
                 style={{ fontFamily: "var(--font-display)" }}
               >
-                {summary.bestCurrentStreak}d
+                {summary.bestCurrentStreak}
               </div>
             </div>
-            <div className="text-[11px] text-[#6B7280] dark:text-[#8E96A4]">
-              Consecutive active days
+            <div className="text-[10.5px] text-[#6B7280] dark:text-[#8E96A4]">
+              Active streak
             </div>
           </div>
 
           <div className="p-4 rounded-2xl border border-black/10 dark:border-white/10 bg-white/70 dark:bg-[#141821]/75 flex flex-col justify-between gap-2">
-            <div className="text-xs font-medium text-[#6B7280] dark:text-[#8E96A4]">
-              30-Day Consistency
+            <div className="text-[11px] font-medium text-[#6B7280] dark:text-[#8E96A4]">
+              30-Day
             </div>
-            <div className="flex items-center gap-2">
-              <Trophy className="h-5 w-5 text-emerald-500 shrink-0" />
+            <div className="flex items-center gap-1.5">
+              <Trophy className="h-4 w-4 text-emerald-500 shrink-0" />
               <div
                 className="text-2xl font-semibold tabular-nums"
                 style={{ fontFamily: "var(--font-display)" }}
@@ -214,19 +248,37 @@ export function HabitTrackerView({
                 {summary.avg30DayRate}%
               </div>
             </div>
-            <div className="text-[11px] text-[#6B7280] dark:text-[#8E96A4]">
-              Synced with Calendar heatmap
+            <div className="text-[10.5px] text-[#6B7280] dark:text-[#8E96A4]">
+              Consistency
+            </div>
+          </div>
+
+          <div className="p-4 rounded-2xl border border-black/10 dark:border-white/10 bg-white/70 dark:bg-[#141821]/75 flex flex-col justify-between gap-2">
+            <div className="text-[11px] font-medium text-[#6B7280] dark:text-[#8E96A4]">
+              Rest Tokens
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Snowflake className="h-4 w-4 text-sky-400 shrink-0" />
+              <div
+                className="text-2xl font-semibold tabular-nums"
+                style={{ fontFamily: "var(--font-display)" }}
+              >
+                {freezeTokens}
+              </div>
+            </div>
+            <div className="text-[10.5px] text-[#6B7280] dark:text-[#8E96A4]">
+              Streak freezes
             </div>
           </div>
         </div>
 
-        {/* Create New Daily Habit Card */}
+        {/* Flexible Habit Builder */}
         <form
           onSubmit={handleAddSubmit}
-          className="lg:col-span-5 p-4 rounded-2xl border border-black/10 dark:border-white/10 bg-white/70 dark:bg-[#141821]/75 flex flex-col justify-between gap-3"
+          className="lg:col-span-6 p-4 rounded-2xl border border-black/10 dark:border-white/10 bg-white/70 dark:bg-[#141821]/75 flex flex-col justify-between gap-2.5"
         >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold">Add Daily Habit</span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold">Add Flexible Habit</span>
             <div className="flex items-center gap-1.5">
               {HABIT_COLORS.map((hex) => (
                 <button
@@ -237,7 +289,7 @@ export function HabitTrackerView({
                   className={`h-4 w-4 rounded-full transition-transform cursor-pointer ${
                     newColor === hex
                       ? "scale-125 ring-2 ring-offset-1 ring-current"
-                      : "opacity-75 hover:opacity-100"
+                      : "opacity-70 hover:opacity-100"
                   }`}
                   style={{ backgroundColor: hex }}
                 />
@@ -245,16 +297,26 @@ export function HabitTrackerView({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <input
               id="new-habit-input"
               type="text"
               maxLength={40}
               value={newLabel}
               onChange={(e) => setNewLabel(e.target.value)}
-              placeholder="e.g. Morning Walk, Meditate 10m…"
-              className="flex-1 min-w-0 px-3 py-2 rounded-xl text-xs border border-black/12 dark:border-white/12 bg-white dark:bg-[#181C26] focus:outline-none focus:ring-2 focus:ring-[var(--echo-accent)]"
+              placeholder="e.g. Gym, Spanish, Evening Walk…"
+              className="flex-1 min-w-[160px] px-3 py-2 rounded-xl text-xs border border-black/12 dark:border-white/12 bg-white dark:bg-[#181C26] focus:outline-none focus:ring-2 focus:ring-[var(--echo-accent)]"
             />
+            <select
+              value={newFreq}
+              onChange={(e) => setNewFreq(e.target.value as HabitFrequency)}
+              aria-label="Habit frequency"
+              className="px-2.5 py-2 rounded-xl text-xs border border-black/12 dark:border-white/12 bg-white dark:bg-[#181C26] focus:outline-none cursor-pointer"
+            >
+              <option value="daily">Daily</option>
+              <option value="weekly_target">X times / week</option>
+              <option value="weekdays">Specific days</option>
+            </select>
             <button
               type="submit"
               disabled={!newLabel.trim()}
@@ -264,6 +326,48 @@ export function HabitTrackerView({
               <span>Add</span>
             </button>
           </div>
+
+          {newFreq === "weekly_target" && (
+            <div className="flex items-center gap-2 text-[11px] text-[#6B7280] dark:text-[#98A0AE]">
+              <span>Weekly goal:</span>
+              {[2, 3, 4, 5, 6].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setWeeklyTarget(n)}
+                  className={`px-2 py-0.5 rounded-md border font-mono cursor-pointer ${
+                    weeklyTarget === n
+                      ? "border-[var(--echo-accent)] bg-[var(--echo-accent)]/15 text-[#14161A] dark:text-white font-semibold"
+                      : "border-black/10 dark:border-white/12"
+                  }`}
+                >
+                  {n}×
+                </button>
+              ))}
+            </div>
+          )}
+
+          {newFreq === "weekdays" && (
+            <div className="flex flex-wrap items-center gap-1 text-[11px]">
+              {WEEKDAY_SHORT.map((lbl, idx) => {
+                const active = selectedWeekdays.includes(idx);
+                return (
+                  <button
+                    key={lbl}
+                    type="button"
+                    onClick={() => toggleWeekday(idx)}
+                    className={`px-2 py-0.5 rounded-md border cursor-pointer ${
+                      active
+                        ? "border-[var(--echo-accent)] bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] font-semibold"
+                        : "border-black/10 dark:border-white/12 text-[#6B7280] dark:text-[#98A0AE]"
+                    }`}
+                  >
+                    {lbl}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </form>
       </div>
 
@@ -278,8 +382,8 @@ export function HabitTrackerView({
               Weekly Routine Matrix
             </h2>
             <p className="text-xs text-[#6B7280] dark:text-[#8E96A4] mt-0.5">
-              Tap any day cell to check off or update completions across
-              Calendar &amp; Heatmap.
+              Tap a cell to check off. Tap the note icon below any day to log
+              progress or freeze a rest day.
             </p>
           </div>
 
@@ -312,19 +416,81 @@ export function HabitTrackerView({
           </div>
         </div>
 
+        {/* Inline Micro-log / Rest Day editor bar */}
+        {activeNoteCell && (
+          <div className="rounded-xl border border-[var(--echo-accent)]/40 bg-[var(--echo-accent)]/[0.06] p-3 flex flex-wrap items-center gap-2">
+            <div className="flex-1 min-w-[200px] space-y-1">
+              <div className="flex items-center justify-between text-[11px] font-semibold">
+                <span>
+                  {activeNoteCell.label} · {activeNoteCell.dateLabel}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setActiveNoteCell(null)}
+                  className="p-0.5 rounded hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <input
+                type="text"
+                autoFocus
+                maxLength={200}
+                value={noteDraft}
+                onChange={(e) => setNoteDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") saveNoteDraft();
+                  if (e.key === "Escape") setActiveNoteCell(null);
+                }}
+                placeholder="Micro-log: e.g. '3.2 km run' or 'Skipped — travel day'"
+                className="w-full px-3 py-1.5 rounded-lg text-xs border border-black/12 dark:border-white/12 bg-white dark:bg-[#161A24] focus:outline-none"
+              />
+            </div>
+            <div className="flex items-center gap-1.5">
+              {onToggleFreeze && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onToggleFreeze(
+                      activeNoteCell.dayKey,
+                      activeNoteCell.habitId,
+                    );
+                  }}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium border border-sky-400/50 text-sky-600 dark:text-sky-300 hover:bg-sky-500/12 cursor-pointer whitespace-nowrap"
+                >
+                  <Snowflake className="h-3.5 w-3.5" />
+                  <span>
+                    {(
+                      habitStore.frozenDays?.[activeNoteCell.dayKey] ?? []
+                    ).includes(activeNoteCell.habitId)
+                      ? "Unfreeze"
+                      : "Rest Day"}
+                  </span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={saveNoteDraft}
+                className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] cursor-pointer whitespace-nowrap"
+              >
+                Save Log
+              </button>
+            </div>
+          </div>
+        )}
+
         {habitStore.habits.length === 0 ? (
           <div className="py-10 text-center space-y-2">
             <p className="text-sm font-medium">No habits tracked yet</p>
             <p className="text-xs text-[#6B7280] dark:text-[#8E96A4]">
-              Use the &ldquo;Add Daily Habit&rdquo; box above to create your
+              Use the &ldquo;Add Flexible Habit&rdquo; box above to create your
               first routine.
             </p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <div className="min-w-[560px]">
-              {/* Column Headers */}
-              <div className="grid grid-cols-[minmax(180px,1.6fr)_repeat(7,minmax(44px,1fr))_108px_40px] gap-2 items-center pb-2.5 border-b border-black/8 dark:border-white/8 text-[11px] font-medium text-[#6B7280] dark:text-[#8E96A4]">
+            <div className="min-w-[600px]">
+              <div className="grid grid-cols-[minmax(190px,1.6fr)_repeat(7,minmax(46px,1fr))_112px_40px] gap-2 items-center pb-2.5 border-b border-black/8 dark:border-white/8 text-[11px] font-medium text-[#6B7280] dark:text-[#8E96A4]">
                 <div>Habit</div>
                 {weekDays.map((wd) => (
                   <div
@@ -345,7 +511,6 @@ export function HabitTrackerView({
                 <div />
               </div>
 
-              {/* Habit Rows */}
               <div className="divide-y divide-black/6 dark:divide-white/6">
                 {habitStore.habits.map((h) => {
                   const streak = computeHabitStreak(habitStore, h.id, today);
@@ -356,54 +521,70 @@ export function HabitTrackerView({
                     30,
                     today,
                   );
-                  const todayDone = (
-                    habitStore.completions[todayKey] ?? []
-                  ).includes(h.id);
+                  const isWeekly = h.frequency === "weekly_target";
+                  const scheduleLabel = describeHabitSchedule(h);
 
                   return (
                     <div
                       key={h.id}
-                      className="grid grid-cols-[minmax(180px,1.6fr)_repeat(7,minmax(44px,1fr))_108px_40px] gap-2 items-center py-3"
+                      className="grid grid-cols-[minmax(190px,1.6fr)_repeat(7,minmax(46px,1fr))_112px_40px] gap-2 items-center py-3"
                     >
-                      {/* Habit Title & Quick Today Toggle */}
                       <button
                         type="button"
                         onClick={() => onToggleHabit(todayKey, h.id)}
-                        className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer group"
+                        className="flex items-start gap-2.5 min-w-0 text-left cursor-pointer group"
                       >
                         <span
-                          className="h-3 w-3 rounded-sm shrink-0"
+                          className="h-3 w-3 rounded-sm shrink-0 mt-1"
                           style={{ backgroundColor: h.colorHex }}
                         />
-                        <span
-                          className={`text-sm font-medium truncate group-hover:underline ${
-                            todayDone ? "text-[#14161A] dark:text-white" : ""
-                          }`}
-                        >
-                          {h.label}
+                        <span className="min-w-0">
+                          <span className="block text-sm font-medium truncate group-hover:underline">
+                            {h.label}
+                          </span>
+                          <span className="block text-[10.5px] text-[#6B7280] dark:text-[#8E96A4]">
+                            {scheduleLabel}
+                          </span>
                         </span>
                       </button>
 
-                      {/* 7 Day Completion Checkboxes */}
                       {weekDays.map((wd) => {
                         const done = (
                           habitStore.completions[wd.key] ?? []
                         ).includes(h.id);
+                        const frozen = (
+                          habitStore.frozenDays?.[wd.key] ?? []
+                        ).includes(h.id);
+                        const scheduled = isHabitScheduledOnDate(h, wd.date);
+                        const microNote = habitStore.notes?.[wd.key]?.[h.id];
                         return (
-                          <div key={wd.key} className="flex justify-center">
+                          <div
+                            key={wd.key}
+                            className="flex flex-col items-center gap-0.5"
+                          >
                             <button
                               type="button"
                               disabled={wd.isFuture}
                               onClick={() => onToggleHabit(wd.key, h.id)}
-                              aria-label={`${h.label} on ${wd.date.toDateString()}: ${done ? "completed" : "not completed"}`}
-                              className={`h-9 w-9 sm:h-9 sm:w-9 rounded-xl border flex items-center justify-center transition-all ${
+                              title={
+                                microNote ||
+                                (frozen
+                                  ? "Rest day (streak frozen)"
+                                  : undefined)
+                              }
+                              aria-label={`${h.label} on ${wd.date.toDateString()}: ${done ? "completed" : frozen ? "rest day" : "not completed"}`}
+                              className={`relative h-9 w-9 rounded-xl border flex items-center justify-center transition-all ${
                                 wd.isFuture
-                                  ? "opacity-25 border-black/8 dark:border-white/8 cursor-default"
+                                  ? "opacity-20 border-black/8 dark:border-white/8 cursor-default"
                                   : done
                                     ? "border-transparent text-white shadow-xs cursor-pointer active:scale-95"
-                                    : wd.isToday
-                                      ? "border-[var(--echo-accent)]/50 bg-[var(--echo-accent)]/5 hover:bg-[var(--echo-accent)]/12 cursor-pointer active:scale-95"
-                                      : "border-black/12 dark:border-white/12 hover:border-black/30 dark:hover:border-white/30 cursor-pointer active:scale-95"
+                                    : frozen
+                                      ? "border-sky-400/60 bg-sky-500/15 text-sky-400 cursor-pointer active:scale-95"
+                                      : !scheduled
+                                        ? "border-dashed border-black/10 dark:border-white/10 opacity-45 hover:opacity-80 cursor-pointer"
+                                        : wd.isToday
+                                          ? "border-[var(--echo-accent)]/50 bg-[var(--echo-accent)]/5 hover:bg-[var(--echo-accent)]/12 cursor-pointer active:scale-95"
+                                          : "border-black/12 dark:border-white/12 hover:border-black/30 dark:hover:border-white/30 cursor-pointer active:scale-95"
                               }`}
                               style={
                                 done
@@ -411,18 +592,46 @@ export function HabitTrackerView({
                                   : undefined
                               }
                             >
-                              {done && (
+                              {done ? (
                                 <Check className="h-4 w-4 stroke-[2.5]" />
-                              )}
+                              ) : frozen ? (
+                                <Snowflake className="h-3.5 w-3.5" />
+                              ) : null}
                             </button>
+                            {!wd.isFuture &&
+                              (onSetHabitNote || onToggleFreeze) && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    openNoteEditor(
+                                      wd.key,
+                                      h.id,
+                                      h.label,
+                                      wd.date.toLocaleDateString(undefined, {
+                                        weekday: "short",
+                                        month: "short",
+                                        day: "numeric",
+                                      }),
+                                    )
+                                  }
+                                  aria-label={`Log note for ${h.label} on ${wd.key}`}
+                                  className={`p-0.5 rounded transition-opacity cursor-pointer ${
+                                    microNote
+                                      ? "text-[var(--echo-accent)] opacity-100"
+                                      : "opacity-25 hover:opacity-80"
+                                  }`}
+                                >
+                                  <MessageSquare className="h-2.5 w-2.5" />
+                                </button>
+                              )}
                           </div>
                         );
                       })}
 
-                      {/* Streak & Rate */}
                       <div className="text-right tabular-nums leading-tight">
                         <div className="text-xs font-semibold">
-                          {streak}d{" "}
+                          {streak}
+                          {isWeekly ? "w" : "d"}{" "}
                           <span className="font-normal text-[#6B7280] dark:text-[#8E96A4]">
                             (best {best}d)
                           </span>
@@ -432,7 +641,6 @@ export function HabitTrackerView({
                         </div>
                       </div>
 
-                      {/* Remove Action */}
                       <div className="flex justify-end">
                         {confirmDeleteId === h.id ? (
                           <button
@@ -466,64 +674,108 @@ export function HabitTrackerView({
         )}
       </div>
 
-      {/* 12-Week Habit Consistency Grid + Calendar Link */}
-      <div className="rounded-2xl border border-black/10 dark:border-white/10 bg-black/[0.015] dark:bg-white/[0.02] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-2.5">
+      {/* 1-Year GitHub-Style Annual Habit Mosaic */}
+      <div className="rounded-2xl border border-black/10 dark:border-white/10 bg-black/[0.015] dark:bg-white/[0.02] p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Flame className="h-4 w-4 text-[var(--echo-accent)]" />
             <h3 className="text-sm font-semibold tracking-tight">
-              12-Week Habit Rhythm
+              Annual Habit Mosaic (53 Weeks)
             </h3>
           </div>
-          <div className="overflow-x-auto pb-1">
-            <div className="inline-flex gap-1.5">
-              {twelveWeekGrid.map((week, wIdx) => (
-                <div key={wIdx} className="flex flex-col gap-1.5">
-                  {week.map((cell) => (
+
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={mosaicHabitFilter}
+              onChange={(e) => setMosaicHabitFilter(e.target.value)}
+              aria-label="Filter annual mosaic by habit"
+              className="px-2.5 py-1 rounded-lg border border-black/10 dark:border-white/12 bg-white dark:bg-[#161A22] text-xs cursor-pointer"
+            >
+              <option value="all">All habits combined</option>
+              {habitStore.habits.map((h) => (
+                <option key={h.id} value={h.id}>
+                  {h.label}
+                </option>
+              ))}
+            </select>
+
+            {onOpenCalendar && (
+              <button
+                type="button"
+                onClick={onOpenCalendar}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-black/12 dark:border-white/14 hover:bg-black/5 dark:hover:bg-white/8 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <CalendarDays className="h-3.5 w-3.5 text-[var(--echo-accent)]" />
+                <span>Calendar &amp; Agenda</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="overflow-x-auto pb-1">
+          <div className="inline-flex gap-[3px]">
+            {annualMosaic.map((week, wIdx) => (
+              <div key={wIdx} className="flex flex-col gap-[3px]">
+                {week.map((cell) => {
+                  const ratio = cell.total > 0 ? cell.count / cell.total : 0;
+                  const title = `${cell.date.toLocaleDateString(undefined, {
+                    weekday: "short",
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                  })}: ${cell.count}/${cell.total}${cell.frozen ? " (rest day)" : ""}${cell.hasNote ? " • has note" : ""}`;
+
+                  const activeHabitColor =
+                    mosaicHabitFilter !== "all"
+                      ? (habitStore.habits.find(
+                          (h) => h.id === mosaicHabitFilter,
+                        )?.colorHex ?? "var(--echo-accent)")
+                      : "var(--echo-accent)";
+
+                  return (
                     <span
                       key={cell.key}
-                      title={
-                        cell.future
-                          ? "Upcoming"
-                          : `${cell.date.toLocaleDateString(undefined, {
-                              weekday: "short",
-                              month: "short",
-                              day: "numeric",
-                            })}: ${cell.doneCount} habits completed`
-                      }
-                      className={`h-3.5 w-3.5 rounded-[3px] ${
-                        cell.future
-                          ? "opacity-20 bg-black/6 dark:bg-white/6"
-                          : cell.doneCount === 0
-                            ? "bg-black/8 dark:bg-white/10"
-                            : ""
+                      title={title}
+                      className={`h-[11px] w-[11px] rounded-[2px] ${
+                        cell.count === 0
+                          ? cell.frozen
+                            ? "bg-sky-400/35"
+                            : "bg-black/8 dark:bg-white/10"
+                          : ""
                       }`}
                       style={
-                        !cell.future && cell.doneCount > 0
+                        cell.count > 0
                           ? {
-                              backgroundColor: "var(--echo-accent)",
-                              opacity: Math.max(0.3, Math.min(1, cell.ratio)),
+                              backgroundColor: activeHabitColor,
+                              opacity: Math.max(0.32, Math.min(1, ratio)),
                             }
                           : undefined
                       }
                     />
-                  ))}
-                </div>
-              ))}
-            </div>
+                  );
+                })}
+              </div>
+            ))}
           </div>
         </div>
 
-        {onOpenCalendar && (
-          <button
-            type="button"
-            onClick={onOpenCalendar}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold border border-black/12 dark:border-white/14 hover:bg-black/5 dark:hover:bg-white/8 transition-colors cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-center"
-          >
-            <CalendarDays className="h-4 w-4 text-[var(--echo-accent)]" />
-            <span>View Full Calendar &amp; Time-Blocks</span>
-          </button>
-        )}
+        <div className="flex items-center justify-between text-[10.5px] text-[#6B7280] dark:text-[#8E96A4]">
+          <span>52 weeks ago</span>
+          <span className="inline-flex items-center gap-2">
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2.5 w-2.5 rounded-[2px] bg-sky-400/35 inline-block" />{" "}
+              Rest day
+            </span>
+            <span>Less</span>
+            <span className="inline-flex gap-0.5">
+              <span className="h-2.5 w-2.5 rounded-[2px] bg-black/8 dark:bg-white/10" />
+              <span className="h-2.5 w-2.5 rounded-[2px] bg-[var(--echo-accent)] opacity-35" />
+              <span className="h-2.5 w-2.5 rounded-[2px] bg-[var(--echo-accent)] opacity-65" />
+              <span className="h-2.5 w-2.5 rounded-[2px] bg-[var(--echo-accent)]" />
+            </span>
+            <span>More</span>
+          </span>
+        </div>
       </div>
     </div>
   );

@@ -106,6 +106,36 @@ export function CalendarNotesView({
     return { dueByDay: due, updatedByDay: upd };
   }, [notes]);
 
+  // Project recurring daily/weekly time-blocks automatically onto the selected date
+  const recurringForSelectedDay = useMemo(() => {
+    const [sy, sm, sd] = selectedDayStr.split("-").map(Number);
+    const selStart = new Date(sy, (sm || 1) - 1, sd || 1, 0, 0, 0, 0);
+    const directIds = new Set(
+      (dueByDay.get(selectedDayStr) ?? []).map((n) => n.id),
+    );
+    const extra: Note[] = [];
+    for (const n of notes) {
+      if (n.deletedAt || n.archived || !n.dueAt || directIds.has(n.id))
+        continue;
+      if (n.recurrence !== "daily" && n.recurrence !== "weekly") continue;
+      const orig = new Date(n.dueAt);
+      const origDay = new Date(
+        orig.getFullYear(),
+        orig.getMonth(),
+        orig.getDate(),
+        0,
+        0,
+        0,
+        0,
+      );
+      if (selStart.getTime() <= origDay.getTime()) continue;
+      if (n.recurrence === "daily" || selStart.getDay() === origDay.getDay()) {
+        extra.push(n);
+      }
+    }
+    return extra;
+  }, [notes, dueByDay, selectedDayStr]);
+
   const cells = useMemo(() => {
     const firstWeekday = new Date(year, month, 1).getDay();
     const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -140,10 +170,11 @@ export function CalendarNotesView({
 
   const selectedDue = useMemo(
     () =>
-      [...(dueByDay.get(selectedDayStr) ?? [])].sort(
-        (a, b) => (a.dueAt ?? 0) - (b.dueAt ?? 0),
-      ),
-    [dueByDay, selectedDayStr],
+      [
+        ...(dueByDay.get(selectedDayStr) ?? []),
+        ...recurringForSelectedDay,
+      ].sort((a, b) => (a.dueAt ?? 0) - (b.dueAt ?? 0)),
+    [dueByDay, selectedDayStr, recurringForSelectedDay],
   );
 
   const selectedUpdated = (updatedByDay.get(selectedDayStr) ?? []).filter(
@@ -329,6 +360,40 @@ export function CalendarNotesView({
       dirty: true,
     });
     onNotify?.(`Removed "${note.title || "Task"}" from time block.`);
+  };
+
+  const handleResizeDuration = (note: Note, mins: number) => {
+    onUpdateNote({
+      ...note,
+      durationMinutes: mins,
+      updatedAt: Date.now(),
+      dirty: true,
+    });
+    onNotify?.(`Resized "${note.title || "Task"}" to ${mins}m.`);
+  };
+
+  const handleCycleRecurrence = (note: Note) => {
+    const order: Array<"none" | "daily" | "weekly"> = [
+      "none",
+      "daily",
+      "weekly",
+    ];
+    const cur =
+      note.recurrence === "daily" || note.recurrence === "weekly"
+        ? note.recurrence
+        : "none";
+    const next = order[(order.indexOf(cur) + 1) % order.length];
+    onUpdateNote({
+      ...note,
+      recurrence: next,
+      updatedAt: Date.now(),
+      dirty: true,
+    });
+    onNotify?.(
+      next === "none"
+        ? "Time block set to one-time."
+        : `Time block repeats ${next}.`,
+    );
   };
 
   const handleToggleAgendaTaskDone = (note: Note) => {
@@ -619,7 +684,60 @@ export function CalendarNotesView({
                                   {n.title || "Untitled"}
                                 </button>
                               </div>
-                              <div className="flex items-center gap-1.5 shrink-0">
+                              <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+                                <select
+                                  value={n.durationMinutes ?? 60}
+                                  onChange={(e) =>
+                                    handleResizeDuration(
+                                      n,
+                                      Number(e.target.value),
+                                    )
+                                  }
+                                  aria-label="Block duration"
+                                  className="px-1.5 py-0.5 rounded border border-black/10 dark:border-white/12 bg-transparent text-[10px] font-mono tabular-nums cursor-pointer"
+                                >
+                                  <option
+                                    value={30}
+                                    className="bg-white dark:bg-[#171B24]"
+                                  >
+                                    30m
+                                  </option>
+                                  <option
+                                    value={60}
+                                    className="bg-white dark:bg-[#171B24]"
+                                  >
+                                    60m
+                                  </option>
+                                  <option
+                                    value={90}
+                                    className="bg-white dark:bg-[#171B24]"
+                                  >
+                                    90m
+                                  </option>
+                                  <option
+                                    value={120}
+                                    className="bg-white dark:bg-[#171B24]"
+                                  >
+                                    2h
+                                  </option>
+                                </select>
+                                <button
+                                  type="button"
+                                  onClick={() => handleCycleRecurrence(n)}
+                                  title="Click to cycle recurrence: one-time / daily / weekly"
+                                  className={`px-1.5 py-0.5 rounded text-[10px] font-medium border cursor-pointer ${
+                                    n.recurrence === "daily" ||
+                                    n.recurrence === "weekly"
+                                      ? "border-[var(--echo-accent)]/50 text-[var(--echo-accent)] bg-[var(--echo-accent)]/10"
+                                      : "border-black/10 dark:border-white/12 text-[#6B7280] dark:text-[#8E96A4]"
+                                  }`}
+                                >
+                                  {n.recurrence === "daily"
+                                    ? "Daily"
+                                    : n.recurrence === "weekly"
+                                      ? "Weekly"
+                                      : "Once"}
+                                </button>
                                 <span className="text-[10.5px] font-mono tabular-nums text-[#6B7280] dark:text-[#8E96A4]">
                                   {n.dueAt
                                     ? new Date(n.dueAt).toLocaleTimeString([], {

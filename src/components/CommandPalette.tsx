@@ -1,14 +1,16 @@
-import { useEffect, useMemo, useState } from "react";
-import { motion } from "motion/react";
+import { useEffect, useMemo, useState } from 'react';
+import { motion } from 'motion/react';
 import {
   Brain,
   CalendarClock,
   CalendarDays,
+  CalendarRange,
   CheckSquare,
   ClipboardPaste,
   Columns3,
   FilePenLine,
   FileText,
+  Filter,
   Flame,
   FolderInput,
   FolderPlus,
@@ -20,6 +22,8 @@ import {
   Lock,
   Moon,
   Network,
+  NotebookTabs,
+  PenTool,
   Plus,
   QrCode,
   Search,
@@ -28,15 +32,15 @@ import {
   Sun,
   Timer,
   X,
-} from "lucide-react";
-import type { Note, NoteFolder } from "../types";
-import { parseNaturalReminderInput } from "../lib/naturalDate";
+} from 'lucide-react';
+import type { Note, NoteFolder } from '../types';
+import { parseNaturalReminderInput } from '../lib/naturalDate';
 
 export interface PaletteAction {
   id: string;
   label: string;
   hint?: string;
-  group: "Quick Capture" | "Actions" | "Notes";
+  group: 'Quick Capture' | 'Actions' | 'Notes';
   icon: typeof Plus;
   run: () => void;
 }
@@ -65,6 +69,10 @@ interface CommandPaletteProps {
   onOpenStacks: () => void;
   onOpenGrid: () => void;
   onOpenList: () => void;
+  onOpenCanvas?: () => void;
+  onOpenBlockStudio?: () => void;
+  onOpenSmartViews?: () => void;
+  onOpenWeeklyReview?: () => void;
   onOpenFlashcards: () => void;
   onOpenSoundscapes: () => void;
   onOpenThink: () => void;
@@ -99,6 +107,10 @@ export function CommandPalette({
   onOpenStacks,
   onOpenGrid,
   onOpenList,
+  onOpenCanvas,
+  onOpenBlockStudio,
+  onOpenSmartViews,
+  onOpenWeeklyReview,
   onOpenFlashcards,
   onOpenSoundscapes,
   onOpenThink,
@@ -108,7 +120,7 @@ export function CommandPalette({
   onSelectNote,
   onClose,
 }: CommandPaletteProps) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState('');
   const [selectedIdx, setSelectedIdx] = useState(0);
 
   const items = useMemo<PaletteAction[]>(() => {
@@ -117,32 +129,27 @@ export function CommandPalette({
 
     const quickCapture: PaletteAction[] = [];
     if (rawTrimmed.length > 0) {
-      const strippedTask = rawTrimmed
-        .replace(/^(?:todo:|task:|remind:)\s*/i, "")
-        .trim();
-      const parsedTask = parseNaturalReminderInput(
-        strippedTask || rawTrimmed,
-        folders,
-      );
+      const strippedTask = rawTrimmed.replace(/^(?:todo:|task:|remind:)\s*/i, '').trim();
+      const parsedTask = parseNaturalReminderInput(strippedTask || rawTrimmed, folders);
       const taskHint =
         parsedTask.summaryParts.length > 0
-          ? parsedTask.summaryParts.join(" · ")
-          : "Log to Reminders & Kanban";
+          ? parsedTask.summaryParts.join(' · ')
+          : 'Log to Reminders & Kanban';
 
       quickCapture.push({
-        id: "quick-capture-task",
+        id: 'quick-capture-task',
         label: `Log Quick Task: "${parsedTask.cleanTitle || strippedTask || rawTrimmed}"`,
         hint: taskHint,
-        group: "Quick Capture",
+        group: 'Quick Capture',
         icon: CheckSquare,
         run: () => onQuickTask(strippedTask || rawTrimmed),
       });
 
       quickCapture.push({
-        id: "quick-capture-note",
+        id: 'quick-capture-note',
         label: `Create Note: "${rawTrimmed}"`,
-        hint: "Open in editor",
-        group: "Quick Capture",
+        hint: 'Open in editor',
+        group: 'Quick Capture',
         icon: Plus,
         run: () => onNewNote(rawTrimmed),
       });
@@ -150,192 +157,93 @@ export function CommandPalette({
 
     const base: PaletteAction[] = [
       {
-        id: "focus-sprint",
+        id: 'focus-sprint',
         label: `Launch ${pomodoroWorkMinutes}-Minute Focus Sprint`,
-        hint: "Starts timer immediately",
-        group: "Actions",
+        hint: 'Starts timer immediately',
+        group: 'Actions',
         icon: Timer,
         run: onLaunchFocusSprint,
       },
       {
-        id: "quick-task-empty",
-        label: "Log a Quick Task or Natural Reminder…",
+        id: 'quick-task-empty',
+        label: 'Log a Quick Task or Natural Reminder…',
         hint: 'Type above e.g. "Call Sam tomorrow 4pm"',
-        group: "Actions",
+        group: 'Actions',
         icon: CheckSquare,
-        run: () => onQuickTask("New Task"),
+        run: () => onQuickTask('New Task'),
       },
+      { id: 'new-note', label: 'New Note', hint: 'Ctrl+N', group: 'Actions', icon: Plus, run: () => onNewNote() },
+      { id: 'new-draft', label: 'New Draft', group: 'Actions', icon: FilePenLine, run: onNewDraft },
       {
-        id: "new-note",
-        label: "New Note",
-        hint: "Ctrl+N",
-        group: "Actions",
-        icon: Plus,
-        run: () => onNewNote(),
-      },
-      {
-        id: "new-draft",
-        label: "New Draft",
-        group: "Actions",
-        icon: FilePenLine,
-        run: onNewDraft,
-      },
-      {
-        id: "flashcards",
-        label: "Study Spaced-Repetition Deck (SM-2)",
-        hint: "Active Recall",
-        group: "Actions",
+        id: 'flashcards',
+        label: 'Study Spaced-Repetition Deck (SM-2)',
+        hint: 'Active Recall',
+        group: 'Actions',
         icon: GraduationCap,
         run: onOpenFlashcards,
       },
       {
-        id: "web-clipper",
-        label: "Smart Markdown Clipper (URL / Text Inbox)",
-        hint: "Inbox or Reading Deck",
-        group: "Actions",
+        id: 'web-clipper',
+        label: 'Smart Markdown Clipper (URL / Text Inbox)',
+        hint: 'Inbox or Reading Deck',
+        group: 'Actions',
         icon: ClipboardPaste,
         run: onOpenWebClipper,
       },
       {
-        id: "qr-transfer",
-        label: "Cross-Device QR & .echovault Snapshot Transfer",
-        hint: "Offline Phone ↔ Tablet",
-        group: "Actions",
+        id: 'qr-transfer',
+        label: 'Cross-Device QR & .echovault Snapshot Transfer',
+        hint: 'Offline Phone ↔ Tablet',
+        group: 'Actions',
         icon: QrCode,
         run: onOpenVaultTransfer,
       },
-      {
-        id: "templates",
-        label: "New from Template…",
-        group: "Actions",
-        icon: Sparkles,
-        run: onOpenTemplates,
-      },
-      {
-        id: "new-folder",
-        label: "Create Colored Folder…",
-        group: "Actions",
-        icon: FolderPlus,
-        run: onOpenNewFolder,
-      },
-      {
-        id: "scratchpad",
-        label: "Toggle Quick Scratchpad",
-        hint: "Ctrl+Shift+N",
-        group: "Actions",
-        icon: StickyNote,
-        run: onOpenScratchpad,
-      },
-      {
-        id: "import",
-        label: "Import Markdown / Obsidian / Notion…",
-        group: "Actions",
-        icon: FolderInput,
-        run: onOpenImport,
-      },
-      {
-        id: "reminders",
-        label: "Go to Reminders & Time-Stream",
-        group: "Actions",
-        icon: CalendarClock,
-        run: onOpenReminders,
-      },
+      { id: 'templates', label: 'New from Template…', group: 'Actions', icon: Sparkles, run: onOpenTemplates },
+      { id: 'new-folder', label: 'Create Colored Folder…', group: 'Actions', icon: FolderPlus, run: onOpenNewFolder },
+      { id: 'scratchpad', label: 'Toggle Quick Scratchpad', hint: 'Ctrl+Shift+N', group: 'Actions', icon: StickyNote, run: onOpenScratchpad },
+      { id: 'import', label: 'Import Markdown / Obsidian / Notion…', group: 'Actions', icon: FolderInput, run: onOpenImport },
+      { id: 'reminders', label: 'Go to Reminders & Time-Stream', group: 'Actions', icon: CalendarClock, run: onOpenReminders },
       ...(onOpenHabits
-        ? [
-            {
-              id: "habits",
-              label: "Open Habit Tracker & Daily Routines",
-              hint: "Streaks & Calendar",
-              group: "Actions" as const,
-              icon: Flame,
-              run: onOpenHabits,
-            },
-          ]
+        ? [{ id: 'habits', label: 'Open Habit Tracker & Daily Routines', hint: 'Streaks & Calendar', group: 'Actions' as const, icon: Flame, run: onOpenHabits }]
         : []),
-      {
-        id: "stacks",
-        label: "Switch to Stacked Decks view",
-        group: "Actions",
-        icon: Layers,
-        run: onOpenStacks,
-      },
-      {
-        id: "grid",
-        label: "Switch to Grid view",
-        group: "Actions",
-        icon: LayoutGrid,
-        run: onOpenGrid,
-      },
-      {
-        id: "list",
-        label: "Switch to List view",
-        group: "Actions",
-        icon: List,
-        run: onOpenList,
-      },
-      {
-        id: "board",
-        label: "Switch to Kanban Board view",
-        group: "Actions",
-        icon: Columns3,
-        run: onOpenBoard,
-      },
-      {
-        id: "calendar",
-        label: "Switch to Calendar, Habits & Time-Blocking",
-        group: "Actions",
-        icon: CalendarDays,
-        run: onOpenCalendar,
-      },
-      {
-        id: "graph",
-        label: "Switch to Knowledge Graph view",
-        group: "Actions",
-        icon: Network,
-        run: onOpenGraph,
-      },
-      {
-        id: "audio",
-        label: "Open Focus Soundstage & Mixer",
-        group: "Actions",
-        icon: Headphones,
-        run: onOpenSoundscapes,
-      },
-      {
-        id: "think",
-        label: "Open Deep Think",
-        group: "Actions",
-        icon: Brain,
-        run: onOpenThink,
-      },
+      { id: 'stacks', label: 'Switch to Stacked Decks view', group: 'Actions', icon: Layers, run: onOpenStacks },
+      { id: 'grid', label: 'Switch to Grid view', group: 'Actions', icon: LayoutGrid, run: onOpenGrid },
+      { id: 'list', label: 'Switch to List view', group: 'Actions', icon: List, run: onOpenList },
+      { id: 'board', label: 'Switch to Kanban Board view', group: 'Actions', icon: Columns3, run: onOpenBoard },
+      { id: 'calendar', label: 'Switch to Calendar, Habits & Time-Blocking', group: 'Actions', icon: CalendarDays, run: onOpenCalendar },
+      { id: 'graph', label: 'Switch to Knowledge Graph view', group: 'Actions', icon: Network, run: onOpenGraph },
+      ...(onOpenCanvas
+        ? [{ id: 'canvas', label: 'Switch to EchoCanvas (Infinite Whiteboard)', hint: 'Spatial ideas', group: 'Actions' as const, icon: PenTool, run: onOpenCanvas }]
+        : []),
+      ...(onOpenBlockStudio
+        ? [{ id: 'blocks', label: 'Switch to Block Studio (Modular Pages)', hint: 'Wiki & DB', group: 'Actions' as const, icon: NotebookTabs, run: onOpenBlockStudio }]
+        : []),
+      ...(onOpenSmartViews
+        ? [{ id: 'smart-views', label: 'Manage Smart Query Views…', hint: 'Dynamic folders', group: 'Actions' as const, icon: Filter, run: onOpenSmartViews }]
+        : []),
+      ...(onOpenWeeklyReview
+        ? [{ id: 'weekly-review', label: 'Open Weekly & Monthly Review Studio', hint: 'Auto-summary', group: 'Actions' as const, icon: CalendarRange, run: onOpenWeeklyReview }]
+        : []),
+      { id: 'audio', label: 'Open Focus Soundstage & Mixer', group: 'Actions', icon: Headphones, run: onOpenSoundscapes },
+      { id: 'think', label: 'Open Deep Think', group: 'Actions', icon: Brain, run: onOpenThink },
       ...(onOpenReleaseCarousel
         ? [
             {
-              id: "release-carousel",
-              label: "Download EchoFlow Release Carousel (7 Slides)",
-              group: "Actions" as const,
+              id: 'release-carousel',
+              label: 'Download EchoFlow Release Carousel (7 Slides)',
+              group: 'Actions' as const,
               icon: Sparkles,
               run: onOpenReleaseCarousel,
             },
           ]
         : []),
       ...(hasVaultPin && onLockVault
-        ? [
-            {
-              id: "lock",
-              label: "Lock EchoFlow Vault",
-              group: "Actions" as const,
-              icon: Lock,
-              run: onLockVault,
-            },
-          ]
+        ? [{ id: 'lock', label: 'Lock EchoFlow Vault', group: 'Actions' as const, icon: Lock, run: onLockVault }]
         : []),
       {
-        id: "theme",
-        label: isDark
-          ? "Switch to Light Paper Mode"
-          : "Switch to Dark Studio Mode",
-        group: "Actions",
+        id: 'theme',
+        label: isDark ? 'Switch to Light Paper Mode' : 'Switch to Dark Studio Mode',
+        group: 'Actions',
         icon: isDark ? Sun : Moon,
         run: onToggleTheme,
       },
@@ -345,7 +253,7 @@ export function CommandPalette({
       ? base.filter(
           (a) =>
             a.label.toLowerCase().includes(q) ||
-            (a.hint && a.hint.toLowerCase().includes(q)),
+            (a.hint && a.hint.toLowerCase().includes(q))
         )
       : base;
 
@@ -354,16 +262,16 @@ export function CommandPalette({
       .filter((n) =>
         !q
           ? true
-          : `${n.title} ${n.category} ${n.tags.join(" ")} ${n.isEncrypted ? "" : n.content.slice(0, 300)}`
+          : `${n.title} ${n.category} ${n.tags.join(' ')} ${n.isEncrypted ? '' : n.content.slice(0, 300)}`
               .toLowerCase()
-              .includes(q),
+              .includes(q)
       )
       .slice(0, 10)
       .map((n) => ({
         id: `note:${n.id}`,
-        label: n.title || "Untitled Note",
+        label: n.title || 'Untitled Note',
         hint: n.isDraft ? `Draft · ${n.category}` : n.category,
-        group: "Notes",
+        group: 'Notes',
         icon: FileText,
         run: () => onSelectNote(n),
       }));
@@ -394,6 +302,10 @@ export function CommandPalette({
     onOpenStacks,
     onOpenGrid,
     onOpenList,
+    onOpenCanvas,
+    onOpenBlockStudio,
+    onOpenSmartViews,
+    onOpenWeeklyReview,
     onOpenFlashcards,
     onOpenSoundscapes,
     onOpenThink,
@@ -408,16 +320,16 @@ export function CommandPalette({
   }, [query]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Escape") {
+    if (e.key === 'Escape') {
       e.preventDefault();
       onClose();
-    } else if (e.key === "ArrowDown") {
+    } else if (e.key === 'ArrowDown') {
       e.preventDefault();
       setSelectedIdx((i) => Math.min(items.length - 1, i + 1));
-    } else if (e.key === "ArrowUp") {
+    } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setSelectedIdx((i) => Math.max(0, i - 1));
-    } else if (e.key === "Enter" && items[selectedIdx]) {
+    } else if (e.key === 'Enter' && items[selectedIdx]) {
       e.preventDefault();
       items[selectedIdx].run();
       onClose();
@@ -459,7 +371,7 @@ export function CommandPalette({
           {query && (
             <button
               type="button"
-              onClick={() => setQuery("")}
+              onClick={() => setQuery('')}
               aria-label="Clear input"
               className="p-1 rounded-md hover:bg-black/6 dark:hover:bg-white/10 cursor-pointer"
             >
@@ -539,8 +451,7 @@ export function CommandPalette({
             items.map((item, idx) => {
               const Icon = item.icon;
               const active = idx === selectedIdx;
-              const showGroupHeader =
-                idx === 0 || items[idx - 1].group !== item.group;
+              const showGroupHeader = idx === 0 || items[idx - 1].group !== item.group;
               return (
                 <div key={item.id}>
                   {showGroupHeader && (
@@ -557,8 +468,8 @@ export function CommandPalette({
                     }}
                     className={`w-full flex items-center justify-between gap-3 px-3 min-h-[42px] py-2 rounded-xl text-xs text-left transition-colors cursor-pointer ${
                       active
-                        ? "bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] font-semibold"
-                        : "hover:bg-black/5 dark:hover:bg-white/6"
+                        ? 'bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] font-semibold'
+                        : 'hover:bg-black/5 dark:hover:bg-white/6'
                     }`}
                   >
                     <span className="flex items-center gap-2.5 truncate">
@@ -566,9 +477,7 @@ export function CommandPalette({
                       <span className="truncate">{item.label}</span>
                     </span>
                     {item.hint && (
-                      <span
-                        className={`text-[11px] shrink-0 truncate max-w-[160px] ${active ? "opacity-85" : "opacity-55"}`}
-                      >
+                      <span className={`text-[11px] shrink-0 truncate max-w-[160px] ${active ? 'opacity-85' : 'opacity-55'}`}>
                         {item.hint}
                       </span>
                     )}

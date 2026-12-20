@@ -4,10 +4,10 @@ export type RecallGrade = "again" | "hard" | "good" | "easy";
 
 export interface SrsCardState {
   cardId: string;
-  easeFactor: number; // starts at 2.5
-  intervalDays: number; // 0 for new/relearning, >= 1 for scheduled days
+  easeFactor: number;
+  intervalDays: number;
   repetitions: number;
-  nextReviewAt: number; // epoch ms
+  nextReviewAt: number;
   lastReviewedAt?: number;
   lapses: number;
   totalReviews: number;
@@ -16,7 +16,7 @@ export interface SrsCardState {
 
 interface SrsStore {
   cards: Record<string, SrsCardState>;
-  dailyCounts: Record<string, number>; // YYYY-MM-DD -> reviews completed
+  dailyCounts: Record<string, number>;
 }
 
 const SRS_STORAGE_KEY = "echoflow_srs_v1";
@@ -71,10 +71,6 @@ export function defaultCardState(
   };
 }
 
-/**
- * Pure SM-2 spaced repetition state transition.
- * Quality scale mapping: Again=1, Hard=3, Good=4, Easy=5.
- */
 export function computeNextSrsState(
   prev: SrsCardState,
   grade: RecallGrade,
@@ -87,7 +83,6 @@ export function computeNextSrsState(
   let intervalDays = prev.intervalDays;
   let lapses = prev.lapses;
 
-  // Classic SM-2 ease update
   ef = ef + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02));
   if (ef < 1.3) ef = 1.3;
 
@@ -97,14 +92,9 @@ export function computeNextSrsState(
     reps = 0;
     intervalDays = 0;
     lapses += 1;
-    // Re-queue in 10 minutes
     nextReviewAt = now + 10 * 60_000;
   } else if (grade === "hard") {
-    if (reps === 0) {
-      intervalDays = 1;
-    } else {
-      intervalDays = Math.max(1, Math.round(intervalDays * 1.2));
-    }
+    intervalDays = reps === 0 ? 1 : Math.max(1, Math.round(intervalDays * 1.2));
     reps += 1;
     nextReviewAt = now + intervalDays * DAY_MS;
   } else if (grade === "good") {
@@ -115,7 +105,6 @@ export function computeNextSrsState(
     reps += 1;
     nextReviewAt = now + intervalDays * DAY_MS;
   } else {
-    // Easy
     if (reps === 0) intervalDays = 4;
     else if (reps === 1) intervalDays = 8;
     else
@@ -154,10 +143,7 @@ export function recordSrsReview(cardId: string, grade: RecallGrade): SrsStore {
   const next = computeNextSrsState(prev, grade);
   const tk = todayKey();
   const updated: SrsStore = {
-    cards: {
-      ...store.cards,
-      [cardId]: next,
-    },
+    cards: { ...store.cards, [cardId]: next },
     dailyCounts: {
       ...store.dailyCounts,
       [tk]: (store.dailyCounts[tk] ?? 0) + 1,
@@ -172,7 +158,7 @@ export interface SrsSummaryStats {
   newCount: number;
   masteredCount: number;
   reviewedToday: number;
-  retentionRate: number; // 0..100
+  retentionRate: number;
 }
 
 export function getSrsSummary(
@@ -193,12 +179,8 @@ export function getSrsSummary(
       dueCount += 1;
       continue;
     }
-    if (st.nextReviewAt <= now) {
-      dueCount += 1;
-    }
-    if (st.intervalDays >= 6 && st.repetitions >= 2) {
-      masteredCount += 1;
-    }
+    if (st.nextReviewAt <= now) dueCount += 1;
+    if (st.intervalDays >= 6 && st.repetitions >= 2) masteredCount += 1;
     totalRev += st.totalReviews;
     totalCorrect += st.correctReviews;
   }
@@ -207,13 +189,7 @@ export function getSrsSummary(
   const retentionRate =
     totalRev > 0 ? Math.round((totalCorrect / totalRev) * 100) : 100;
 
-  return {
-    dueCount,
-    newCount,
-    masteredCount,
-    reviewedToday,
-    retentionRate,
-  };
+  return { dueCount, newCount, masteredCount, reviewedToday, retentionRate };
 }
 
 export function buildDueQueue(
@@ -230,8 +206,43 @@ export function buildDueQueue(
       const sa = store.cards[a.id];
       const sb = store.cards[b.id];
       if (!sa && !sb) return 0;
-      if (!sa) return 1; // review overdue cards before brand new cards
+      if (!sa) return 1;
       if (!sb) return -1;
       return sa.nextReviewAt - sb.nextReviewAt;
     });
+}
+
+/** Builds a 30-day review load forecast showing how many cards fall due each day. */
+export function build30DayForecast(
+  cards: FlashcardItem[],
+  now = Date.now(),
+): Array<{ dayOffset: number; label: string; count: number }> {
+  const store = loadSrsStore();
+  const base = new Date(now);
+  base.setHours(0, 0, 0, 0);
+  const buckets = Array.from({ length: 30 }, (_, i) => {
+    const d = new Date(base);
+    d.setDate(base.getDate() + i);
+    return {
+      dayOffset: i,
+      label:
+        i === 0
+          ? "Today"
+          : d.toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+      count: 0,
+    };
+  });
+
+  for (const c of cards) {
+    const st = store.cards[c.id];
+    if (!st || st.nextReviewAt <= base.getTime() + DAY_MS) {
+      buckets[0].count += 1;
+      continue;
+    }
+    const diff = Math.floor((st.nextReviewAt - base.getTime()) / DAY_MS);
+    if (diff >= 0 && diff < 30) {
+      buckets[diff].count += 1;
+    }
+  }
+  return buckets;
 }

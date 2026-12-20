@@ -198,6 +198,13 @@ export function RemindersView({
     null,
   );
   const [manualScheduleOverride, setManualScheduleOverride] = useState(false);
+  const [contextFilter, setContextFilter] = useState<string | null>(null);
+  const [expandedSubtasksId, setExpandedSubtasksId] = useState<string | null>(
+    null,
+  );
+  const [newSubtaskDraft, setNewSubtaskDraft] = useState("");
+
+  const CONTEXT_TAGS = ["@desk", "@errands", "@quick-5m", "@calls", "@deep"];
 
   // Celebratory momentum burst when checking off a task
   const [celebratePulse, setCelebratePulse] = useState(0);
@@ -229,6 +236,12 @@ export function RemindersView({
     return notes
       .filter((n) => !n.deletedAt && !n.archived && Boolean(n.dueAt))
       .filter((n) => (colorFilter ? n.color === colorFilter : true))
+      .filter((n) =>
+        contextFilter
+          ? (n.contextTags ?? []).includes(contextFilter) ||
+            `${n.title} ${n.content}`.toLowerCase().includes(contextFilter)
+          : true,
+      )
       .filter((n) => {
         if (!q) return true;
         return `${n.title} ${n.content} ${n.category}`
@@ -236,7 +249,7 @@ export function RemindersView({
           .includes(q);
       })
       .sort((a, b) => (a.dueAt ?? 0) - (b.dueAt ?? 0));
-  }, [notes, colorFilter, searchQuery]);
+  }, [notes, colorFilter, contextFilter, searchQuery]);
 
   const {
     overdueList,
@@ -488,6 +501,51 @@ export function RemindersView({
     });
   };
 
+  const handleToggleSubtask = async (item: Note, subId: string) => {
+    const list = (item.subtasks ?? []).map((s) =>
+      s.id === subId ? { ...s, done: !s.done } : s,
+    );
+    await onUpdateReminder({
+      ...item,
+      subtasks: list,
+      updatedAt: Date.now(),
+      dirty: true,
+    });
+  };
+
+  const handleAddSubtask = async (item: Note, text: string) => {
+    const clean = text.trim();
+    if (!clean) return;
+    const nextList = [
+      ...(item.subtasks ?? []),
+      {
+        id: `sub-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+        text: clean,
+        done: false,
+      },
+    ];
+    await onUpdateReminder({
+      ...item,
+      subtasks: nextList,
+      updatedAt: Date.now(),
+      dirty: true,
+    });
+    setNewSubtaskDraft("");
+  };
+
+  const handleToggleContextTag = async (item: Note, tag: string) => {
+    const cur = item.contextTags ?? [];
+    const next = cur.includes(tag)
+      ? cur.filter((t) => t !== tag)
+      : [...cur, tag];
+    await onUpdateReminder({
+      ...item,
+      contextTags: next,
+      updatedAt: Date.now(),
+      dirty: true,
+    });
+  };
+
   const handleClearCompleted = async () => {
     for (const item of completedList) {
       await onDeleteReminder(item);
@@ -611,6 +669,138 @@ export function RemindersView({
                 </p>
               )}
             </div>
+
+            {/* Subtasks rollup bar & inline nested editor */}
+            {(() => {
+              const subs = item.subtasks ?? [];
+              const subDone = subs.filter((s) => s.done).length;
+              const pct =
+                subs.length > 0 ? Math.round((subDone / subs.length) * 100) : 0;
+              const blockedBy = (item.dependsOnIds ?? [])
+                .map((id) => notes.find((n) => n.id === id))
+                .filter((n): n is Note =>
+                  Boolean(n && !n.reminderDone && !n.deletedAt),
+                );
+              const isExpanded = expandedSubtasksId === item.id;
+              return (
+                <div className="mt-2 space-y-1.5">
+                  {blockedBy.length > 0 && (
+                    <p className="text-[10.5px] font-medium text-amber-600 dark:text-amber-300">
+                      Blocked by:{" "}
+                      {blockedBy.map((b) => b.title || "Untitled").join(", ")}
+                    </p>
+                  )}
+                  {(subs.length > 0 || isExpanded) && (
+                    <div className="space-y-1">
+                      {subs.length > 0 && (
+                        <div className="flex items-center gap-2 text-[10.5px] font-mono tabular-nums opacity-80">
+                          <div className="flex-1 h-1.5 rounded-full bg-black/10 dark:bg-white/12 overflow-hidden">
+                            <div
+                              className="h-full bg-emerald-500 transition-all duration-300"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                          <span>
+                            {subDone}/{subs.length} ({pct}%)
+                          </span>
+                        </div>
+                      )}
+                      {isExpanded && (
+                        <div className="pt-1 space-y-1">
+                          {subs.map((sub) => (
+                            <button
+                              key={sub.id}
+                              type="button"
+                              onClick={() =>
+                                void handleToggleSubtask(item, sub.id)
+                              }
+                              className="flex items-center gap-2 w-full text-left text-xs py-0.5 cursor-pointer hover:opacity-90"
+                            >
+                              <span
+                                className={`h-3.5 w-3.5 rounded border flex items-center justify-center shrink-0 ${
+                                  sub.done
+                                    ? "bg-emerald-500 border-emerald-500 text-white"
+                                    : "border-black/25 dark:border-white/25"
+                                }`}
+                              >
+                                {sub.done && <Check className="h-2.5 w-2.5" />}
+                              </span>
+                              <span
+                                className={
+                                  sub.done ? "line-through opacity-55" : ""
+                                }
+                              >
+                                {sub.text}
+                              </span>
+                            </button>
+                          ))}
+                          <div className="flex items-center gap-1.5 pt-1">
+                            <input
+                              type="text"
+                              value={newSubtaskDraft}
+                              onChange={(e) =>
+                                setNewSubtaskDraft(e.target.value)
+                              }
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  void handleAddSubtask(item, newSubtaskDraft);
+                                }
+                              }}
+                              placeholder="Add subtask step + Enter…"
+                              className="flex-1 min-w-0 px-2 py-1 rounded-md border border-black/12 dark:border-white/14 bg-white/70 dark:bg-black/25 text-[11px] focus:outline-none"
+                            />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void handleAddSubtask(item, newSubtaskDraft)
+                              }
+                              className="px-2 py-1 rounded-md text-[11px] font-semibold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] cursor-pointer"
+                            >
+                              Add
+                            </button>
+                          </div>
+                          <div className="flex flex-wrap gap-1 pt-1">
+                            {CONTEXT_TAGS.map((tg) => {
+                              const on = (item.contextTags ?? []).includes(tg);
+                              return (
+                                <button
+                                  key={tg}
+                                  type="button"
+                                  onClick={() =>
+                                    void handleToggleContextTag(item, tg)
+                                  }
+                                  className={`px-1.5 py-0.5 rounded text-[10px] font-mono border cursor-pointer ${
+                                    on
+                                      ? "border-[var(--echo-accent)] bg-[var(--echo-accent)]/15 text-[var(--echo-accent)] font-semibold"
+                                      : "border-black/10 dark:border-white/12 opacity-60 hover:opacity-100"
+                                  }`}
+                                >
+                                  {tg}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setExpandedSubtasksId((cur) =>
+                        cur === item.id ? null : item.id,
+                      )
+                    }
+                    className="text-[10.5px] font-medium opacity-65 hover:opacity-100 cursor-pointer"
+                  >
+                    {isExpanded
+                      ? "Hide subtasks & context"
+                      : `+ Subtasks / context (${subs.length})`}
+                  </button>
+                </div>
+              );
+            })()}
 
             {/* Action bar with quick-snooze chips */}
             <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
@@ -1299,6 +1489,26 @@ export function RemindersView({
                 style={{ backgroundColor: pal.swatch }}
               />
               <span>{pal.label}</span>
+            </button>
+          );
+        })}
+
+        <span className="h-4 w-px bg-black/12 dark:bg-white/12 mx-1" />
+
+        {CONTEXT_TAGS.map((tg) => {
+          const active = contextFilter === tg;
+          return (
+            <button
+              key={tg}
+              type="button"
+              onClick={() => setContextFilter(active ? null : tg)}
+              className={`px-2 py-1 rounded-lg font-mono text-[11px] border transition-colors cursor-pointer ${
+                active
+                  ? "border-[var(--echo-accent)] bg-[var(--echo-accent)]/18 text-[var(--echo-accent)] font-semibold"
+                  : "border-black/10 dark:border-white/10 text-[#6B7280] dark:text-[#8E96A4] hover:text-[#14161A] dark:hover:text-white"
+              }`}
+            >
+              {tg}
             </button>
           );
         })}

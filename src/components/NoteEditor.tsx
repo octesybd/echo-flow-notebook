@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AlignCenterVertical,
   ArrowLeft,
@@ -60,7 +60,7 @@ import {
   Unlock,
   Upload,
   X,
-} from "lucide-react";
+} from 'lucide-react';
 import type {
   BoardStatus,
   CustomColorScheme,
@@ -72,38 +72,35 @@ import type {
   NoteSnapshot,
   PaperTextureKey,
   RecurrenceRule,
-} from "../types";
+} from '../types';
 import {
   BUILT_IN_COLOR_KEYS,
   BUILT_IN_PALETTES,
   getFontOption,
   NOTE_FONTS,
   resolvePalette,
-} from "../lib/palettes";
+} from '../lib/palettes';
 import {
   exportNoteAsEpub,
   exportNoteAsHtml,
   exportNoteAsMarkdown,
   exportNoteAsPdf,
   exportNoteAsTxt,
-} from "../lib/export";
-import { REMINDER_LEAD_OPTIONS } from "./ReminderPopup";
+} from '../lib/export';
+import { REMINDER_LEAD_OPTIONS } from './ReminderPopup';
 import {
   createEmptyTable,
   serializeSegmentsToMarkdown,
   splitMarkdownIntoSegments,
-} from "../lib/markdownTables";
-import type { MarkdownSegment, ParsedTable } from "../lib/markdownTables";
-import {
-  extractFlashcardsFromText,
-  type FlashcardItem,
-} from "../lib/flashcards";
-import { extractHeadings, findBacklinks } from "../lib/wikiLinks";
-import { InteractiveTable, TableGridPicker } from "./InteractiveTable";
-import { RichMarkdown } from "./RichMarkdown";
-import { SketchModal } from "./SketchModal";
-import { VersionHistoryModal } from "./VersionHistoryModal";
-import { ReadAloudButton } from "./ReadAloudButton";
+} from '../lib/markdownTables';
+import type { MarkdownSegment, ParsedTable } from '../lib/markdownTables';
+import { extractFlashcardsFromText, type FlashcardItem } from '../lib/flashcards';
+import { extractHeadings, findBacklinks } from '../lib/wikiLinks';
+import { InteractiveTable, TableGridPicker } from './InteractiveTable';
+import { RichMarkdown } from './RichMarkdown';
+import { SketchModal } from './SketchModal';
+import { VersionHistoryModal } from './VersionHistoryModal';
+import { ReadAloudButton } from './ReadAloudButton';
 
 interface AutoGrowTextareaProps {
   value: string;
@@ -137,7 +134,7 @@ function AutoGrowTextarea({
   useEffect(() => {
     const el = localRef.current;
     if (!el) return;
-    el.style.height = "auto";
+    el.style.height = 'auto';
     el.style.height = `${Math.max(minHeightPx, el.scrollHeight)}px`;
   }, [value, minHeightPx, style?.fontSize, style?.lineHeight]);
 
@@ -158,7 +155,7 @@ function AutoGrowTextarea({
       onChange={(e) => onChange(e.target.value)}
       onKeyDown={onKeyDown}
       className={className}
-      style={{ ...style, overflow: "hidden", minHeight: `${minHeightPx}px` }}
+      style={{ ...style, overflow: 'hidden', minHeight: `${minHeightPx}px` }}
     />
   );
 }
@@ -191,14 +188,14 @@ interface NoteEditorProps {
   openTabs?: Note[];
   onSelectTab?: (note: Note) => void;
   onCloseTab?: (noteId: string) => void;
-  editorMaxWidth?: "narrow" | "standard" | "wide";
+  editorMaxWidth?: 'narrow' | 'standard' | 'wide';
   spellCheck?: boolean;
   defaultPaperTexture?: PaperTextureKey;
-  initialQuickAction?: "voice" | "sketch" | null;
+  initialQuickAction?: 'voice' | 'sketch' | null;
   onConsumeInitialQuickAction?: () => void;
 }
 
-type EditorPaneMode = "write" | "split" | "preview";
+type EditorPaneMode = 'write' | 'split' | 'preview';
 
 interface SpeechRecognitionEventLike {
   resultIndex: number;
@@ -233,7 +230,7 @@ function blobToBase64(blob: Blob): Promise<string> {
     const reader = new FileReader();
     reader.onload = () => {
       const str = String(reader.result);
-      const comma = str.indexOf(",");
+      const comma = str.indexOf(',');
       resolve(comma >= 0 ? str.slice(comma + 1) : str);
     };
     reader.onerror = () => reject(reader.error);
@@ -252,9 +249,9 @@ function blobToDataUrl(blob: Blob): Promise<string> {
 
 function toLocalDateTimeInput(ms: number): string {
   const d = new Date(ms);
-  const pad = (n: number) => String(n).padStart(2, "0");
+  const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
-    d.getHours(),
+    d.getHours()
   )}:${pad(d.getMinutes())}`;
 }
 
@@ -286,52 +283,46 @@ export function NoteEditor({
   openTabs = [],
   onSelectTab,
   onCloseTab,
-  editorMaxWidth = "standard",
+  editorMaxWidth = 'standard',
   spellCheck = true,
-  defaultPaperTexture = "minimal",
+  defaultPaperTexture = 'minimal',
   initialQuickAction = null,
   onConsumeInitialQuickAction,
 }: NoteEditorProps) {
   const [title, setTitle] = useState(note.title);
   const [content, setContent] = useState(initialContent);
   const [category, setCategory] = useState(note.category);
-  const [tagsInput, setTagsInput] = useState(note.tags.join(", "));
+  const [tagsInput, setTagsInput] = useState(note.tags.join(', '));
   const [color, setColor] = useState<NoteColorKey>(note.color);
   const [font, setFont] = useState<NoteFontKey>(note.font);
   const [fontSize, setFontSize] = useState(note.fontSize);
   const [lineHeight, setLineHeight] = useState(note.lineHeight);
   const [paperTexture, setPaperTexture] = useState<PaperTextureKey>(
-    note.paperTexture ?? defaultPaperTexture,
+    note.paperTexture ?? defaultPaperTexture
   );
   const [pinned, setPinned] = useState(note.pinned);
   const [isDraft, setIsDraft] = useState(Boolean(note.isDraft));
-  const [boardStatus, setBoardStatus] = useState<BoardStatus>(
-    note.boardStatus ?? "todo",
-  );
+  const [boardStatus, setBoardStatus] = useState<BoardStatus>(note.boardStatus ?? 'todo');
   const [dueAt, setDueAt] = useState<number | undefined>(note.dueAt);
-  const [recurrence, setRecurrence] = useState<RecurrenceRule>(
-    note.recurrence ?? "none",
-  );
+  const [recurrence, setRecurrence] = useState<RecurrenceRule>(note.recurrence ?? 'none');
   const [notifyBeforeMinutes, setNotifyBeforeMinutes] = useState<number>(
-    note.notifyBeforeMinutes ?? defaultReminderLeadMinutes,
+    note.notifyBeforeMinutes ?? defaultReminderLeadMinutes
   );
   const [customLeadMode, setCustomLeadMode] = useState<boolean>(() => {
     const val = note.notifyBeforeMinutes ?? defaultReminderLeadMinutes;
     return !REMINDER_LEAD_OPTIONS.some((o) => o.minutes === val);
   });
   const [wordGoal, setWordGoal] = useState<number | undefined>(note.wordGoal);
-  const [snapshots, setSnapshots] = useState<NoteSnapshot[]>(
-    note.snapshots ?? [],
-  );
-  const [attachments, setAttachments] = useState<NoteAttachment[]>(
-    note.attachments,
-  );
+  const [snapshots, setSnapshots] = useState<NoteSnapshot[]>(note.snapshots ?? []);
+  const [attachments, setAttachments] = useState<NoteAttachment[]>(note.attachments);
 
-  const [paneMode, setPaneMode] = useState<EditorPaneMode>("write");
+  const [paneMode, setPaneMode] = useState<EditorPaneMode>('write');
   const [zenMode, setZenMode] = useState(false);
   const [typewriterMode, setTypewriterMode] = useState(false);
   const [focusedSegIdx, setFocusedSegIdx] = useState<number>(0);
   const [showOutline, setShowOutline] = useState(false);
+  const [foldedHeadingKeys, setFoldedHeadingKeys] = useState<string[]>([]);
+  const [dragSectionIdx, setDragSectionIdx] = useState<number | null>(null);
   const [compareNoteId, setCompareNoteId] = useState<string | null>(null);
   const [showComparePane, setShowComparePane] = useState(false);
   const [showSketchModal, setShowSketchModal] = useState(false);
@@ -348,8 +339,8 @@ export function NoteEditor({
   // Find & Replace + Floating Selection Toolbar state
   const [showFindReplace, setShowFindReplace] = useState(false);
   const [showReplaceRow, setShowReplaceRow] = useState(false);
-  const [findQuery, setFindQuery] = useState("");
-  const [replaceQuery, setReplaceQuery] = useState("");
+  const [findQuery, setFindQuery] = useState('');
+  const [replaceQuery, setReplaceQuery] = useState('');
   const [findCaseSensitive, setFindCaseSensitive] = useState(false);
   const [activeMatchIdx, setActiveMatchIdx] = useState(0);
   const findInputRef = useRef<HTMLInputElement | null>(null);
@@ -385,7 +376,7 @@ export function NoteEditor({
       title: note.title,
       content: initialContent,
       category: note.category,
-      tags: note.tags.join(","),
+      tags: note.tags.join(','),
       color: note.color,
       font: note.font,
       fontSize: note.fontSize,
@@ -393,15 +384,14 @@ export function NoteEditor({
       paperTexture: note.paperTexture ?? defaultPaperTexture,
       pinned: note.pinned,
       isDraft: Boolean(note.isDraft),
-      boardStatus: note.boardStatus ?? "todo",
+      boardStatus: note.boardStatus ?? 'todo',
       dueAt: note.dueAt,
-      recurrence: note.recurrence ?? "none",
-      notifyBeforeMinutes:
-        note.notifyBeforeMinutes ?? defaultReminderLeadMinutes,
+      recurrence: note.recurrence ?? 'none',
+      notifyBeforeMinutes: note.notifyBeforeMinutes ?? defaultReminderLeadMinutes,
       wordGoal: note.wordGoal,
       snapLen: note.snapshots?.length ?? 0,
       attLen: note.attachments.length,
-    }),
+    })
   );
   const [justSaved, setJustSaved] = useState(false);
   const savedFlashRef = useRef<number | null>(null);
@@ -413,11 +403,9 @@ export function NoteEditor({
     setContent(initialContent);
   }, [initialContent, note.id]);
 
-  const buildPendingSavePayload = (
-    overrideDraft?: boolean,
-  ): { updated: Note; plainContent: string } => {
+  const buildPendingSavePayload = (overrideDraft?: boolean): { updated: Note; plainContent: string } => {
     const parsedTags = tagsInput
-      .split(",")
+      .split(',')
       .map((t) => t.trim())
       .filter(Boolean)
       .slice(0, 8);
@@ -435,11 +423,11 @@ export function NoteEditor({
       const wc = content.trim() ? content.trim().split(/\s+/).length : 0;
       const autoSnap: NoteSnapshot = {
         id: `snap-${now}`,
-        title: title.trim() || "Untitled Note",
+        title: title.trim() || 'Untitled Note',
         content,
         savedAt: now,
         wordCount: wc,
-        label: "Auto-saved revision",
+        label: 'Auto-saved revision',
       };
       nextSnapshots = [autoSnap, ...snapshots].slice(0, 20);
       setSnapshots(nextSnapshots);
@@ -448,9 +436,8 @@ export function NoteEditor({
     return {
       updated: {
         ...note,
-        title:
-          title.trim() || (resolvedDraft ? "Untitled Draft" : "Untitled Note"),
-        category: category.trim() || "General",
+        title: title.trim() || (resolvedDraft ? 'Untitled Draft' : 'Untitled Note'),
+        category: category.trim() || 'General',
         tags: parsedTags,
         color,
         font,
@@ -488,7 +475,7 @@ export function NoteEditor({
   // Debounced autosave to IndexedDB + sync queue
   useEffect(() => {
     const parsedTags = tagsInput
-      .split(",")
+      .split(',')
       .map((t) => t.trim())
       .filter(Boolean)
       .slice(0, 8);
@@ -498,7 +485,7 @@ export function NoteEditor({
       title,
       content,
       category,
-      tags: parsedTags.join(","),
+      tags: parsedTags.join(','),
       color,
       font,
       fontSize,
@@ -563,9 +550,9 @@ export function NoteEditor({
       hasPendingChangesRef.current = false;
       onSaveDraftRef.current(updated, plainContent);
     };
-    window.addEventListener("beforeunload", flushIfDirty);
+    window.addEventListener('beforeunload', flushIfDirty);
     return () => {
-      window.removeEventListener("beforeunload", flushIfDirty);
+      window.removeEventListener('beforeunload', flushIfDirty);
       if (savedFlashRef.current) window.clearTimeout(savedFlashRef.current);
       flushIfDirty();
     };
@@ -577,7 +564,7 @@ export function NoteEditor({
       try {
         if (memoTimerRef.current) window.clearInterval(memoTimerRef.current);
         recognitionRef.current?.stop();
-        if (mediaRecorderRef.current?.state === "recording") {
+        if (mediaRecorderRef.current?.state === 'recording') {
           mediaRecorderRef.current.stop();
         }
       } catch {
@@ -599,25 +586,85 @@ export function NoteEditor({
   const headings = useMemo(() => extractHeadings(content), [content]);
   const flashcards = useMemo(
     () => extractFlashcardsFromText(content, title, category),
-    [content, title, category],
+    [content, title, category]
   );
-  const backlinks = useMemo(
-    () => findBacklinks(note, allNotes),
-    [note, allNotes],
-  );
+  const backlinks = useMemo(() => findBacklinks(note, allNotes), [note, allNotes]);
+  const unlinkedMentions = useMemo(() => {
+    const cleanTitle = title.trim();
+    if (cleanTitle.length < 3) return [];
+    const lowerTitle = cleanTitle.toLowerCase();
+    const linkedIds = new Set(backlinks.map((b) => b.id));
+    return allNotes
+      .filter((n) => {
+        if (n.id === note.id || n.deletedAt || n.isEncrypted || linkedIds.has(n.id)) return false;
+        const lowerBody = n.content.toLowerCase();
+        return lowerBody.includes(lowerTitle) && !lowerBody.includes(`[[${lowerTitle}]]`);
+      })
+      .slice(0, 6);
+  }, [title, allNotes, note.id, backlinks]);
+
+  const outlineSections = useMemo(() => {
+    const lines = content.split(/\r?\n/);
+    const sections: Array<{ headingLine: string; level: number; text: string; startLine: number; endLine: number; key: string }> = [];
+    lines.forEach((line, idx) => {
+      const m = line.match(/^(#{1,4})\s+(.+)$/);
+      if (m) {
+        if (sections.length > 0) sections[sections.length - 1].endLine = idx;
+        sections.push({
+          headingLine: line,
+          level: m[1].length,
+          text: m[2].trim(),
+          startLine: idx,
+          endLine: lines.length,
+          key: `${idx}:${m[2].trim()}`,
+        });
+      }
+    });
+    return sections;
+  }, [content]);
+
+  const previewContentWithFolds = useMemo(() => {
+    if (foldedHeadingKeys.length === 0) return content;
+    const lines = content.split(/\r?\n/);
+    const hidden = new Set<number>();
+    for (const sec of outlineSections) {
+      if (foldedHeadingKeys.includes(sec.key)) {
+        for (let i = sec.startLine + 1; i < sec.endLine; i += 1) hidden.add(i);
+      }
+    }
+    return lines
+      .map((line, i) => (hidden.has(i) ? null : line))
+      .filter((l): l is string => l !== null)
+      .join('\n');
+  }, [content, foldedHeadingKeys, outlineSections]);
+
+  const reorderSection = (fromIdx: number, toIdx: number) => {
+    if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= outlineSections.length || toIdx >= outlineSections.length) return;
+    const lines = content.split(/\r?\n/);
+    const preamble = lines.slice(0, outlineSections[0].startLine);
+    const chunks = outlineSections.map((s) => lines.slice(s.startLine, s.endLine));
+    const [moved] = chunks.splice(fromIdx, 1);
+    chunks.splice(toIdx, 0, moved);
+    const next = [...preamble, ...chunks.flat()].join('\n');
+    setContent(next);
+  };
+
+  const toggleFoldHeading = (key: string) => {
+    setFoldedHeadingKeys((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+    );
+  };
+
   const comparableNotes = useMemo(
-    () =>
-      allNotes.filter(
-        (n) => n.id !== note.id && !n.deletedAt && !n.isEncrypted,
-      ),
-    [allNotes, note.id],
+    () => allNotes.filter((n) => n.id !== note.id && !n.deletedAt && !n.isEncrypted),
+    [allNotes, note.id]
   );
   const compareNote = useMemo(
     () =>
       comparableNotes.find((n) => n.id === compareNoteId) ??
       comparableNotes[0] ??
       null,
-    [comparableNotes, compareNoteId],
+    [comparableNotes, compareNoteId]
   );
 
   // Find & Replace match scanning across markdown content
@@ -640,9 +687,7 @@ export function NoteEditor({
 
   const jumpToMatch = (targetIdx: number) => {
     if (findMatches.length === 0) return;
-    const wrapped =
-      ((targetIdx % findMatches.length) + findMatches.length) %
-      findMatches.length;
+    const wrapped = ((targetIdx % findMatches.length) + findMatches.length) % findMatches.length;
     setActiveMatchIdx(wrapped);
     const match = findMatches[wrapped];
     if (!match) return;
@@ -651,7 +696,7 @@ export function NoteEditor({
     let cursor = 0;
     for (let i = 0; i < segments.length; i += 1) {
       const seg = segments[i];
-      if (seg.type === "text") {
+      if (seg.type === 'text') {
         const segStart = cursor;
         const segEnd = segStart + seg.value.length;
         if (match.start >= segStart && match.start <= segEnd) {
@@ -661,7 +706,7 @@ export function NoteEditor({
             const localEnd = Math.min(seg.value.length, match.end - segStart);
             el.focus();
             el.setSelectionRange(localStart, localEnd);
-            el.scrollIntoView({ behavior: "smooth", block: "center" });
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
           }
           break;
         }
@@ -670,13 +715,10 @@ export function NoteEditor({
         // Approximate serialized table length when skipping table segments
         const serializedTable = serializeSegmentsToMarkdown([seg]);
         const foundInContent = content.indexOf(serializedTable, cursor);
-        cursor =
-          foundInContent >= 0
-            ? foundInContent + serializedTable.length
-            : cursor;
+        cursor = foundInContent >= 0 ? foundInContent + serializedTable.length : cursor;
       }
       // Account for separator newlines between segments
-      while (cursor < content.length && content[cursor] === "\n") {
+      while (cursor < content.length && content[cursor] === '\n') {
         cursor += 1;
       }
     }
@@ -689,13 +731,13 @@ export function NoteEditor({
     const nextContent =
       content.slice(0, hit.start) + replaceQuery + content.slice(hit.end);
     setContent(nextContent);
-    onNotify("Replaced 1 match.");
+    onNotify('Replaced 1 match.');
   };
 
   const handleReplaceAll = () => {
     if (findMatches.length === 0 || !findQuery) return;
     const count = findMatches.length;
-    let out = "";
+    let out = '';
     let last = 0;
     for (const hit of findMatches) {
       out += content.slice(last, hit.start) + replaceQuery;
@@ -704,7 +746,7 @@ export function NoteEditor({
     out += content.slice(last);
     setContent(out);
     setActiveMatchIdx(0);
-    onNotify(`Replaced ${count} ${count === 1 ? "match" : "matches"}.`);
+    onNotify(`Replaced ${count} ${count === 1 ? 'match' : 'matches'}.`);
   };
 
   const syncSelectionBar = (segIdx: number) => {
@@ -725,31 +767,31 @@ export function NoteEditor({
     setSelectionBar(null);
   };
 
-  const handleCreateManualSnapshot = (label = "Manual snapshot") => {
+  const handleCreateManualSnapshot = (label = 'Manual snapshot') => {
     const now = Date.now();
     const snap: NoteSnapshot = {
       id: `snap-${now}-${Math.random().toString(36).slice(2, 5)}`,
-      title: title.trim() || "Untitled Note",
+      title: title.trim() || 'Untitled Note',
       content,
       savedAt: now,
       wordCount: words,
       label,
     };
     setSnapshots((prev) => [snap, ...prev].slice(0, 25));
-    onNotify("Saved version snapshot.");
+    onNotify('Saved version snapshot.');
   };
 
   const handleSaveSketch = (dataUrl: string, filename: string) => {
     const att: NoteAttachment = {
       id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       name: filename,
-      type: "image",
-      mimeType: "image/png",
+      type: 'image',
+      mimeType: 'image/png',
       url: dataUrl,
       addedAt: Date.now(),
     };
     setAttachments((prev) => [...prev, att]);
-    onNotify("Sketch embedded into note.");
+    onNotify('Sketch embedded into note.');
   };
 
   const commitSegments = (nextSegments: MarkdownSegment[]) => {
@@ -758,15 +800,15 @@ export function NoteEditor({
 
   const updateTextSegment = (segIdx: number, nextValue: string) => {
     // Open slash command menu when user types a lone "/" at the end of a new line
-    const lines = nextValue.split("\n");
-    const lastLine = lines[lines.length - 1] ?? "";
-    if (lastLine === "/") {
+    const lines = nextValue.split('\n');
+    const lastLine = lines[lines.length - 1] ?? '';
+    if (lastLine === '/') {
       setShowSlashMenu(true);
-    } else if (showSlashMenu && !lastLine.startsWith("/")) {
+    } else if (showSlashMenu && !lastLine.startsWith('/')) {
       setShowSlashMenu(false);
     }
     const next = segments.map((s, i) =>
-      i === segIdx && s.type === "text" ? { ...s, value: nextValue } : s,
+      i === segIdx && s.type === 'text' ? { ...s, value: nextValue } : s
     );
     commitSegments(next);
   };
@@ -775,101 +817,81 @@ export function NoteEditor({
     setShowSlashMenu(false);
     const targetIdx = getTargetTextIndex();
     const seg = segments[targetIdx];
-    if (seg?.type === "text" && /(?:^|\n)\/$/.test(seg.value)) {
-      const stripped = seg.value.replace(/\/$/, "");
+    if (seg?.type === 'text' && /(?:^|\n)\/$/.test(seg.value)) {
+      const stripped = seg.value.replace(/\/$/, '');
       const next = segments.map((s, i) =>
-        i === targetIdx && s.type === "text" ? { ...s, value: stripped } : s,
+        i === targetIdx && s.type === 'text' ? { ...s, value: stripped } : s
       );
       commitSegments(next);
     }
-    if (cmd === "table") {
+    if (cmd === 'table') {
       insertVisualTable(3, 3);
-    } else if (cmd === "sketch") {
+    } else if (cmd === 'sketch') {
       setShowSketchModal(true);
-    } else if (cmd === "callout") {
-      insertSnippet(
-        "\n> [!NOTE] Note\n> ",
-        "\n",
-        "Highlight an important idea…",
-      );
-    } else if (cmd === "tip") {
-      insertSnippet(
-        "\n> [!TIP] Tip\n> ",
-        "\n",
-        "Share a helpful shortcut or insight…",
-      );
-    } else if (cmd === "warning") {
-      insertSnippet(
-        "\n> [!WARNING] Warning\n> ",
-        "\n",
-        "Call out a risk or edge case…",
-      );
-    } else if (cmd === "toggle") {
-      insertSnippet(
-        "\n:::toggle Click to expand\n",
-        "\n:::\n",
-        "Hidden details go here…",
-      );
-    } else if (cmd === "code") {
-      insertSnippet("\n```\n", "\n```\n", "// code block");
-    } else if (cmd === "divider") {
-      insertSnippet("\n---\n", "", "");
-    } else if (cmd === "checklist") {
-      insertSnippet("\n- [ ] ", "\n- [ ] ", "First action item");
-    } else if (cmd === "date") {
+    } else if (cmd === 'callout') {
+      insertSnippet('\n> [!NOTE] Note\n> ', '\n', 'Highlight an important idea…');
+    } else if (cmd === 'tip') {
+      insertSnippet('\n> [!TIP] Tip\n> ', '\n', 'Share a helpful shortcut or insight…');
+    } else if (cmd === 'warning') {
+      insertSnippet('\n> [!WARNING] Warning\n> ', '\n', 'Call out a risk or edge case…');
+    } else if (cmd === 'toggle') {
+      insertSnippet('\n:::toggle Click to expand\n', '\n:::\n', 'Hidden details go here…');
+    } else if (cmd === 'code') {
+      insertSnippet('\n```\n', '\n```\n', '// code block');
+    } else if (cmd === 'divider') {
+      insertSnippet('\n---\n', '', '');
+    } else if (cmd === 'checklist') {
+      insertSnippet('\n- [ ] ', '\n- [ ] ', 'First action item');
+    } else if (cmd === 'date') {
       const stamp = new Date().toLocaleDateString(undefined, {
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-        year: "numeric",
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
       });
-      insertSnippet(stamp, "", "");
-    } else if (cmd === "math") {
+      insertSnippet(stamp, '', '');
+    } else if (cmd === 'math') {
+      insertSnippet('\n$$\n', '\n$$\n', '\\int_0^\\infty e^{-x^2} dx = \\frac{\\sqrt{\\pi}}{2}');
+    } else if (cmd === 'diagram') {
       insertSnippet(
-        "\n$$\n",
-        "\n$$\n",
-        "\\int_0^\\infty e^{-x^2} dx = \\frac{\\sqrt{\\pi}}{2}",
+        '\n```mermaid\nflowchart LR\n  A[Start] --> B[Next Step]\n  B --> C[Done]\n```\n',
+        '',
+        ''
       );
-    } else if (cmd === "diagram") {
-      insertSnippet(
-        "\n```mermaid\nflowchart LR\n  A[Start] --> B[Next Step]\n  B --> C[Done]\n```\n",
-        "",
-        "",
-      );
-    } else if (cmd === "link") {
-      const sample = comparableNotes[0]?.title ?? "Note Title";
-      insertSnippet("[[", "]]", sample);
+    } else if (cmd === 'link') {
+      const sample = comparableNotes[0]?.title ?? 'Note Title';
+      insertSnippet('[[', ']]', sample);
     }
   };
 
   const updateTableSegment = (segIdx: number, nextTable: ParsedTable) => {
     const next = segments.map((s, i) =>
-      i === segIdx && s.type === "table" ? { ...s, table: nextTable } : s,
+      i === segIdx && s.type === 'table' ? { ...s, table: nextTable } : s
     );
     commitSegments(next);
   };
 
   const deleteTableSegment = (segIdx: number) => {
     const next = segments.filter((_, i) => i !== segIdx);
-    commitSegments(next.length > 0 ? next : [{ type: "text", value: "" }]);
+    commitSegments(next.length > 0 ? next : [{ type: 'text', value: '' }]);
   };
 
   const getTargetTextIndex = (): number => {
-    if (segments[activeSegIdxRef.current]?.type === "text") {
+    if (segments[activeSegIdxRef.current]?.type === 'text') {
       return activeSegIdxRef.current;
     }
     for (let i = segments.length - 1; i >= 0; i -= 1) {
-      if (segments[i].type === "text") return i;
+      if (segments[i].type === 'text') return i;
     }
     return 0;
   };
 
-  const insertSnippet = (before: string, after = "", placeholder = "") => {
+  const insertSnippet = (before: string, after = '', placeholder = '') => {
     const targetIdx = getTargetTextIndex();
     const seg = segments[targetIdx];
     const el = segmentRefs.current.get(targetIdx);
 
-    if (!seg || seg.type !== "text") {
+    if (!seg || seg.type !== 'text') {
       setContent((prev) => `${prev}${before}${placeholder}${after}`);
       return;
     }
@@ -877,12 +899,7 @@ export function NoteEditor({
     const start = el ? el.selectionStart : seg.value.length;
     const end = el ? el.selectionEnd : seg.value.length;
     const selected = seg.value.slice(start, end) || placeholder;
-    const nextValue =
-      seg.value.slice(0, start) +
-      before +
-      selected +
-      after +
-      seg.value.slice(end);
+    const nextValue = seg.value.slice(0, start) + before + selected + after + seg.value.slice(end);
     updateTextSegment(targetIdx, nextValue);
 
     window.requestAnimationFrame(() => {
@@ -899,12 +916,12 @@ export function NoteEditor({
     before: string,
     after: string,
     placeholder: string,
-    segIdxOverride?: number,
+    segIdxOverride?: number
   ) => {
     const targetIdx = segIdxOverride ?? getTargetTextIndex();
     const seg = segments[targetIdx];
     const el = segmentRefs.current.get(targetIdx);
-    if (!seg || seg.type !== "text") {
+    if (!seg || seg.type !== 'text') {
       insertSnippet(before, after, placeholder);
       return;
     }
@@ -928,10 +945,7 @@ export function NoteEditor({
         const updatedEl = segmentRefs.current.get(targetIdx);
         if (updatedEl) {
           updatedEl.focus();
-          updatedEl.setSelectionRange(
-            start - before.length,
-            end - before.length,
-          );
+          updatedEl.setSelectionRange(start - before.length, end - before.length);
         }
       });
       return;
@@ -943,12 +957,8 @@ export function NoteEditor({
       selected.endsWith(after) &&
       selected.length >= before.length + after.length
     ) {
-      const inner = selected.slice(
-        before.length,
-        selected.length - after.length,
-      );
-      const nextValue =
-        seg.value.slice(0, start) + inner + seg.value.slice(end);
+      const inner = selected.slice(before.length, selected.length - after.length);
+      const nextValue = seg.value.slice(0, start) + inner + seg.value.slice(end);
       updateTextSegment(targetIdx, nextValue);
       window.requestAnimationFrame(() => {
         const updatedEl = segmentRefs.current.get(targetIdx);
@@ -962,8 +972,7 @@ export function NoteEditor({
 
     // Case 3: wrap selection or insert placeholder
     const inner = selected || placeholder;
-    const nextValue =
-      seg.value.slice(0, start) + before + inner + after + seg.value.slice(end);
+    const nextValue = seg.value.slice(0, start) + before + inner + after + seg.value.slice(end);
     updateTextSegment(targetIdx, nextValue);
     window.requestAnimationFrame(() => {
       const updatedEl = segmentRefs.current.get(targetIdx);
@@ -979,23 +988,22 @@ export function NoteEditor({
     const targetIdx = segIdxOverride ?? getTargetTextIndex();
     const seg = segments[targetIdx];
     const el = segmentRefs.current.get(targetIdx);
-    if (!seg || seg.type !== "text") return;
+    if (!seg || seg.type !== 'text') return;
 
     const start = el ? el.selectionStart : 0;
     const end = el ? el.selectionEnd : 0;
-    const lineStart = seg.value.lastIndexOf("\n", Math.max(0, start - 1)) + 1;
-    const rawLineEnd = seg.value.indexOf("\n", end);
+    const lineStart = seg.value.lastIndexOf('\n', Math.max(0, start - 1)) + 1;
+    const rawLineEnd = seg.value.indexOf('\n', end);
     const lineEnd = rawLineEnd === -1 ? seg.value.length : rawLineEnd;
 
     const block = seg.value.slice(lineStart, lineEnd);
-    const blockLines = block.split("\n");
+    const blockLines = block.split('\n');
     const allHavePrefix = blockLines.every((l) => l.startsWith(prefix));
     const nextBlock = blockLines
       .map((l) => (allHavePrefix ? l.slice(prefix.length) : `${prefix}${l}`))
-      .join("\n");
+      .join('\n');
 
-    const nextValue =
-      seg.value.slice(0, lineStart) + nextBlock + seg.value.slice(lineEnd);
+    const nextValue = seg.value.slice(0, lineStart) + nextBlock + seg.value.slice(lineEnd);
     updateTextSegment(targetIdx, nextValue);
 
     window.requestAnimationFrame(() => {
@@ -1011,23 +1019,22 @@ export function NoteEditor({
     const targetIdx = segIdxOverride ?? getTargetTextIndex();
     const seg = segments[targetIdx];
     const el = segmentRefs.current.get(targetIdx);
-    if (!seg || seg.type !== "text") return;
+    if (!seg || seg.type !== 'text') return;
 
     const start = el ? el.selectionStart : 0;
     const end = el ? el.selectionEnd : 0;
-    const lineStart = seg.value.lastIndexOf("\n", Math.max(0, start - 1)) + 1;
-    const rawLineEnd = seg.value.indexOf("\n", end);
+    const lineStart = seg.value.lastIndexOf('\n', Math.max(0, start - 1)) + 1;
+    const rawLineEnd = seg.value.indexOf('\n', end);
     const lineEnd = rawLineEnd === -1 ? seg.value.length : rawLineEnd;
 
     const block = seg.value.slice(lineStart, lineEnd);
-    const blockLines = block.split("\n");
+    const blockLines = block.split('\n');
     const nextBlock = blockLines
-      .map((l) => (outdent ? l.replace(/^ {1,2}/, "") : `  ${l}`))
-      .join("\n");
+      .map((l) => (outdent ? l.replace(/^ {1,2}/, '') : `  ${l}`))
+      .join('\n');
 
     const delta = nextBlock.length - block.length;
-    const nextValue =
-      seg.value.slice(0, lineStart) + nextBlock + seg.value.slice(lineEnd);
+    const nextValue = seg.value.slice(0, lineStart) + nextBlock + seg.value.slice(lineEnd);
     updateTextSegment(targetIdx, nextValue);
 
     window.requestAnimationFrame(() => {
@@ -1046,51 +1053,51 @@ export function NoteEditor({
 
   const handleSegmentKeyDown = (
     segIdx: number,
-    e: React.KeyboardEvent<HTMLTextAreaElement>,
+    e: React.KeyboardEvent<HTMLTextAreaElement>
   ) => {
     const mod = e.ctrlKey || e.metaKey;
     const key = e.key.toLowerCase();
 
     if (mod && !e.shiftKey && !e.altKey) {
-      if (key === "b") {
+      if (key === 'b') {
         e.preventDefault();
-        toggleWrapFormat("**", "**", "bold text", segIdx);
-      } else if (key === "i") {
+        toggleWrapFormat('**', '**', 'bold text', segIdx);
+      } else if (key === 'i') {
         e.preventDefault();
-        toggleWrapFormat("*", "*", "italic text", segIdx);
-      } else if (key === "u") {
+        toggleWrapFormat('*', '*', 'italic text', segIdx);
+      } else if (key === 'u') {
         e.preventDefault();
-        toggleWrapFormat("<u>", "</u>", "underlined text", segIdx);
-      } else if (key === "k") {
+        toggleWrapFormat('<u>', '</u>', 'underlined text', segIdx);
+      } else if (key === 'k') {
         e.preventDefault();
-        insertSnippet("[", "](https://)", "link text");
+        insertSnippet('[', '](https://)', 'link text');
       }
     } else if (mod && e.shiftKey) {
-      if (key === "x") {
+      if (key === 'x') {
         e.preventDefault();
-        toggleWrapFormat("~~", "~~", "text", segIdx);
-      } else if (key === "h") {
+        toggleWrapFormat('~~', '~~', 'text', segIdx);
+      } else if (key === 'h') {
         e.preventDefault();
-        toggleWrapFormat("<mark>", "</mark>", "highlighted text", segIdx);
-      } else if (e.key === "7" || e.key === "&") {
+        toggleWrapFormat('<mark>', '</mark>', 'highlighted text', segIdx);
+      } else if (e.key === '7' || e.key === '&') {
         e.preventDefault();
-        toggleLinePrefix("1. ", segIdx);
-      } else if (e.key === "8" || e.key === "*") {
+        toggleLinePrefix('1. ', segIdx);
+      } else if (e.key === '8' || e.key === '*') {
         e.preventDefault();
-        toggleLinePrefix("- ", segIdx);
-      } else if (key === "c") {
+        toggleLinePrefix('- ', segIdx);
+      } else if (key === 'c') {
         e.preventDefault();
-        toggleLinePrefix("- [ ] ", segIdx);
+        toggleLinePrefix('- [ ] ', segIdx);
       }
     } else if (mod && e.altKey) {
-      if (e.key === "1") {
+      if (e.key === '1') {
         e.preventDefault();
-        toggleLinePrefix("# ", segIdx);
-      } else if (e.key === "2") {
+        toggleLinePrefix('# ', segIdx);
+      } else if (e.key === '2') {
         e.preventDefault();
-        toggleLinePrefix("## ", segIdx);
+        toggleLinePrefix('## ', segIdx);
       }
-    } else if (e.key === "Tab") {
+    } else if (e.key === 'Tab') {
       e.preventDefault();
       indentSelectionLines(e.shiftKey, segIdx);
     }
@@ -1102,23 +1109,23 @@ export function NoteEditor({
     const seg = segments[targetIdx];
     const el = segmentRefs.current.get(targetIdx);
 
-    if (seg && seg.type === "text") {
+    if (seg && seg.type === 'text') {
       const pos = el ? el.selectionStart : seg.value.length;
       const before = seg.value.slice(0, pos).trimEnd();
       const after = seg.value.slice(pos).trimStart();
       const next: MarkdownSegment[] = [
         ...segments.slice(0, targetIdx),
-        { type: "text", value: before },
-        { type: "table", table: newTable },
-        { type: "text", value: after },
+        { type: 'text', value: before },
+        { type: 'table', table: newTable },
+        { type: 'text', value: after },
         ...segments.slice(targetIdx + 1),
       ];
       commitSegments(next);
     } else {
       commitSegments([
         ...segments,
-        { type: "table", table: newTable },
-        { type: "text", value: "" },
+        { type: 'table', table: newTable },
+        { type: 'text', value: '' },
       ]);
     }
   };
@@ -1127,16 +1134,13 @@ export function NoteEditor({
     if (!fileList || fileList.length === 0) return;
     const added: NoteAttachment[] = [];
     for (const file of Array.from(fileList)) {
-      const isImg = file.type.startsWith("image/");
-      const isVid = file.type.startsWith("video/");
-      const isAud = file.type.startsWith("audio/");
+      const isImg = file.type.startsWith('image/');
+      const isVid = file.type.startsWith('video/');
+      const isAud = file.type.startsWith('audio/');
       const isPdf =
-        file.type === "application/pdf" ||
-        file.name.toLowerCase().endsWith(".pdf");
+        file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
       if (!isImg && !isVid && !isAud && !isPdf) {
-        onNotify(
-          `Skipped "${file.name}" — attach image, video, audio, or PDF files.`,
-        );
+        onNotify(`Skipped "${file.name}" — attach image, video, audio, or PDF files.`);
         continue;
       }
       if (file.size > 18 * 1024 * 1024) {
@@ -1147,9 +1151,8 @@ export function NoteEditor({
       added.push({
         id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         name: file.name,
-        type: isPdf ? "pdf" : isImg ? "image" : isAud ? "audio" : "video",
-        mimeType:
-          file.type || (isPdf ? "application/pdf" : "application/octet-stream"),
+        type: isPdf ? 'pdf' : isImg ? 'image' : isAud ? 'audio' : 'video',
+        mimeType: file.type || (isPdf ? 'application/pdf' : 'application/octet-stream'),
         url,
         size: file.size,
         addedAt: Date.now(),
@@ -1157,9 +1160,7 @@ export function NoteEditor({
     }
     if (added.length > 0) {
       setAttachments((prev) => [...prev, ...added]);
-      onNotify(
-        `Attached ${added.length} ${added.length === 1 ? "file" : "files"} offline.`,
-      );
+      onNotify(`Attached ${added.length} ${added.length === 1 ? 'file' : 'files'} offline.`);
     }
   };
 
@@ -1177,28 +1178,22 @@ export function NoteEditor({
     };
     const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!SR) {
-      onNotify(
-        "Live dictation is unavailable in this browser. Try Record & Transcribe instead.",
-      );
+      onNotify('Live dictation is unavailable in this browser. Try Record & Transcribe instead.');
       return;
     }
     const rec = new SR();
     rec.continuous = true;
     rec.interimResults = false;
-    rec.lang = "en-US";
+    rec.lang = 'en-US';
     rec.onresult = (event) => {
-      let chunk = "";
+      let chunk = '';
       for (let i = event.resultIndex; i < event.results.length; i += 1) {
         if (event.results[i].isFinal) {
           chunk += `${event.results[i][0].transcript} `;
         }
       }
       if (chunk.trim()) {
-        setContent((prev) =>
-          prev && !prev.endsWith("\n") && !prev.endsWith(" ")
-            ? `${prev} ${chunk.trim()}`
-            : `${prev}${chunk.trim()}`,
-        );
+        setContent((prev) => (prev && !prev.endsWith('\n') && !prev.endsWith(' ') ? `${prev} ${chunk.trim()}` : `${prev}${chunk.trim()}`));
       }
     };
     rec.onerror = (ev) => {
@@ -1209,23 +1204,21 @@ export function NoteEditor({
     recognitionRef.current = rec;
     rec.start();
     setDictating(true);
-    onNotify("Live dictation started — speak naturally.");
+    onNotify('Live dictation started — speak naturally.');
   };
 
   // Send recorded/uploaded audio to Gemini transcription endpoint
   const transcribeBlob = async (blob: Blob, mimeType: string) => {
     if (!isOnline) {
-      onNotify(
-        "Audio file transcription requires an active connection. Use live dictation or reconnect.",
-      );
+      onNotify('Audio file transcription requires an active connection. Use live dictation or reconnect.');
       return;
     }
     setTranscribing(true);
     try {
       const audioBase64 = await blobToBase64(blob);
-      const res = await fetch("/api/ai/transcribe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+      const res = await fetch('/api/ai/transcribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ audioBase64, mimeType }),
       });
       const data = (await res.json()) as { text?: string; error?: string };
@@ -1233,13 +1226,13 @@ export function NoteEditor({
         throw new Error(data.error || `Transcription failed (${res.status})`);
       }
       if (data.text) {
-        setContent((prev) => `${prev}${prev.trim() ? "\n\n" : ""}${data.text}`);
-        onNotify("Voice recording transcribed into your note.");
+        setContent((prev) => `${prev}${prev.trim() ? '\n\n' : ''}${data.text}`);
+        onNotify('Voice recording transcribed into your note.');
       } else {
-        onNotify("No speech detected in the recording.");
+        onNotify('No speech detected in the recording.');
       }
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : "Transcription failed.");
+      onNotify(err instanceof Error ? err.message : 'Transcription failed.');
     } finally {
       setTranscribing(false);
     }
@@ -1254,9 +1247,7 @@ export function NoteEditor({
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mimeType = MediaRecorder.isTypeSupported("audio/webm")
-        ? "audio/webm"
-        : "audio/mp4";
+      const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/mp4';
       const mr = new MediaRecorder(stream, { mimeType });
       audioChunksRef.current = [];
       mr.ondataavailable = (ev) => {
@@ -1270,9 +1261,9 @@ export function NoteEditor({
       mediaRecorderRef.current = mr;
       mr.start();
       setRecordingAudio(true);
-      onNotify("Recording audio… click Stop when finished to transcribe.");
+      onNotify('Recording audio… click Stop when finished to transcribe.');
     } catch {
-      onNotify("Microphone permission denied or unavailable.");
+      onNotify('Microphone permission denied or unavailable.');
     }
   };
 
@@ -1289,9 +1280,7 @@ export function NoteEditor({
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mimeType = MediaRecorder.isTypeSupported("audio/webm")
-        ? "audio/webm"
-        : "audio/mp4";
+      const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/mp4';
       const mr = new MediaRecorder(stream, { mimeType });
       audioChunksRef.current = [];
       const startedAt = Date.now();
@@ -1308,20 +1297,17 @@ export function NoteEditor({
           window.clearInterval(memoTimerRef.current);
           memoTimerRef.current = null;
         }
-        const durationSec = Math.max(
-          1,
-          Math.round((Date.now() - startedAt) / 1000),
-        );
+        const durationSec = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
         const blob = new Blob(audioChunksRef.current, { type: mimeType });
         void blobToDataUrl(blob).then((url) => {
           const stamp = new Date().toLocaleTimeString([], {
-            hour: "numeric",
-            minute: "2-digit",
+            hour: 'numeric',
+            minute: '2-digit',
           });
           const att: NoteAttachment = {
             id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
             name: `Voice Memo (${stamp})`,
-            type: "audio",
+            type: 'audio',
             mimeType,
             url,
             size: blob.size,
@@ -1329,36 +1315,31 @@ export function NoteEditor({
             addedAt: Date.now(),
           };
           setAttachments((prev) => [...prev, att]);
-          onNotify("Voice memo saved inside note.");
+          onNotify('Voice memo saved inside note.');
         });
       };
       mediaRecorderRef.current = mr;
       mr.start();
       setRecordingMemo(true);
-      onNotify("Recording offline voice memo…");
+      onNotify('Recording offline voice memo…');
     } catch {
-      onNotify("Microphone permission denied or unavailable.");
+      onNotify('Microphone permission denied or unavailable.');
     }
   };
 
-  const handleAudioFileUpload = async (
-    e: React.ChangeEvent<HTMLInputElement>,
-  ) => {
+  const handleAudioFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     setShowVoiceMenu(false);
     if (!file) return;
-    await transcribeBlob(file, file.type || "audio/mp3");
-    if (audioUploadRef.current) audioUploadRef.current.value = "";
+    await transcribeBlob(file, file.type || 'audio/mp3');
+    if (audioUploadRef.current) audioUploadRef.current.value = '';
   };
 
   const currentSnapshot: Note = {
     ...note,
-    title: title.trim() || "Untitled Note",
-    category: category.trim() || "General",
-    tags: tagsInput
-      .split(",")
-      .map((t) => t.trim())
-      .filter(Boolean),
+    title: title.trim() || 'Untitled Note',
+    category: category.trim() || 'General',
+    tags: tagsInput.split(',').map((t) => t.trim()).filter(Boolean),
     color,
     font,
     fontSize,
@@ -1380,9 +1361,9 @@ export function NoteEditor({
     if (!initialQuickAction || consumedQuickActionRef.current) return;
     consumedQuickActionRef.current = true;
     onConsumeInitialQuickAction?.();
-    if (initialQuickAction === "sketch") {
+    if (initialQuickAction === 'sketch') {
       setShowSketchModal(true);
-    } else if (initialQuickAction === "voice") {
+    } else if (initialQuickAction === 'voice') {
       void toggleOfflineVoiceMemo();
     }
   });
@@ -1393,7 +1374,7 @@ export function NoteEditor({
     if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
     const { updated, plainContent } = buildPendingSavePayload(asDraft);
     const parsedTags = tagsInput
-      .split(",")
+      .split(',')
       .map((t) => t.trim())
       .filter(Boolean)
       .slice(0, 8);
@@ -1403,7 +1384,7 @@ export function NoteEditor({
         title,
         content,
         category,
-        tags: parsedTags.join(","),
+        tags: parsedTags.join(','),
         color,
         font,
         fontSize,
@@ -1418,15 +1399,15 @@ export function NoteEditor({
         wordGoal,
         snapLen: updated.snapshots?.length ?? snapshots.length,
         attLen: attachments.length,
-      }),
+      })
     );
     onSaveDraft(updated, plainContent);
     if (asDraft) {
-      onNotify("Saved to Drafts.");
+      onNotify('Saved to Drafts.');
     } else if (wasDraft) {
       onNotify(`Saved & published to "${updated.category}".`);
     } else {
-      onNotify("Note saved.");
+      onNotify('Note saved.');
     }
   };
 
@@ -1436,22 +1417,22 @@ export function NoteEditor({
       const mod = e.ctrlKey || e.metaKey;
       if (!mod || e.shiftKey) return;
       const key = e.key.toLowerCase();
-      if (key === "s") {
+      if (key === 's') {
         e.preventDefault();
         handleExplicitSave(isDraft);
-      } else if (key === "f") {
+      } else if (key === 'f') {
         e.preventDefault();
         setShowFindReplace(true);
         window.requestAnimationFrame(() => findInputRef.current?.focus());
-      } else if (key === "h") {
+      } else if (key === 'h') {
         e.preventDefault();
         setShowFindReplace(true);
         setShowReplaceRow(true);
         window.requestAnimationFrame(() => findInputRef.current?.focus());
       }
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   });
 
   const flushPendingNow = () => {
@@ -1485,7 +1466,7 @@ export function NoteEditor({
         void handleAttachFiles(e.dataTransfer.files);
       }}
       className={`flex flex-col h-full w-full transition-colors duration-200 ${
-        zenMode ? "fixed inset-0 z-40" : "relative"
+        zenMode ? 'fixed inset-0 z-40' : 'relative'
       }`}
       style={{ backgroundColor: bg, color: text }}
     >
@@ -1510,27 +1491,15 @@ export function NoteEditor({
               <button
                 type="button"
                 onClick={() => handleExplicitSave(false)}
-                title={
-                  isDraft
-                    ? "Save & publish note to folder (Ctrl+S)"
-                    : "Save note now (Ctrl+S)"
-                }
+                title={isDraft ? 'Save & publish note to folder (Ctrl+S)' : 'Save note now (Ctrl+S)'}
                 className="inline-flex items-center gap-1.5 min-h-9 px-3 py-1.5 rounded-xl text-xs font-semibold bg-(--echo-accent) text-(--echo-accent-fg) hover:opacity-90 active:scale-95 transition-all cursor-pointer whitespace-nowrap shrink-0 shadow-xs"
               >
                 <Save className="h-3.5 w-3.5" />
                 <span className="sm:hidden">
-                  {justSaved && !isDraft
-                    ? "Saved!"
-                    : isDraft
-                      ? "Publish"
-                      : "Save"}
+                  {justSaved && !isDraft ? 'Saved!' : isDraft ? 'Publish' : 'Save'}
                 </span>
                 <span className="hidden sm:inline">
-                  {justSaved && !isDraft
-                    ? "Saved!"
-                    : isDraft
-                      ? "Save & Publish"
-                      : "Save Note"}
+                  {justSaved && !isDraft ? 'Saved!' : isDraft ? 'Save & Publish' : 'Save Note'}
                 </span>
               </button>
 
@@ -1543,26 +1512,19 @@ export function NoteEditor({
               >
                 <FilePenLine className="h-3.5 w-3.5" />
                 <span>
-                  {justSaved && isDraft
-                    ? "Draft Saved!"
-                    : isDraft
-                      ? "Save Draft"
-                      : "Save as Draft"}
+                  {justSaved && isDraft ? 'Draft Saved!' : isDraft ? 'Save Draft' : 'Save as Draft'}
                 </span>
               </button>
 
-              <span
-                className="hidden xl:inline text-[11px] truncate max-w-45"
-                style={{ color: muted }}
-              >
-                {isDraft ? "Draft · " : ""}
+              <span className="hidden xl:inline text-[11px] truncate max-w-45" style={{ color: muted }}>
+                {isDraft ? 'Draft · ' : ''}
                 {isAuthenticated
                   ? isOnline
-                    ? "Auto-saved · Synced"
-                    : "Auto-saved offline"
+                    ? 'Auto-saved · Synced'
+                    : 'Auto-saved offline'
                   : localAutoSave
-                    ? "Auto-saved on device"
-                    : "Guest session · Not saved"}
+                    ? 'Auto-saved on device'
+                    : 'Guest session · Not saved'}
               </span>
             </>
           )}
@@ -1573,33 +1535,13 @@ export function NoteEditor({
           {/* Mode switch */}
           <div
             className="flex items-center gap-0.5 p-0.5 rounded-xl border shrink-0"
-            style={{
-              borderColor: border,
-              backgroundColor: isDark
-                ? "rgba(0,0,0,0.2)"
-                : "rgba(255,255,255,0.45)",
-            }}
+            style={{ borderColor: border, backgroundColor: isDark ? 'rgba(0,0,0,0.2)' : 'rgba(255,255,255,0.45)' }}
           >
             {(
               [
-                {
-                  id: "write",
-                  icon: PenLine,
-                  label: "Write",
-                  hideMobile: false,
-                },
-                {
-                  id: "split",
-                  icon: Columns2,
-                  label: "Split",
-                  hideMobile: true,
-                },
-                {
-                  id: "preview",
-                  icon: Eye,
-                  label: "Preview",
-                  hideMobile: false,
-                },
+                { id: 'write', icon: PenLine, label: 'Write', hideMobile: false },
+                { id: 'split', icon: Columns2, label: 'Split', hideMobile: true },
+                { id: 'preview', icon: Eye, label: 'Preview', hideMobile: false },
               ] as const
             ).map((m) => (
               <button
@@ -1608,10 +1550,10 @@ export function NoteEditor({
                 onClick={() => setPaneMode(m.id)}
                 title={m.label}
                 aria-label={`${m.label} mode`}
-                className={`${m.hideMobile ? "hidden sm:inline-flex" : "inline-flex"} items-center justify-center gap-1.5 min-h-8 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                className={`${m.hideMobile ? 'hidden sm:inline-flex' : 'inline-flex'} items-center justify-center gap-1.5 min-h-8 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                   paneMode === m.id
-                    ? "bg-[#E5A235] text-[#171208]"
-                    : "opacity-75 hover:opacity-100"
+                    ? 'bg-[#E5A235] text-[#171208]'
+                    : 'opacity-75 hover:opacity-100'
                 }`}
               >
                 <m.icon className="h-3.5 w-3.5" />
@@ -1653,9 +1595,7 @@ export function NoteEditor({
                           onClick={() => setColor(k)}
                           title={`${p.label} (${p.suggestedTag})`}
                           className={`h-7 w-7 rounded-lg cursor-pointer transition-transform ${
-                            color === k
-                              ? "ring-2 ring-[#E5A235] ring-offset-2 ring-offset-white dark:ring-offset-[#151920] scale-105"
-                              : "hover:scale-105"
+                            color === k ? 'ring-2 ring-[#E5A235] ring-offset-2 ring-offset-white dark:ring-offset-[#151920] scale-105' : 'hover:scale-105'
                           }`}
                           style={{ backgroundColor: p.swatch }}
                         />
@@ -1670,9 +1610,7 @@ export function NoteEditor({
                           onClick={() => setColor(key)}
                           title={cp.name}
                           className={`h-7 w-7 rounded-lg cursor-pointer border border-white/30 transition-transform ${
-                            color === key
-                              ? "ring-2 ring-[#E5A235] ring-offset-2 scale-105"
-                              : "hover:scale-105"
+                            color === key ? 'ring-2 ring-[#E5A235] ring-offset-2 scale-105' : 'hover:scale-105'
                           }`}
                           style={{ backgroundColor: cp.accent }}
                         />
@@ -1683,9 +1621,7 @@ export function NoteEditor({
 
                 <div>
                   <div className="flex items-center justify-between text-xs mb-1">
-                    <span className="font-semibold text-[#6B7280] dark:text-[#98A0AE]">
-                      Font Size
-                    </span>
+                    <span className="font-semibold text-[#6B7280] dark:text-[#98A0AE]">Font Size</span>
                     <span className="font-mono tabular-nums">{fontSize}px</span>
                   </div>
                   <input
@@ -1700,21 +1636,15 @@ export function NoteEditor({
 
                 <div>
                   <div className="flex items-center justify-between text-xs mb-1">
-                    <span className="font-semibold text-[#6B7280] dark:text-[#98A0AE]">
-                      Line Height
-                    </span>
-                    <span className="font-mono tabular-nums">
-                      {lineHeight.toFixed(2)}
-                    </span>
+                    <span className="font-semibold text-[#6B7280] dark:text-[#98A0AE]">Line Height</span>
+                    <span className="font-mono tabular-nums">{lineHeight.toFixed(2)}</span>
                   </div>
                   <input
                     type="range"
                     min={140}
                     max={210}
                     value={Math.round(lineHeight * 100)}
-                    onChange={(e) =>
-                      setLineHeight(Number(e.target.value) / 100)
-                    }
+                    onChange={(e) => setLineHeight(Number(e.target.value) / 100)}
                     className="w-full h-1.5 rounded-lg accent-[#E5A235] cursor-pointer"
                   />
                 </div>
@@ -1726,26 +1656,10 @@ export function NoteEditor({
                   <div className="grid grid-cols-2 gap-2">
                     {(
                       [
-                        {
-                          id: "minimal",
-                          label: "Minimal",
-                          previewClass: "echo-paper-minimal",
-                        },
-                        {
-                          id: "dot-grid",
-                          label: "Dot Grid",
-                          previewClass: "echo-paper-dot-grid",
-                        },
-                        {
-                          id: "ruled",
-                          label: "Ruled Paper",
-                          previewClass: "echo-paper-ruled",
-                        },
-                        {
-                          id: "linen",
-                          label: "Warm Linen",
-                          previewClass: "echo-paper-linen",
-                        },
+                        { id: 'minimal', label: 'Minimal', previewClass: 'echo-paper-minimal' },
+                        { id: 'dot-grid', label: 'Dot Grid', previewClass: 'echo-paper-dot-grid' },
+                        { id: 'ruled', label: 'Ruled Paper', previewClass: 'echo-paper-ruled' },
+                        { id: 'linen', label: 'Warm Linen', previewClass: 'echo-paper-linen' },
                       ] as const
                     ).map((tex) => {
                       const active = paperTexture === tex.id;
@@ -1756,8 +1670,8 @@ export function NoteEditor({
                           onClick={() => setPaperTexture(tex.id)}
                           className={`flex items-center gap-2.5 p-2 rounded-xl border text-left transition-all cursor-pointer ${
                             active
-                              ? "border-[#E5A235] bg-[#E5A235]/12 ring-1 ring-[#E5A235]"
-                              : "border-black/10 dark:border-white/10 hover:bg-black/4 dark:hover:bg-white/6"
+                              ? 'border-[#E5A235] bg-[#E5A235]/12 ring-1 ring-[#E5A235]'
+                              : 'border-black/10 dark:border-white/10 hover:bg-black/4 dark:hover:bg-white/6'
                           }`}
                         >
                           <span
@@ -1765,9 +1679,7 @@ export function NoteEditor({
                             className={`h-7 w-7 rounded-lg border border-black/12 dark:border-white/12 shrink-0 ${tex.previewClass}`}
                             style={{ backgroundColor: bg }}
                           />
-                          <span className="text-xs font-medium truncate">
-                            {tex.label}
-                          </span>
+                          <span className="text-xs font-medium truncate">{tex.label}</span>
                         </button>
                       );
                     })}
@@ -1789,17 +1701,15 @@ export function NoteEditor({
                         }}
                         className={`w-full px-3 py-2 rounded-lg text-left border transition-colors cursor-pointer ${
                           font === f.key
-                            ? "border-[#E5A235] bg-[#E5A235]/12"
-                            : "border-transparent hover:bg-black/5 dark:hover:bg-white/6"
+                            ? 'border-[#E5A235] bg-[#E5A235]/12'
+                            : 'border-transparent hover:bg-black/5 dark:hover:bg-white/6'
                         }`}
                       >
                         <div className="flex items-center justify-between text-[11px] text-[#6B7280] dark:text-[#8E96A4]">
                           <span>{f.label}</span>
                           <span>{f.group}</span>
                         </div>
-                        <div
-                          className={`${f.className} text-base leading-snug mt-0.5`}
-                        >
+                        <div className={`${f.className} text-base leading-snug mt-0.5`}>
                           {f.sample}
                         </div>
                       </button>
@@ -1819,8 +1729,7 @@ export function NoteEditor({
                 className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-600 text-white hover:bg-rose-700 cursor-pointer whitespace-nowrap tabular-nums"
               >
                 <Square className="h-3 w-3 fill-white" />
-                Save Memo ({Math.floor(memoSeconds / 60)}:
-                {String(memoSeconds % 60).padStart(2, "0")})
+                Save Memo ({Math.floor(memoSeconds / 60)}:{String(memoSeconds % 60).padStart(2, '0')})
               </button>
             ) : recordingAudio ? (
               <button
@@ -1938,22 +1847,18 @@ export function NoteEditor({
             onClick={onOpenSoundscapes}
             title="Ambient soundscapes & focus timer"
             className={`hidden md:inline-flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer whitespace-nowrap ${
-              timerRunning || audioPlaying ? "text-[#E5A235] font-medium" : ""
+              timerRunning || audioPlaying ? 'text-[#E5A235] font-medium' : ''
             }`}
           >
             <Headphones className="h-4 w-4" />
-            {timerRunning && (
-              <span className="font-mono tabular-nums">{timerClock}</span>
-            )}
+            {timerRunning && <span className="font-mono tabular-nums">{timerClock}</span>}
           </button>
 
           {/* Study Flashcards if note contains :::toggle or Q :: A pairs */}
           {flashcards.length > 0 && onStudyFlashcards && (
             <button
               type="button"
-              onClick={() =>
-                onStudyFlashcards(flashcards, title.trim() || "Untitled Note")
-              }
+              onClick={() => onStudyFlashcards(flashcards, title.trim() || 'Untitled Note')}
               title={`Study ${flashcards.length} flashcards`}
               className="hidden md:inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer whitespace-nowrap"
             >
@@ -1989,8 +1894,8 @@ export function NoteEditor({
                 title="Document outline & backlinks"
                 className={`hidden md:inline-flex p-2 rounded-lg transition-colors cursor-pointer ${
                   showOutline
-                    ? "bg-[#E5A235]/20 text-[#E5A235]"
-                    : "hover:bg-black/10 dark:hover:bg-white/10"
+                    ? 'bg-[#E5A235]/20 text-[#E5A235]'
+                    : 'hover:bg-black/10 dark:hover:bg-white/10'
                 }`}
               >
                 <ListTree className="h-4 w-4" />
@@ -2002,8 +1907,8 @@ export function NoteEditor({
                 title="Compare side-by-side with another note"
                 className={`hidden lg:inline-flex p-2 rounded-lg transition-colors cursor-pointer ${
                   showComparePane
-                    ? "bg-[#E5A235]/20 text-[#E5A235]"
-                    : "hover:bg-black/10 dark:hover:bg-white/10"
+                    ? 'bg-[#E5A235]/20 text-[#E5A235]'
+                    : 'hover:bg-black/10 dark:hover:bg-white/10'
                 }`}
               >
                 <BookOpenText className="h-4 w-4" />
@@ -2012,12 +1917,10 @@ export function NoteEditor({
               <button
                 type="button"
                 onClick={() => setPinned((p) => !p)}
-                title={pinned ? "Unpin" : "Pin note"}
+                title={pinned ? 'Unpin' : 'Pin note'}
                 className="hidden sm:inline-flex p-2 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
               >
-                <Pin
-                  className={`h-4 w-4 ${pinned ? "text-[#E5A235] fill-[#E5A235]" : ""}`}
-                />
+                <Pin className={`h-4 w-4 ${pinned ? 'text-[#E5A235] fill-[#E5A235]' : ''}`} />
               </button>
 
               <button
@@ -2026,11 +1929,7 @@ export function NoteEditor({
                 title="Encrypt note"
                 className="hidden sm:inline-flex p-2 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
               >
-                {note.isEncrypted ? (
-                  <Unlock className="h-4 w-4" />
-                ) : (
-                  <Lock className="h-4 w-4" />
-                )}
+                {note.isEncrypted ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
               </button>
 
               <button
@@ -2063,7 +1962,7 @@ export function NoteEditor({
                       onClick={() => {
                         setShowExportMenu(false);
                         exportNoteAsPdf(currentSnapshot, content);
-                        onNotify("Exported PDF document.");
+                        onNotify('Exported PDF document.');
                       }}
                       className="w-full px-3.5 py-2 flex items-center gap-2.5 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
                     >
@@ -2073,8 +1972,8 @@ export function NoteEditor({
                       type="button"
                       onClick={() => {
                         setShowExportMenu(false);
-                        void exportNoteAsEpub(currentSnapshot, content).then(
-                          () => onNotify("Exported ePub 3.0 book."),
+                        void exportNoteAsEpub(currentSnapshot, content).then(() =>
+                          onNotify('Exported ePub 3.0 book.')
                         );
                       }}
                       className="w-full px-3.5 py-2 flex items-center gap-2.5 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
@@ -2086,7 +1985,7 @@ export function NoteEditor({
                       onClick={() => {
                         setShowExportMenu(false);
                         exportNoteAsMarkdown(currentSnapshot, content);
-                        onNotify("Exported Markdown.");
+                        onNotify('Exported Markdown.');
                       }}
                       className="w-full px-3.5 py-2 flex items-center gap-2.5 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
                     >
@@ -2096,12 +1995,8 @@ export function NoteEditor({
                       type="button"
                       onClick={() => {
                         setShowExportMenu(false);
-                        exportNoteAsHtml(
-                          currentSnapshot,
-                          content,
-                          customPalettes,
-                        );
-                        onNotify("Exported HTML.");
+                        exportNoteAsHtml(currentSnapshot, content, customPalettes);
+                        onNotify('Exported HTML.');
                       }}
                       className="w-full px-3.5 py-2 flex items-center gap-2.5 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
                     >
@@ -2112,7 +2007,7 @@ export function NoteEditor({
                       onClick={() => {
                         setShowExportMenu(false);
                         exportNoteAsTxt(currentSnapshot, content);
-                        onNotify("Exported plain text.");
+                        onNotify('Exported plain text.');
                       }}
                       className="w-full px-3.5 py-2 flex items-center gap-2.5 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
                     >
@@ -2139,14 +2034,10 @@ export function NoteEditor({
           <button
             type="button"
             onClick={() => setZenMode((z) => !z)}
-            title={zenMode ? "Exit Zen Mode" : "Distraction-free Zen Mode"}
+            title={zenMode ? 'Exit Zen Mode' : 'Distraction-free Zen Mode'}
             className="hidden md:inline-flex p-2 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
           >
-            {zenMode ? (
-              <Minimize2 className="h-4 w-4" />
-            ) : (
-              <Maximize2 className="h-4 w-4" />
-            )}
+            {zenMode ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
           </button>
 
           {/* Mobile Studio Actions Sheet Button (< md) */}
@@ -2162,10 +2053,10 @@ export function NoteEditor({
             title="Note tools and options"
             className={`md:hidden relative inline-flex items-center justify-center min-h-9.5 min-w-9.5 rounded-xl transition-all active:scale-95 cursor-pointer ${
               recordingMemo || recordingAudio || dictating
-                ? "bg-rose-600 text-white"
+                ? 'bg-rose-600 text-white'
                 : showMobileActions
-                  ? "bg-(--echo-accent)/20 text-(--echo-accent)"
-                  : "hover:bg-black/10 dark:hover:bg-white/10"
+                  ? 'bg-(--echo-accent)/20 text-(--echo-accent)'
+                  : 'hover:bg-black/10 dark:hover:bg-white/10'
             }`}
           >
             <MoreVertical className="h-4 w-4" />
@@ -2189,8 +2080,8 @@ export function NoteEditor({
                 key={tab.id}
                 className={`group inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 min-h-8 rounded-lg text-xs border transition-colors shrink-0 max-w-45 sm:max-w-50 ${
                   active
-                    ? "bg-(--echo-accent)/18 border-(--echo-accent)/45 font-semibold"
-                    : "border-transparent hover:bg-black/6 dark:hover:bg-white/8 opacity-75 hover:opacity-100"
+                    ? 'bg-(--echo-accent)/18 border-(--echo-accent)/45 font-semibold'
+                    : 'border-transparent hover:bg-black/6 dark:hover:bg-white/8 opacity-75 hover:opacity-100'
                 }`}
               >
                 <button
@@ -2202,9 +2093,9 @@ export function NoteEditor({
                     }
                   }}
                   className="truncate cursor-pointer text-left"
-                  title={tab.title || "Untitled Note"}
+                  title={tab.title || 'Untitled Note'}
                 >
-                  {tab.title || "Untitled Note"}
+                  {tab.title || 'Untitled Note'}
                 </button>
                 {openTabs.length > 1 && onCloseTab && (
                   <button
@@ -2215,7 +2106,7 @@ export function NoteEditor({
                       onCloseTab(tab.id);
                     }}
                     title="Close tab"
-                    aria-label={`Close ${tab.title || "Untitled Note"}`}
+                    aria-label={`Close ${tab.title || 'Untitled Note'}`}
                     className="p-1 rounded hover:bg-black/12 dark:hover:bg-white/14 opacity-70 group-hover:opacity-100 cursor-pointer"
                   >
                     <X className="h-3 w-3" />
@@ -2228,79 +2119,26 @@ export function NoteEditor({
       )}
 
       {/* Subtle Markdown Toolbar */}
-      {paneMode !== "preview" && !zenMode && (
+      {paneMode !== 'preview' && !zenMode && (
         <div
           className="relative flex items-center gap-1 px-3 sm:px-6 py-1.5 border-b shrink-0 no-print"
           style={{ borderColor: `${border}88`, color: muted }}
         >
           <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
             {[
-              {
-                icon: Heading1,
-                title: "Heading 1 (Ctrl+Alt+1)",
-                fn: () => toggleLinePrefix("# "),
-              },
-              {
-                icon: Heading2,
-                title: "Heading 2 (Ctrl+Alt+2)",
-                fn: () => toggleLinePrefix("## "),
-              },
-              {
-                icon: Bold,
-                title: "Bold (Ctrl+B)",
-                fn: () => toggleWrapFormat("**", "**", "bold text"),
-              },
-              {
-                icon: Italic,
-                title: "Italic (Ctrl+I)",
-                fn: () => toggleWrapFormat("*", "*", "italic text"),
-              },
-              {
-                icon: Underline,
-                title: "Underline (Ctrl+U)",
-                fn: () => toggleWrapFormat("<u>", "</u>", "underlined text"),
-              },
-              {
-                icon: Strikethrough,
-                title: "Strikethrough (Ctrl+Shift+X)",
-                fn: () => toggleWrapFormat("~~", "~~", "text"),
-              },
-              {
-                icon: Highlighter,
-                title: "Highlight (Ctrl+Shift+H)",
-                fn: () =>
-                  toggleWrapFormat("<mark>", "</mark>", "highlighted text"),
-              },
-              {
-                icon: Quote,
-                title: "Blockquote",
-                fn: () => toggleLinePrefix("> "),
-              },
-              {
-                icon: Code,
-                title: "Code block",
-                fn: () => insertSnippet("```\n", "\n```", "code"),
-              },
-              {
-                icon: List,
-                title: "Bullet list (Ctrl+Shift+8)",
-                fn: () => toggleLinePrefix("- "),
-              },
-              {
-                icon: ListOrdered,
-                title: "Numbered list (Ctrl+Shift+7)",
-                fn: () => toggleLinePrefix("1. "),
-              },
-              {
-                icon: CheckSquare,
-                title: "Checklist (Ctrl+Shift+C)",
-                fn: () => toggleLinePrefix("- [ ] "),
-              },
-              {
-                icon: Link2,
-                title: "Link (Ctrl+K)",
-                fn: () => insertSnippet("[", "](https://)", "link text"),
-              },
+              { icon: Heading1, title: 'Heading 1 (Ctrl+Alt+1)', fn: () => toggleLinePrefix('# ') },
+              { icon: Heading2, title: 'Heading 2 (Ctrl+Alt+2)', fn: () => toggleLinePrefix('## ') },
+              { icon: Bold, title: 'Bold (Ctrl+B)', fn: () => toggleWrapFormat('**', '**', 'bold text') },
+              { icon: Italic, title: 'Italic (Ctrl+I)', fn: () => toggleWrapFormat('*', '*', 'italic text') },
+              { icon: Underline, title: 'Underline (Ctrl+U)', fn: () => toggleWrapFormat('<u>', '</u>', 'underlined text') },
+              { icon: Strikethrough, title: 'Strikethrough (Ctrl+Shift+X)', fn: () => toggleWrapFormat('~~', '~~', 'text') },
+              { icon: Highlighter, title: 'Highlight (Ctrl+Shift+H)', fn: () => toggleWrapFormat('<mark>', '</mark>', 'highlighted text') },
+              { icon: Quote, title: 'Blockquote', fn: () => toggleLinePrefix('> ') },
+              { icon: Code, title: 'Code block', fn: () => insertSnippet('```\n', '\n```', 'code') },
+              { icon: List, title: 'Bullet list (Ctrl+Shift+8)', fn: () => toggleLinePrefix('- ') },
+              { icon: ListOrdered, title: 'Numbered list (Ctrl+Shift+7)', fn: () => toggleLinePrefix('1. ') },
+              { icon: CheckSquare, title: 'Checklist (Ctrl+Shift+C)', fn: () => toggleLinePrefix('- [ ] ') },
+              { icon: Link2, title: 'Link (Ctrl+K)', fn: () => insertSnippet('[', '](https://)', 'link text') },
             ].map((btn) => (
               <button
                 key={btn.title}
@@ -2325,8 +2163,8 @@ export function NoteEditor({
               title="Insert Table"
               className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
                 showTablePicker
-                  ? "bg-[#E5A235] text-[#171208] font-medium"
-                  : "hover:bg-black/10 dark:hover:bg-white/10"
+                  ? 'bg-[#E5A235] text-[#171208] font-medium'
+                  : 'hover:bg-black/10 dark:hover:bg-white/10'
               }`}
             >
               <Table className="h-3.5 w-3.5" />
@@ -2343,8 +2181,8 @@ export function NoteEditor({
               title="Insert block (/)"
               className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
                 showSlashMenu
-                  ? "bg-[#E5A235] text-[#171208] font-medium"
-                  : "hover:bg-black/10 dark:hover:bg-white/10"
+                  ? 'bg-[#E5A235] text-[#171208] font-medium'
+                  : 'hover:bg-black/10 dark:hover:bg-white/10'
               }`}
             >
               <Slash className="h-3.5 w-3.5" />
@@ -2369,8 +2207,8 @@ export function NoteEditor({
               title="Typewriter scrolling & focus dimming"
               className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
                 typewriterMode
-                  ? "bg-[#E5A235]/20 text-[#E5A235] font-medium"
-                  : "hover:bg-black/10 dark:hover:bg-white/10"
+                  ? 'bg-[#E5A235]/20 text-[#E5A235] font-medium'
+                  : 'hover:bg-black/10 dark:hover:bg-white/10'
               }`}
             >
               <AlignCenterVertical className="h-3.5 w-3.5" />
@@ -2383,15 +2221,13 @@ export function NoteEditor({
               type="button"
               onClick={() => {
                 setShowFindReplace((v) => !v);
-                window.requestAnimationFrame(() =>
-                  findInputRef.current?.focus(),
-                );
+                window.requestAnimationFrame(() => findInputRef.current?.focus());
               }}
               title="Find & Replace (Ctrl+F / Ctrl+H)"
               className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
                 showFindReplace
-                  ? "bg-[#E5A235]/20 text-[#E5A235] font-medium"
-                  : "hover:bg-black/10 dark:hover:bg-white/10"
+                  ? 'bg-[#E5A235]/20 text-[#E5A235] font-medium'
+                  : 'hover:bg-black/10 dark:hover:bg-white/10'
               }`}
             >
               <Search className="h-3.5 w-3.5" />
@@ -2416,39 +2252,19 @@ export function NoteEditor({
                 Slash Commands (type / on a new line)
               </div>
               {[
-                {
-                  id: "table",
-                  label: "/table",
-                  desc: "Visual editable 3×3 table",
-                },
-                { id: "callout", label: "/callout", desc: "Note callout box" },
-                { id: "tip", label: "/tip", desc: "Emerald tip box" },
-                {
-                  id: "warning",
-                  label: "/warning",
-                  desc: "Warning callout box",
-                },
-                { id: "toggle", label: "/toggle", desc: "Collapsible section" },
-                { id: "math", label: "/math", desc: "LaTeX equation block" },
-                { id: "diagram", label: "/diagram", desc: "Mermaid flowchart" },
-                {
-                  id: "sketch",
-                  label: "/sketch",
-                  desc: "Freehand drawing pad",
-                },
-                {
-                  id: "link",
-                  label: "/link",
-                  desc: "[[WikiLink]] to another note",
-                },
-                {
-                  id: "checklist",
-                  label: "/checklist",
-                  desc: "Interactive tasks",
-                },
-                { id: "code", label: "/code", desc: "Fenced code block" },
-                { id: "divider", label: "/divider", desc: "Horizontal rule" },
-                { id: "date", label: "/date", desc: "Insert today’s date" },
+                { id: 'table', label: '/table', desc: 'Visual editable 3×3 table' },
+                { id: 'callout', label: '/callout', desc: 'Note callout box' },
+                { id: 'tip', label: '/tip', desc: 'Emerald tip box' },
+                { id: 'warning', label: '/warning', desc: 'Warning callout box' },
+                { id: 'toggle', label: '/toggle', desc: 'Collapsible section' },
+                { id: 'math', label: '/math', desc: 'LaTeX equation block' },
+                { id: 'diagram', label: '/diagram', desc: 'Mermaid flowchart' },
+                { id: 'sketch', label: '/sketch', desc: 'Freehand drawing pad' },
+                { id: 'link', label: '/link', desc: '[[WikiLink]] to another note' },
+                { id: 'checklist', label: '/checklist', desc: 'Interactive tasks' },
+                { id: 'code', label: '/code', desc: 'Fenced code block' },
+                { id: 'divider', label: '/divider', desc: 'Horizontal rule' },
+                { id: 'date', label: '/date', desc: 'Insert today’s date' },
               ].map((item) => (
                 <button
                   key={item.id}
@@ -2459,9 +2275,7 @@ export function NoteEditor({
                   <span className="font-mono font-semibold text-[#C8861A] dark:text-[#F0B956]">
                     {item.label}
                   </span>
-                  <span className="text-[11px] opacity-65 truncate">
-                    {item.desc}
-                  </span>
+                  <span className="text-[11px] opacity-65 truncate">{item.desc}</span>
                 </button>
               ))}
             </div>
@@ -2485,14 +2299,14 @@ export function NoteEditor({
             className="hidden"
             onChange={(e) => {
               void handleAttachFiles(e.target.files);
-              e.target.value = "";
+              e.target.value = '';
             }}
           />
         </div>
       )}
 
       {/* Find & Replace Bar (Ctrl+F / Ctrl+H) */}
-      {showFindReplace && !zenMode && paneMode !== "preview" && (
+      {showFindReplace && !zenMode && paneMode !== 'preview' && (
         <div
           className="px-4 sm:px-6 py-2 border-b bg-black/3 dark:bg-black/25 flex flex-wrap items-center gap-2 text-xs shrink-0 no-print"
           style={{ borderColor: `${border}88` }}
@@ -2508,12 +2322,10 @@ export function NoteEditor({
                 setActiveMatchIdx(0);
               }}
               onKeyDown={(e) => {
-                if (e.key === "Enter") {
+                if (e.key === 'Enter') {
                   e.preventDefault();
-                  jumpToMatch(
-                    e.shiftKey ? activeMatchIdx - 1 : activeMatchIdx + 1,
-                  );
-                } else if (e.key === "Escape") {
+                  jumpToMatch(e.shiftKey ? activeMatchIdx - 1 : activeMatchIdx + 1);
+                } else if (e.key === 'Escape') {
                   setShowFindReplace(false);
                 }
               }}
@@ -2524,8 +2336,8 @@ export function NoteEditor({
               {findQuery
                 ? findMatches.length > 0
                   ? `${Math.min(activeMatchIdx + 1, findMatches.length)}/${findMatches.length}`
-                  : "0/0"
-                : ""}
+                  : '0/0'
+                : ''}
             </span>
           </div>
 
@@ -2553,8 +2365,8 @@ export function NoteEditor({
             title="Match case"
             className={`px-2 py-1 rounded-lg border text-[11px] font-mono cursor-pointer ${
               findCaseSensitive
-                ? "border-(--echo-accent) bg-(--echo-accent)/18 text-(--echo-accent) font-semibold"
-                : "border-black/10 dark:border-white/12 opacity-75 hover:opacity-100"
+                ? 'border-(--echo-accent) bg-(--echo-accent)/18 text-(--echo-accent) font-semibold'
+                : 'border-black/10 dark:border-white/12 opacity-75 hover:opacity-100'
             }`}
           >
             Aa
@@ -2565,8 +2377,8 @@ export function NoteEditor({
             title="Toggle Replace"
             className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] cursor-pointer ${
               showReplaceRow
-                ? "border-(--echo-accent) bg-(--echo-accent)/15"
-                : "border-black/10 dark:border-white/12"
+                ? 'border-(--echo-accent) bg-(--echo-accent)/15'
+                : 'border-black/10 dark:border-white/12'
             }`}
           >
             <Replace className="h-3 w-3" />
@@ -2628,7 +2440,7 @@ export function NoteEditor({
               style={{ borderColor: `${border}88`, color: muted }}
             >
               <select
-                value={compareNote?.id ?? ""}
+                value={compareNote?.id ?? ''}
                 onChange={(e) => setCompareNoteId(e.target.value)}
                 aria-label="Choose note to compare"
                 className="flex-1 min-w-0 bg-transparent font-medium focus:outline-none cursor-pointer truncate"
@@ -2642,7 +2454,7 @@ export function NoteEditor({
                       value={cn.id}
                       className="bg-white dark:bg-[#151920] text-[#14161A] dark:text-white"
                     >
-                      {cn.title || "Untitled Note"}
+                      {cn.title || 'Untitled Note'}
                     </option>
                   ))
                 )}
@@ -2661,9 +2473,9 @@ export function NoteEditor({
                 <>
                   <h3
                     className="text-lg font-semibold mb-3"
-                    style={{ fontFamily: "var(--font-display)" }}
+                    style={{ fontFamily: 'var(--font-display)' }}
                   >
-                    {compareNote.title || "Untitled Note"}
+                    {compareNote.title || 'Untitled Note'}
                   </h3>
                   <RichMarkdown
                     content={compareNote.content}
@@ -2672,30 +2484,28 @@ export function NoteEditor({
                   />
                 </>
               ) : (
-                <p className="text-xs opacity-60">
-                  Create another unencrypted note to compare side by side.
-                </p>
+                <p className="text-xs opacity-60">Create another unencrypted note to compare side by side.</p>
               )}
             </div>
           </aside>
         )}
 
         {/* Write Pane */}
-        {paneMode !== "preview" && (
+        {paneMode !== 'preview' && (
           <div
             className={`flex-1 overflow-y-auto px-4 sm:px-10 lg:px-12 echo-paper-${paperTexture} ${
-              typewriterMode ? "py-[24vh]" : "py-5 sm:py-8"
+              typewriterMode ? 'py-[24vh]' : 'py-5 sm:py-8'
             }`}
           >
             <div
               className={`${
-                paneMode === "split"
-                  ? "max-w-2xl"
-                  : editorMaxWidth === "narrow"
-                    ? "max-w-2xl"
-                    : editorMaxWidth === "wide"
-                      ? "max-w-5xl"
-                      : "max-w-3xl"
+                paneMode === 'split'
+                  ? 'max-w-2xl'
+                  : editorMaxWidth === 'narrow'
+                    ? 'max-w-2xl'
+                    : editorMaxWidth === 'wide'
+                      ? 'max-w-5xl'
+                      : 'max-w-3xl'
               } mx-auto`}
             >
               {/* Floating Selection Formatting & Color Bar */}
@@ -2705,7 +2515,7 @@ export function NoteEditor({
                     type="button"
                     onMouseDown={(e) => {
                       e.preventDefault();
-                      toggleWrapFormat("**", "**", "bold", selectionBar.segIdx);
+                      toggleWrapFormat('**', '**', 'bold', selectionBar.segIdx);
                     }}
                     title="Bold"
                     className="p-1.5 rounded hover:bg-black/8 dark:hover:bg-white/10 cursor-pointer"
@@ -2716,7 +2526,7 @@ export function NoteEditor({
                     type="button"
                     onMouseDown={(e) => {
                       e.preventDefault();
-                      toggleWrapFormat("*", "*", "italic", selectionBar.segIdx);
+                      toggleWrapFormat('*', '*', 'italic', selectionBar.segIdx);
                     }}
                     title="Italic"
                     className="p-1.5 rounded hover:bg-black/8 dark:hover:bg-white/10 cursor-pointer"
@@ -2727,12 +2537,7 @@ export function NoteEditor({
                     type="button"
                     onMouseDown={(e) => {
                       e.preventDefault();
-                      toggleWrapFormat(
-                        "<u>",
-                        "</u>",
-                        "underline",
-                        selectionBar.segIdx,
-                      );
+                      toggleWrapFormat('<u>', '</u>', 'underline', selectionBar.segIdx);
                     }}
                     title="Underline"
                     className="p-1.5 rounded hover:bg-black/8 dark:hover:bg-white/10 cursor-pointer"
@@ -2743,10 +2548,10 @@ export function NoteEditor({
                   {/* Highlight Swatches */}
                   {(
                     [
-                      { id: "amber", hex: "#FCD34D" },
-                      { id: "emerald", hex: "#6EE7B7" },
-                      { id: "rose", hex: "#FDA4AF" },
-                      { id: "sky", hex: "#7DD3FC" },
+                      { id: 'amber', hex: '#FCD34D' },
+                      { id: 'emerald', hex: '#6EE7B7' },
+                      { id: 'rose', hex: '#FDA4AF' },
+                      { id: 'sky', hex: '#7DD3FC' },
                     ] as const
                   ).map((hl) => (
                     <button
@@ -2754,16 +2559,8 @@ export function NoteEditor({
                       type="button"
                       onMouseDown={(e) => {
                         e.preventDefault();
-                        const openTag =
-                          hl.id === "amber"
-                            ? "<mark>"
-                            : `<mark data-color="${hl.id}">`;
-                        toggleWrapFormat(
-                          openTag,
-                          "</mark>",
-                          "highlight",
-                          selectionBar.segIdx,
-                        );
+                        const openTag = hl.id === 'amber' ? '<mark>' : `<mark data-color="${hl.id}">`;
+                        toggleWrapFormat(openTag, '</mark>', 'highlight', selectionBar.segIdx);
                       }}
                       title={`Highlight ${hl.id}`}
                       className="h-4 w-4 rounded-sm border border-black/15 cursor-pointer hover:scale-110 transition-transform"
@@ -2774,11 +2571,11 @@ export function NoteEditor({
                   {/* Text Color Swatches */}
                   {(
                     [
-                      { id: "amber", hex: "#D97706" },
-                      { id: "emerald", hex: "#059669" },
-                      { id: "rose", hex: "#E11D48" },
-                      { id: "sky", hex: "#0284C7" },
-                      { id: "violet", hex: "#7C3AED" },
+                      { id: 'amber', hex: '#D97706' },
+                      { id: 'emerald', hex: '#059669' },
+                      { id: 'rose', hex: '#E11D48' },
+                      { id: 'sky', hex: '#0284C7' },
+                      { id: 'violet', hex: '#7C3AED' },
                     ] as const
                   ).map((ink) => (
                     <button
@@ -2788,9 +2585,9 @@ export function NoteEditor({
                         e.preventDefault();
                         toggleWrapFormat(
                           `<span data-color="${ink.id}">`,
-                          "</span>",
-                          "text",
-                          selectionBar.segIdx,
+                          '</span>',
+                          'text',
+                          selectionBar.segIdx
                         );
                       }}
                       title={`Text color ${ink.id}`}
@@ -2805,7 +2602,7 @@ export function NoteEditor({
                     type="button"
                     onMouseDown={(e) => {
                       e.preventDefault();
-                      toggleLinePrefix("- [ ] ", selectionBar.segIdx);
+                      toggleLinePrefix('- [ ] ', selectionBar.segIdx);
                     }}
                     title="Convert to To-Do item"
                     className="px-2 py-1 rounded hover:bg-black/8 dark:hover:bg-white/10 text-[11px] font-medium cursor-pointer"
@@ -2816,12 +2613,7 @@ export function NoteEditor({
                     type="button"
                     onMouseDown={(e) => {
                       e.preventDefault();
-                      toggleWrapFormat(
-                        "[[",
-                        "]]",
-                        "Note Title",
-                        selectionBar.segIdx,
-                      );
+                      toggleWrapFormat('[[', ']]', 'Note Title', selectionBar.segIdx);
                     }}
                     title="Turn selection into [[WikiLink]]"
                     className="px-2 py-1 rounded hover:bg-black/8 dark:hover:bg-white/10 text-[11px] font-medium cursor-pointer"
@@ -2838,7 +2630,7 @@ export function NoteEditor({
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Untitled Note"
                 className="w-full bg-transparent text-2xl sm:text-4xl font-semibold tracking-tight leading-tight focus:outline-none placeholder:opacity-35 mb-3 sm:mb-4"
-                style={{ fontFamily: "var(--font-display)" }}
+                style={{ fontFamily: 'var(--font-display)' }}
               />
 
               {/* Attached media & PDF strip */}
@@ -2848,22 +2640,22 @@ export function NoteEditor({
                     <div
                       key={att.id}
                       className={`relative group rounded-xl overflow-hidden border ${
-                        att.type === "audio"
-                          ? "sm:col-span-2 px-3.5 py-2.5 bg-black/4 dark:bg-white/4"
-                          : att.type === "pdf"
-                            ? "sm:col-span-2 bg-black/4 dark:bg-white/4"
-                            : ""
+                        att.type === 'audio'
+                          ? 'sm:col-span-2 px-3.5 py-2.5 bg-black/4 dark:bg-white/4'
+                          : att.type === 'pdf'
+                            ? 'sm:col-span-2 bg-black/4 dark:bg-white/4'
+                            : ''
                       }`}
                       style={{ borderColor: border }}
                     >
-                      {att.type === "image" ? (
+                      {att.type === 'image' ? (
                         <img
                           src={att.url}
                           alt={att.name}
                           referrerPolicy="no-referrer"
                           className="w-full h-44 object-cover"
                         />
-                      ) : att.type === "audio" ? (
+                      ) : att.type === 'audio' ? (
                         <div className="space-y-1.5 pr-7">
                           <div className="flex items-center justify-between text-xs font-medium">
                             <span className="inline-flex items-center gap-1.5 truncate">
@@ -2873,22 +2665,15 @@ export function NoteEditor({
                             {att.durationSec !== undefined && (
                               <span className="text-[11px] font-mono opacity-65 tabular-nums">
                                 {Math.floor(att.durationSec / 60)}:
-                                {String(att.durationSec % 60).padStart(2, "0")}
+                                {String(att.durationSec % 60).padStart(2, '0')}
                               </span>
                             )}
                           </div>
-                          <audio
-                            src={att.url}
-                            controls
-                            className="w-full h-8"
-                          />
+                          <audio src={att.url} controls className="w-full h-8" />
                         </div>
-                      ) : att.type === "pdf" ? (
+                      ) : att.type === 'pdf' ? (
                         <div>
-                          <div
-                            className="flex items-center justify-between gap-2 px-3.5 py-2 border-b text-xs pr-10"
-                            style={{ borderColor: border }}
-                          >
+                          <div className="flex items-center justify-between gap-2 px-3.5 py-2 border-b text-xs pr-10" style={{ borderColor: border }}>
                             <span className="inline-flex items-center gap-1.5 font-medium truncate">
                               <FileText className="h-3.5 w-3.5 text-(--echo-accent) shrink-0" />
                               <span className="truncate">{att.name}</span>
@@ -2909,18 +2694,12 @@ export function NoteEditor({
                           />
                         </div>
                       ) : (
-                        <video
-                          src={att.url}
-                          controls
-                          className="w-full h-44 bg-black"
-                        />
+                        <video src={att.url} controls className="w-full h-44 bg-black" />
                       )}
                       <button
                         type="button"
                         onClick={() =>
-                          setAttachments((prev) =>
-                            prev.filter((a) => a.id !== att.id),
-                          )
+                          setAttachments((prev) => prev.filter((a) => a.id !== att.id))
                         }
                         title="Remove attachment"
                         className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/70 text-white opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
@@ -2941,15 +2720,12 @@ export function NoteEditor({
                 }}
               >
                 {segments.map((seg, idx) => {
-                  const dimmed =
-                    typewriterMode &&
-                    segments.length > 1 &&
-                    focusedSegIdx !== idx;
-                  if (seg.type === "table") {
+                  const dimmed = typewriterMode && segments.length > 1 && focusedSegIdx !== idx;
+                  if (seg.type === 'table') {
                     return (
                       <div
                         key={`tbl-${idx}`}
-                        className={`transition-opacity duration-200 ${dimmed ? "opacity-40" : "opacity-100"}`}
+                        className={`transition-opacity duration-200 ${dimmed ? 'opacity-40' : 'opacity-100'}`}
                         onFocus={() => setFocusedSegIdx(idx)}
                       >
                         <InteractiveTable
@@ -2959,9 +2735,7 @@ export function NoteEditor({
                           muted={muted}
                           fontClassName={fontOption.className}
                           fontSize={fontSize}
-                          onChange={(nextTable) =>
-                            updateTableSegment(idx, nextTable)
-                          }
+                          onChange={(nextTable) => updateTableSegment(idx, nextTable)}
                           onDeleteTable={() => deleteTableSegment(idx)}
                         />
                       </div>
@@ -2988,13 +2762,13 @@ export function NoteEditor({
                       onKeyDown={(e) => handleSegmentKeyDown(idx, e)}
                       placeholder={
                         isOnlyBlock
-                          ? "Begin writing in Markdown… type / for blocks (table, callout, toggle, math, diagram, sketch), or link notes with [[Title]]."
+                          ? 'Begin writing in Markdown… type / for blocks (table, callout, toggle, math, diagram, sketch), or link notes with [[Title]].'
                           : isLastBlock
-                            ? "Continue writing below…"
-                            : ""
+                            ? 'Continue writing below…'
+                            : ''
                       }
                       className={`w-full resize-none bg-transparent focus:outline-none placeholder:opacity-35 transition-opacity duration-200 ${
-                        dimmed ? "opacity-40" : "opacity-100"
+                        dimmed ? 'opacity-40' : 'opacity-100'
                       } ${fontOption.className}`}
                       style={{
                         fontSize: `${fontSize}px`,
@@ -3009,23 +2783,21 @@ export function NoteEditor({
         )}
 
         {/* Live Preview Pane */}
-        {paneMode !== "write" && (
+        {paneMode !== 'write' && (
           <div
             className={`flex-1 overflow-y-auto px-4 sm:px-10 lg:px-12 py-5 sm:py-8 echo-paper-${paperTexture}`}
           >
-            <div
-              className={`${paneMode === "split" ? "max-w-2xl" : "max-w-3xl"} mx-auto`}
-            >
+            <div className={`${paneMode === 'split' ? 'max-w-2xl' : 'max-w-3xl'} mx-auto`}>
               <h1
                 className="text-3xl sm:text-4xl font-semibold tracking-tight leading-tight mb-5"
-                style={{ fontFamily: "var(--font-display)" }}
+                style={{ fontFamily: 'var(--font-display)' }}
               >
-                {title || "Untitled Note"}
+                {title || 'Untitled Note'}
               </h1>
-              {attachments.length > 0 && paneMode === "preview" && (
+              {attachments.length > 0 && paneMode === 'preview' && (
                 <div className="mb-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {attachments.map((att) =>
-                    att.type === "image" ? (
+                    att.type === 'image' ? (
                       <img
                         key={att.id}
                         src={att.url}
@@ -3034,7 +2806,7 @@ export function NoteEditor({
                         className="w-full max-h-72 object-cover rounded-xl border"
                         style={{ borderColor: border }}
                       />
-                    ) : att.type === "audio" ? (
+                    ) : att.type === 'audio' ? (
                       <div
                         key={att.id}
                         className="sm:col-span-2 rounded-xl border px-3.5 py-2.5 bg-black/4 dark:bg-white/4 space-y-1.5"
@@ -3046,16 +2818,13 @@ export function NoteEditor({
                         </div>
                         <audio src={att.url} controls className="w-full h-8" />
                       </div>
-                    ) : att.type === "pdf" ? (
+                    ) : att.type === 'pdf' ? (
                       <div
                         key={att.id}
                         className="sm:col-span-2 rounded-xl border overflow-hidden bg-black/4 dark:bg-white/4"
                         style={{ borderColor: border }}
                       >
-                        <div
-                          className="flex items-center justify-between gap-2 px-3.5 py-2 border-b text-xs"
-                          style={{ borderColor: border }}
-                        >
+                        <div className="flex items-center justify-between gap-2 px-3.5 py-2 border-b text-xs" style={{ borderColor: border }}>
                           <span className="inline-flex items-center gap-1.5 font-medium truncate">
                             <FileText className="h-3.5 w-3.5 text-(--echo-accent) shrink-0" />
                             <span className="truncate">{att.name}</span>
@@ -3069,11 +2838,7 @@ export function NoteEditor({
                             Download PDF
                           </a>
                         </div>
-                        <iframe
-                          src={att.url}
-                          title={att.name}
-                          className="w-full h-80 bg-white"
-                        />
+                        <iframe src={att.url} title={att.name} className="w-full h-80 bg-white" />
                       </div>
                     ) : (
                       <video
@@ -3083,7 +2848,7 @@ export function NoteEditor({
                         className="w-full max-h-72 rounded-xl bg-black border"
                         style={{ borderColor: border }}
                       />
-                    ),
+                    )
                   )}
                 </div>
               )}
@@ -3093,16 +2858,64 @@ export function NoteEditor({
               >
                 {content.trim() ? (
                   <RichMarkdown
-                    content={content}
+                    content={previewContentWithFolds}
                     isDark={isDark}
                     onNavigateWikiLink={onNavigateWikiLink}
                   />
                 ) : (
-                  <p className="italic opacity-45">
-                    Live Markdown preview appears here…
-                  </p>
+                  <p className="italic opacity-45">Live Markdown preview appears here…</p>
                 )}
               </div>
+
+              {/* Inline Incoming Backlinks & Unlinked Mentions Footer */}
+              {(backlinks.length > 0 || unlinkedMentions.length > 0) && (
+                <div
+                  className="mt-8 pt-4 border-t text-xs space-y-2.5"
+                  style={{ borderColor: `${border}77`, color: muted }}
+                >
+                  {backlinks.length > 0 && (
+                    <div>
+                      <div className="font-semibold mb-1.5" style={{ color: text }}>
+                        Incoming Backlinks ({backlinks.length})
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {backlinks.map((bl) => (
+                          <button
+                            key={bl.id}
+                            type="button"
+                            onClick={() => onSelectNote(bl)}
+                            className="px-2.5 py-1 rounded-lg border text-[11px] font-medium hover:border-[#E5A235] cursor-pointer"
+                            style={{ borderColor: border, color: '#E5A235' }}
+                          >
+                            [[{bl.title || 'Untitled'}]]
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {unlinkedMentions.length > 0 && (
+                    <div>
+                      <div className="font-semibold mb-1.5 opacity-85" style={{ color: text }}>
+                        Unlinked Mentions ({unlinkedMentions.length})
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {unlinkedMentions.map((um) => (
+                          <button
+                            key={um.id}
+                            type="button"
+                            onClick={() => onSelectNote(um)}
+                            title={`Open "${um.title}" (mentions "${title}")`}
+                            className="px-2.5 py-1 rounded-lg border border-dashed text-[11px] hover:border-[#E5A235] cursor-pointer"
+                            style={{ borderColor: border }}
+                          >
+                            {um.title || 'Untitled'}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -3114,10 +2927,7 @@ export function NoteEditor({
             style={{ borderColor: `${border}99`, color: muted }}
           >
             <div>
-              <div
-                className="flex items-center justify-between mb-2.5 font-semibold"
-                style={{ color: text }}
-              >
+              <div className="flex items-center justify-between mb-2.5 font-semibold" style={{ color: text }}>
                 <span>Outline</span>
                 <button
                   type="button"
@@ -3128,56 +2938,66 @@ export function NoteEditor({
                   <X className="h-3.5 w-3.5" />
                 </button>
               </div>
-              {headings.length === 0 ? (
-                <p className="opacity-65">
-                  Add # H1, ## H2, or ### H3 headings to jump across sections.
-                </p>
+              {outlineSections.length === 0 ? (
+                <p className="opacity-65">Add # H1, ## H2, or ### H3 headings to fold &amp; drag-reorder sections.</p>
               ) : (
                 <div className="space-y-1">
-                  {headings.map((h) => (
-                    <button
-                      key={h.id}
-                      type="button"
-                      onClick={() => {
-                        const el = document.getElementById(h.id);
-                        if (el) {
-                          el.scrollIntoView({
-                            behavior: "smooth",
-                            block: "start",
-                          });
-                        } else {
-                          setPaneMode("split");
-                          window.setTimeout(() => {
-                            document
-                              .getElementById(h.id)
-                              ?.scrollIntoView({
-                                behavior: "smooth",
-                                block: "start",
-                              });
-                          }, 80);
-                        }
-                      }}
-                      style={{ paddingLeft: `${(h.level - 1) * 10}px` }}
-                      className="block w-full text-left py-1 rounded hover:opacity-100 opacity-80 truncate cursor-pointer"
-                    >
-                      {h.text}
-                    </button>
-                  ))}
+                  {outlineSections.map((sec, secIdx) => {
+                    const isFolded = foldedHeadingKeys.includes(sec.key);
+                    return (
+                      <div
+                        key={sec.key}
+                        draggable
+                        onDragStart={() => setDragSectionIdx(secIdx)}
+                        onDragOver={(e) => e.preventDefault()}
+                        onDrop={() => {
+                          if (dragSectionIdx !== null) reorderSection(dragSectionIdx, secIdx);
+                          setDragSectionIdx(null);
+                        }}
+                        className="flex items-center gap-1 rounded hover:bg-black/6 dark:hover:bg-white/8 pr-1"
+                        style={{ paddingLeft: `${(sec.level - 1) * 8}px` }}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => toggleFoldHeading(sec.key)}
+                          title={isFolded ? 'Unfold section in preview' : 'Fold section in preview'}
+                          className="p-0.5 text-[10px] opacity-60 hover:opacity-100 cursor-pointer shrink-0"
+                        >
+                          {isFolded ? '▸' : '▾'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const h = headings[secIdx];
+                            if (!h) return;
+                            const el = document.getElementById(h.id);
+                            if (el) {
+                              el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            } else {
+                              setPaneMode('split');
+                              window.setTimeout(() => {
+                                document.getElementById(h.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                              }, 80);
+                            }
+                          }}
+                          className="flex-1 text-left py-1 opacity-85 hover:opacity-100 truncate cursor-grab active:cursor-grabbing"
+                          title="Drag to reorder section"
+                        >
+                          {sec.text}
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
 
-            <div
-              className="pt-4 border-t"
-              style={{ borderColor: `${border}77` }}
-            >
+            <div className="pt-4 border-t" style={{ borderColor: `${border}77` }}>
               <div className="font-semibold mb-2" style={{ color: text }}>
                 Backlinks ({backlinks.length})
               </div>
               {backlinks.length === 0 ? (
-                <p className="opacity-65">
-                  No other notes link to [[{title || "Untitled"}]] yet.
-                </p>
+                <p className="opacity-65">No other notes link to [[{title || 'Untitled'}]] yet.</p>
               ) : (
                 <div className="space-y-1">
                   {backlinks.map((bl) => (
@@ -3187,12 +3007,32 @@ export function NoteEditor({
                       onClick={() => onSelectNote(bl)}
                       className="block w-full text-left py-1 rounded text-[#C8861A] dark:text-[#F0B956] hover:underline truncate cursor-pointer"
                     >
-                      {bl.title || "Untitled Note"}
+                      {bl.title || 'Untitled Note'}
                     </button>
                   ))}
                 </div>
               )}
             </div>
+
+            {unlinkedMentions.length > 0 && (
+              <div className="pt-4 border-t" style={{ borderColor: `${border}77` }}>
+                <div className="font-semibold mb-2" style={{ color: text }}>
+                  Unlinked Mentions ({unlinkedMentions.length})
+                </div>
+                <div className="space-y-1">
+                  {unlinkedMentions.map((um) => (
+                    <button
+                      key={um.id}
+                      type="button"
+                      onClick={() => onSelectNote(um)}
+                      className="block w-full text-left py-1 rounded opacity-80 hover:opacity-100 hover:underline truncate cursor-pointer"
+                    >
+                      {um.title || 'Untitled Note'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </aside>
         )}
       </div>
@@ -3209,7 +3049,7 @@ export function NoteEditor({
               value={category}
               onChange={(e) => {
                 const val = e.target.value;
-                if (val === "__new_folder__") {
+                if (val === '__new_folder__') {
                   onOpenNewFolder();
                   return;
                 }
@@ -3221,10 +3061,7 @@ export function NoteEditor({
               className="bg-transparent font-medium focus:outline-none cursor-pointer pr-1 max-w-35 truncate"
             >
               {!folders.some((f) => f.name === category) && (
-                <option
-                  value={category}
-                  className="bg-white dark:bg-[#151920] text-[#14161A] dark:text-white"
-                >
+                <option value={category} className="bg-white dark:bg-[#151920] text-[#14161A] dark:text-white">
                   {category}
                 </option>
               )}
@@ -3254,25 +3091,19 @@ export function NoteEditor({
             placeholder="Add comma-separated tags…"
             className="min-w-30 flex-1 max-w-50 bg-transparent border-b border-transparent focus:border-current focus:outline-none"
           />
-          <span aria-hidden="true" className="hidden sm:inline">
-            ·
-          </span>
+          <span aria-hidden="true" className="hidden sm:inline">·</span>
           <label
             className="hidden sm:inline-flex items-center gap-1 cursor-pointer shrink-0"
             title="Schedule reminder date & time"
           >
-            <CalendarClock
-              className={`h-3.5 w-3.5 ${dueAt ? "text-[#E5A235]" : "opacity-65"}`}
-            />
+            <CalendarClock className={`h-3.5 w-3.5 ${dueAt ? 'text-[#E5A235]' : 'opacity-65'}`} />
             <input
               type="datetime-local"
-              value={dueAt ? toLocalDateTimeInput(dueAt) : ""}
+              value={dueAt ? toLocalDateTimeInput(dueAt) : ''}
               onChange={(e) => {
                 const v = e.target.value;
                 const parsed = v ? new Date(v).getTime() : undefined;
-                setDueAt(
-                  parsed && Number.isFinite(parsed) ? parsed : undefined,
-                );
+                setDueAt(parsed && Number.isFinite(parsed) ? parsed : undefined);
               }}
               className="bg-transparent text-xs focus:outline-none cursor-pointer"
             />
@@ -3280,10 +3111,10 @@ export function NoteEditor({
           {dueAt && (
             <>
               <select
-                value={customLeadMode ? "custom" : String(notifyBeforeMinutes)}
+                value={customLeadMode ? 'custom' : String(notifyBeforeMinutes)}
                 onChange={(e) => {
                   const val = e.target.value;
-                  if (val === "custom") {
+                  if (val === 'custom') {
                     setCustomLeadMode(true);
                     if (notifyBeforeMinutes <= 0) setNotifyBeforeMinutes(10);
                   } else {
@@ -3320,10 +3151,7 @@ export function NoteEditor({
                     value={notifyBeforeMinutes}
                     onChange={(e) =>
                       setNotifyBeforeMinutes(
-                        Math.max(
-                          1,
-                          Math.min(1440, Number(e.target.value) || 1),
-                        ),
+                        Math.max(1, Math.min(1440, Number(e.target.value) || 1))
                       )
                     }
                     className="w-10 bg-transparent border-b border-current text-center text-xs focus:outline-none tabular-nums"
@@ -3334,28 +3162,17 @@ export function NoteEditor({
               )}
               <select
                 value={recurrence}
-                onChange={(e) =>
-                  setRecurrence(e.target.value as RecurrenceRule)
-                }
+                onChange={(e) => setRecurrence(e.target.value as RecurrenceRule)}
                 aria-label="Reminder recurrence"
                 className="hidden sm:inline bg-transparent text-xs focus:outline-none cursor-pointer"
               >
-                <option
-                  value="none"
-                  className="bg-white dark:bg-[#151920] text-[#14161A] dark:text-white"
-                >
+                <option value="none" className="bg-white dark:bg-[#151920] text-[#14161A] dark:text-white">
                   Once
                 </option>
-                <option
-                  value="daily"
-                  className="bg-white dark:bg-[#151920] text-[#14161A] dark:text-white"
-                >
+                <option value="daily" className="bg-white dark:bg-[#151920] text-[#14161A] dark:text-white">
                   Daily
                 </option>
-                <option
-                  value="weekly"
-                  className="bg-white dark:bg-[#151920] text-[#14161A] dark:text-white"
-                >
+                <option value="weekly" className="bg-white dark:bg-[#151920] text-[#14161A] dark:text-white">
                   Weekly
                 </option>
               </select>
@@ -3370,9 +3187,7 @@ export function NoteEditor({
               </button>
             </>
           )}
-          <span aria-hidden="true" className="hidden md:inline">
-            ·
-          </span>
+          <span aria-hidden="true" className="hidden md:inline">·</span>
           <select
             value={boardStatus}
             onChange={(e) => setBoardStatus(e.target.value as BoardStatus)}
@@ -3380,22 +3195,13 @@ export function NoteEditor({
             title="Kanban board column"
             className="hidden md:inline bg-transparent text-xs focus:outline-none cursor-pointer"
           >
-            <option
-              value="todo"
-              className="bg-white dark:bg-[#151920] text-[#14161A] dark:text-white"
-            >
+            <option value="todo" className="bg-white dark:bg-[#151920] text-[#14161A] dark:text-white">
               To Do
             </option>
-            <option
-              value="in_progress"
-              className="bg-white dark:bg-[#151920] text-[#14161A] dark:text-white"
-            >
+            <option value="in_progress" className="bg-white dark:bg-[#151920] text-[#14161A] dark:text-white">
               In Progress
             </option>
-            <option
-              value="done"
-              className="bg-white dark:bg-[#151920] text-[#14161A] dark:text-white"
-            >
+            <option value="done" className="bg-white dark:bg-[#151920] text-[#14161A] dark:text-white">
               Done
             </option>
           </select>
@@ -3416,8 +3222,8 @@ export function NoteEditor({
                 setEditingGoal(false);
               }}
               onKeyDown={(e) => {
-                if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-                if (e.key === "Escape") setEditingGoal(false);
+                if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+                if (e.key === 'Escape') setEditingGoal(false);
               }}
               className="w-16 px-1.5 py-0.5 rounded border border-current/30 bg-transparent text-xs focus:outline-none"
               aria-label="Word count goal"
@@ -3438,9 +3244,7 @@ export function NoteEditor({
                   <span className="w-12 h-1.5 rounded-full bg-black/15 dark:bg-white/15 overflow-hidden">
                     <span
                       className="block h-full bg-[#E5A235] transition-all"
-                      style={{
-                        width: `${Math.min(100, Math.round((words / wordGoal) * 100))}%`,
-                      }}
+                      style={{ width: `${Math.min(100, Math.round((words / wordGoal) * 100))}%` }}
                     />
                   </span>
                 </>
@@ -3460,9 +3264,7 @@ export function NoteEditor({
         <div className="pointer-events-none absolute inset-3 rounded-2xl border-2 border-dashed border-[#E5A235] bg-black/45 backdrop-blur-xs flex items-center justify-center z-40">
           <div className="text-center text-white">
             <Paperclip className="h-7 w-7 mx-auto mb-2 text-[#E5A235]" />
-            <div className="text-sm font-semibold">
-              Drop images or videos to attach offline
-            </div>
+            <div className="text-sm font-semibold">Drop images or videos to attach offline</div>
           </div>
         </div>
       )}
@@ -3490,10 +3292,10 @@ export function NoteEditor({
             className="md:hidden fixed inset-0 z-50 flex items-end bg-black/55 backdrop-blur-xs"
           >
             <motion.div
-              initial={{ y: "100%" }}
+              initial={{ y: '100%' }}
               animate={{ y: 0 }}
-              exit={{ y: "100%" }}
-              transition={{ type: "spring", stiffness: 380, damping: 34 }}
+              exit={{ y: '100%' }}
+              transition={{ type: 'spring', stiffness: 380, damping: 34 }}
               onClick={(e) => e.stopPropagation()}
               className="w-full max-h-[82dvh] overflow-y-auto rounded-t-3xl border-t border-black/12 dark:border-white/12 bg-white dark:bg-[#151920] text-[#14161A] dark:text-[#F1F3F5] px-4 pt-3 pb-safe shadow-2xl space-y-4"
             >
@@ -3503,7 +3305,7 @@ export function NoteEditor({
                 <div>
                   <h3
                     className="text-base font-semibold tracking-tight"
-                    style={{ fontFamily: "var(--font-display)" }}
+                    style={{ fontFamily: 'var(--font-display)' }}
                   >
                     Studio Tools
                   </h3>
@@ -3532,9 +3334,7 @@ export function NoteEditor({
                   className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/2.5 dark:bg-white/4 font-medium text-left active:scale-[0.98] transition-transform"
                 >
                   <FilePenLine className="h-4 w-4 text-(--echo-accent) shrink-0" />
-                  <span className="truncate">
-                    {isDraft ? "Save Draft" : "Save as Draft"}
-                  </span>
+                  <span className="truncate">{isDraft ? 'Save Draft' : 'Save as Draft'}</span>
                 </button>
 
                 <button
@@ -3557,15 +3357,13 @@ export function NoteEditor({
                   }}
                   className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl border font-medium text-left active:scale-[0.98] transition-transform ${
                     recordingMemo
-                      ? "border-rose-500 bg-rose-500/15 text-rose-500"
-                      : "border-black/10 dark:border-white/10 bg-black/2.5 dark:bg-white/4"
+                      ? 'border-rose-500 bg-rose-500/15 text-rose-500'
+                      : 'border-black/10 dark:border-white/10 bg-black/2.5 dark:bg-white/4'
                   }`}
                 >
                   <Mic className="h-4 w-4 text-rose-500 shrink-0" />
                   <span className="truncate">
-                    {recordingMemo
-                      ? `Stop Memo (${memoSeconds}s)`
-                      : "Voice Memo"}
+                    {recordingMemo ? `Stop Memo (${memoSeconds}s)` : 'Voice Memo'}
                   </span>
                 </button>
 
@@ -3577,8 +3375,8 @@ export function NoteEditor({
                   }}
                   className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl border font-medium text-left active:scale-[0.98] transition-transform ${
                     dictating
-                      ? "border-rose-500 bg-rose-500/15 text-rose-500"
-                      : "border-black/10 dark:border-white/10 bg-black/2.5 dark:bg-white/4"
+                      ? 'border-rose-500 bg-rose-500/15 text-rose-500'
+                      : 'border-black/10 dark:border-white/10 bg-black/2.5 dark:bg-white/4'
                   }`}
                 >
                   {dictating ? (
@@ -3586,9 +3384,7 @@ export function NoteEditor({
                   ) : (
                     <Mic className="h-4 w-4 text-emerald-500 shrink-0" />
                   )}
-                  <span className="truncate">
-                    {dictating ? "Stop Dictation" : "Live Dictation"}
-                  </span>
+                  <span className="truncate">{dictating ? 'Stop Dictation' : 'Live Dictation'}</span>
                 </button>
 
                 <button
@@ -3600,9 +3396,7 @@ export function NoteEditor({
                   className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/2.5 dark:bg-white/4 font-medium text-left active:scale-[0.98] transition-transform"
                 >
                   <Headphones className="h-4 w-4 text-(--echo-accent) shrink-0" />
-                  <span className="truncate">
-                    {timerRunning ? `Timer ${timerClock}` : "Focus & Audio"}
-                  </span>
+                  <span className="truncate">{timerRunning ? `Timer ${timerClock}` : 'Focus & Audio'}</span>
                 </button>
 
                 <button
@@ -3613,12 +3407,8 @@ export function NoteEditor({
                   }}
                   className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/2.5 dark:bg-white/4 font-medium text-left active:scale-[0.98] transition-transform"
                 >
-                  <Pin
-                    className={`h-4 w-4 shrink-0 ${pinned ? "text-[#E5A235] fill-[#E5A235]" : ""}`}
-                  />
-                  <span className="truncate">
-                    {pinned ? "Unpin Note" : "Pin Note"}
-                  </span>
+                  <Pin className={`h-4 w-4 shrink-0 ${pinned ? 'text-[#E5A235] fill-[#E5A235]' : ''}`} />
+                  <span className="truncate">{pinned ? 'Unpin Note' : 'Pin Note'}</span>
                 </button>
 
                 <button
@@ -3634,9 +3424,7 @@ export function NoteEditor({
                   ) : (
                     <Lock className="h-4 w-4 shrink-0" />
                   )}
-                  <span className="truncate">
-                    {note.isEncrypted ? "Manage Lock" : "Encrypt Note"}
-                  </span>
+                  <span className="truncate">{note.isEncrypted ? 'Manage Lock' : 'Encrypt Note'}</span>
                 </button>
 
                 <button
@@ -3676,9 +3464,7 @@ export function NoteEditor({
                   ) : (
                     <Maximize2 className="h-4 w-4 shrink-0" />
                   )}
-                  <span className="truncate">
-                    {zenMode ? "Exit Zen" : "Zen Focus Mode"}
-                  </span>
+                  <span className="truncate">{zenMode ? 'Exit Zen' : 'Zen Focus Mode'}</span>
                 </button>
 
                 {flashcards.length > 0 && onStudyFlashcards && (
@@ -3686,10 +3472,7 @@ export function NoteEditor({
                     type="button"
                     onClick={() => {
                       setShowMobileActions(false);
-                      onStudyFlashcards(
-                        flashcards,
-                        title.trim() || "Untitled Note",
-                      );
+                      onStudyFlashcards(flashcards, title.trim() || 'Untitled Note');
                     }}
                     className="col-span-2 flex items-center justify-between px-3 py-2.5 rounded-xl border border-(--echo-accent)/35 bg-(--echo-accent)/10 font-medium text-left active:scale-[0.98] transition-transform"
                   >
@@ -3707,11 +3490,7 @@ export function NoteEditor({
               {/* Read Aloud Row */}
               <div className="flex items-center justify-between px-3 py-2 rounded-xl border border-black/10 dark:border-white/10 bg-black/2 dark:bg-white/3 text-xs">
                 <span className="font-medium">Listen (Read Aloud)</span>
-                <ReadAloudButton
-                  title={title}
-                  content={content}
-                  onNotify={onNotify}
-                />
+                <ReadAloudButton title={title} content={content} onNotify={onNotify} />
               </div>
 
               {/* Schedule Reminder inside mobile sheet */}
@@ -3733,22 +3512,18 @@ export function NoteEditor({
                 </div>
                 <input
                   type="datetime-local"
-                  value={dueAt ? toLocalDateTimeInput(dueAt) : ""}
+                  value={dueAt ? toLocalDateTimeInput(dueAt) : ''}
                   onChange={(e) => {
                     const v = e.target.value;
                     const parsed = v ? new Date(v).getTime() : undefined;
-                    setDueAt(
-                      parsed && Number.isFinite(parsed) ? parsed : undefined,
-                    );
+                    setDueAt(parsed && Number.isFinite(parsed) ? parsed : undefined);
                   }}
                   className="w-full px-2.5 py-2 rounded-lg border border-black/12 dark:border-white/12 bg-white dark:bg-[#10141B] text-xs"
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <select
                     value={boardStatus}
-                    onChange={(e) =>
-                      setBoardStatus(e.target.value as BoardStatus)
-                    }
+                    onChange={(e) => setBoardStatus(e.target.value as BoardStatus)}
                     aria-label="Board status"
                     className="px-2.5 py-2 rounded-lg border border-black/12 dark:border-white/12 bg-white dark:bg-[#10141B] text-xs"
                   >
@@ -3758,9 +3533,7 @@ export function NoteEditor({
                   </select>
                   <select
                     value={recurrence}
-                    onChange={(e) =>
-                      setRecurrence(e.target.value as RecurrenceRule)
-                    }
+                    onChange={(e) => setRecurrence(e.target.value as RecurrenceRule)}
                     aria-label="Reminder recurrence"
                     className="px-2.5 py-2 rounded-lg border border-black/12 dark:border-white/12 bg-white dark:bg-[#10141B] text-xs"
                   >
@@ -3773,16 +3546,14 @@ export function NoteEditor({
 
               {/* Export Shortcuts */}
               <div className="pb-4 space-y-2">
-                <div className="text-[11px] font-semibold opacity-65">
-                  Export Note
-                </div>
+                <div className="text-[11px] font-semibold opacity-65">Export Note</div>
                 <div className="grid grid-cols-4 gap-2 text-xs">
                   <button
                     type="button"
                     onClick={() => {
                       setShowMobileActions(false);
                       exportNoteAsPdf(currentSnapshot, content);
-                      onNotify("Exported PDF document.");
+                      onNotify('Exported PDF document.');
                     }}
                     className="py-2 rounded-lg border border-black/10 dark:border-white/12 font-medium text-center"
                   >
@@ -3793,7 +3564,7 @@ export function NoteEditor({
                     onClick={() => {
                       setShowMobileActions(false);
                       void exportNoteAsEpub(currentSnapshot, content).then(() =>
-                        onNotify("Exported ePub 3.0 book."),
+                        onNotify('Exported ePub 3.0 book.')
                       );
                     }}
                     className="py-2 rounded-lg border border-black/10 dark:border-white/12 font-medium text-center"
@@ -3805,7 +3576,7 @@ export function NoteEditor({
                     onClick={() => {
                       setShowMobileActions(false);
                       exportNoteAsMarkdown(currentSnapshot, content);
-                      onNotify("Exported Markdown.");
+                      onNotify('Exported Markdown.');
                     }}
                     className="py-2 rounded-lg border border-black/10 dark:border-white/12 font-medium text-center"
                   >
@@ -3816,7 +3587,7 @@ export function NoteEditor({
                     onClick={() => {
                       setShowMobileActions(false);
                       exportNoteAsTxt(currentSnapshot, content);
-                      onNotify("Exported plain text.");
+                      onNotify('Exported plain text.');
                     }}
                     className="py-2 rounded-lg border border-black/10 dark:border-white/12 font-medium text-center"
                   >
@@ -3840,7 +3611,7 @@ export function NoteEditor({
             onRestore={(snap) => {
               setTitle(snap.title);
               setContent(snap.content);
-              onNotify("Restored note to selected snapshot.");
+              onNotify('Restored note to selected snapshot.');
             }}
             onClose={() => setShowHistoryModal(false)}
           />

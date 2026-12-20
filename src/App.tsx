@@ -5,6 +5,7 @@ import {
   Brain,
   CalendarClock,
   CalendarDays,
+  CalendarRange,
   CheckSquare,
   ChevronDown,
   ChevronRight,
@@ -16,6 +17,7 @@ import {
   FileArchive,
   FilePenLine,
   FileText,
+  Filter,
   Flame,
   FolderInput,
   FolderPlus,
@@ -34,6 +36,7 @@ import {
   Mic,
   Moon,
   Network,
+  NotebookTabs,
   PenTool,
   Pencil,
   Pin,
@@ -53,14 +56,22 @@ import {
 } from "lucide-react";
 import type {
   AuthUser,
+  BinauralMode,
   BoardStatus,
+  CanvasBoard,
   CustomColorScheme,
+  CustomMixPreset,
+  FocusLogEntry,
+  KanbanColumnConfig,
+  ModularBlock,
   Note,
   NoteColorKey,
   NoteFolder,
   NotificationToneId,
   RecurrenceRule,
+  SmartView,
   SoundscapeId,
+  StartupSoundId,
   ViewMode,
 } from "./types";
 import { echoDB } from "./lib/db";
@@ -82,7 +93,10 @@ import {
   deleteCustomHabit,
   formatHabitDayKey,
   loadHabitStore,
+  setHabitNote,
   toggleHabitCompletion,
+  toggleHabitFreezeDay,
+  type HabitFrequency,
   type HabitStore,
 } from "./lib/habits";
 import { parseNaturalReminderInput } from "./lib/naturalDate";
@@ -125,6 +139,13 @@ import {
 import { SettingsModal, type SettingsTab } from "./components/SettingsModal";
 import { VaultTransferModal } from "./components/VaultTransferModal";
 import { WebClipperModal } from "./components/WebClipperModal";
+import { EchoCanvas } from "./components/EchoCanvas";
+import { BlockStudioView } from "./components/BlockStudioView";
+import {
+  SmartViewsModal,
+  evaluateSmartView,
+} from "./components/SmartViewsModal";
+import { WeeklyReviewModal } from "./components/WeeklyReviewModal";
 import {
   dismissDesktopReminderPopup,
   isDesktopApp,
@@ -161,7 +182,8 @@ type NavFilter =
   | "media"
   | "archived"
   | "trash"
-  | `cat:${string}`;
+  | `cat:${string}`
+  | `smart:${string}`;
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 const LOCAL_VAULT_ID = "local_offline_vault";
@@ -231,6 +253,14 @@ export default function App() {
   const [vaultLocked, setVaultLocked] = useState<boolean>(() =>
     Boolean(loadLocalProfile().pinHash),
   );
+  const [decoyMode, setDecoyMode] = useState(false);
+  const [showSmartViewsModal, setShowSmartViewsModal] = useState(false);
+  const [showWeeklyReviewModal, setShowWeeklyReviewModal] = useState(false);
+  const [canvases, setCanvases] = useState<CanvasBoard[]>([]);
+  const [focusLog, setFocusLog] = useState<FocusLogEntry[]>([]);
+  const [binauralMode, setBinauralMode] = useState<BinauralMode>("off");
+  const [sessionIntention, setSessionIntention] = useState("");
+  const [distractionsCount, setDistractionsCount] = useState(0);
 
   // Active persistence namespace: signed-in user ID OR local offline vault when enabled
   const persistenceUserId =
@@ -369,11 +399,38 @@ export default function App() {
     setHabitStore((prev) => toggleHabitCompletion(prev, dKey, habitId));
   }, []);
   const handleAddHabit = useCallback(
-    (label: string, colorHex: string) => {
+    (
+      label: string,
+      colorHex: string,
+      schedule?: {
+        frequency: HabitFrequency;
+        weeklyTarget?: number;
+        weekdays?: number[];
+      },
+    ) => {
       const trimmed = label.trim();
       if (!trimmed) return;
-      setHabitStore((prev) => addCustomHabit(prev, trimmed, colorHex));
+      setHabitStore((prev) =>
+        addCustomHabit(prev, trimmed, colorHex, schedule),
+      );
       notify(`Added habit "${trimmed}".`);
+    },
+    [notify],
+  );
+  const handleToggleHabitFreeze = useCallback(
+    (dKey: string, habitId: string) => {
+      setHabitStore((prev) => {
+        const res = toggleHabitFreezeDay(prev, dKey, habitId);
+        if (res.message) notify(res.message);
+        return res.store;
+      });
+    },
+    [notify],
+  );
+  const handleSetHabitNote = useCallback(
+    (dKey: string, habitId: string, text: string) => {
+      setHabitStore((prev) => setHabitNote(prev, dKey, habitId, text));
+      notify("Habit note saved.");
     },
     [notify],
   );
@@ -449,14 +506,23 @@ export default function App() {
   // Hydrate offline local vault on mount when localAutoSave is active (no login required)
   const loadLocalVault = useCallback(async () => {
     try {
-      const [seeded, savedNotes, savedFolders, savedPalettes, settings] =
-        await Promise.all([
-          echoDB.getSeededFlag(LOCAL_VAULT_ID),
-          echoDB.getAllNotes(LOCAL_VAULT_ID),
-          echoDB.getFolders(LOCAL_VAULT_ID),
-          echoDB.getCustomPalettes(LOCAL_VAULT_ID),
-          echoDB.getSettings(LOCAL_VAULT_ID),
-        ]);
+      const [
+        seeded,
+        savedNotes,
+        savedFolders,
+        savedPalettes,
+        settings,
+        savedCanvases,
+        savedFocusLog,
+      ] = await Promise.all([
+        echoDB.getSeededFlag(LOCAL_VAULT_ID),
+        echoDB.getAllNotes(LOCAL_VAULT_ID),
+        echoDB.getFolders(LOCAL_VAULT_ID),
+        echoDB.getCustomPalettes(LOCAL_VAULT_ID),
+        echoDB.getSettings(LOCAL_VAULT_ID),
+        echoDB.getCanvases(LOCAL_VAULT_ID),
+        echoDB.getFocusLog(LOCAL_VAULT_ID),
+      ]);
 
       if (settings) {
         setTheme(settings.theme);
@@ -502,6 +568,8 @@ export default function App() {
         );
       }
       setCustomPalettes(savedPalettes);
+      setCanvases(savedCanvases.sort((a, b) => b.updatedAt - a.updatedAt));
+      setFocusLog(savedFocusLog.sort((a, b) => b.completedAt - a.completedAt));
     } catch {
       // Fallback to in-memory notes
     } finally {
@@ -2154,7 +2222,41 @@ export default function App() {
 
   const filteredNotes = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const list = notes.filter((n) => {
+    const basePool = decoyMode
+      ? notes.filter(
+          (n) =>
+            !n.isEncrypted && !/^(personal|private|secret)$/i.test(n.category),
+        )
+      : notes;
+
+    if (navFilter.startsWith("smart:")) {
+      const targetId = navFilter.slice(6);
+      const sv = (localProfile.smartViews ?? []).find((v) => v.id === targetId);
+      if (sv) {
+        return evaluateSmartView(sv, basePool).filter((n) => {
+          if (colorFilter && n.color !== colorFilter) return false;
+          if (
+            tagFilter &&
+            !n.tags.some((t) => t.toLowerCase() === tagFilter.toLowerCase())
+          )
+            return false;
+          if (q) {
+            const hay = [
+              n.title,
+              n.category,
+              n.tags.join(" "),
+              n.isEncrypted ? (decryptedMap[n.id] ?? "") : n.content,
+            ]
+              .join(" ")
+              .toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+      }
+    }
+
+    const list = basePool.filter((n) => {
       if (navFilter === "trash") {
         if (!n.deletedAt) return false;
       } else {
@@ -2220,6 +2322,8 @@ export default function App() {
     });
   }, [
     notes,
+    decoyMode,
+    localProfile.smartViews,
     navFilter,
     descendantNamesByFolderName,
     colorFilter,
@@ -2268,18 +2372,38 @@ export default function App() {
     [openTabIds, notes],
   );
 
-  // Log completed Pomodoro work intervals onto the linked task/note
+  // Log completed Pomodoro work intervals into Focus Time Ledger & linked task
   const lastLoggedSessionRef = useRef(0);
   useEffect(() => {
     if (sessionsCompleted <= lastLoggedSessionRef.current) return;
     lastLoggedSessionRef.current = sessionsCompleted;
-    if (timerLabel.toLowerCase().includes("break") || !linkedFocusTaskId)
-      return;
-    const targetTask = notes.find(
-      (n) => n.id === linkedFocusTaskId && !n.deletedAt,
-    );
-    if (!targetTask) return;
+    if (timerLabel.toLowerCase().includes("break")) return;
     const mins = Math.max(1, Math.round(timerTotal / 60));
+    const targetTask = linkedFocusTaskId
+      ? notes.find((n) => n.id === linkedFocusTaskId && !n.deletedAt)
+      : undefined;
+
+    const ledgerEntry: FocusLogEntry = {
+      id: `flog-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      taskId: targetTask?.id ?? null,
+      taskTitle: targetTask?.title,
+      folder: targetTask?.category || "General",
+      intention: sessionIntention.trim() || undefined,
+      minutes: mins,
+      distractions: distractionsCount,
+      completedAt: Date.now(),
+    };
+    setFocusLog((prev) => [ledgerEntry, ...prev]);
+    void echoDB.saveFocusLogEntry(
+      persistenceUserId ?? LOCAL_VAULT_ID,
+      ledgerEntry,
+    );
+    setDistractionsCount(0);
+
+    if (!targetTask) {
+      notify(`Logged ${mins}m Deep Work session to Focus Ledger.`);
+      return;
+    }
     void commitNote(
       {
         ...targetTask,
@@ -2299,7 +2423,33 @@ export default function App() {
     notes,
     commitNote,
     notify,
+    sessionIntention,
+    distractionsCount,
+    persistenceUserId,
   ]);
+
+  // Auto-lock inactivity timer
+  useEffect(() => {
+    const mins = localProfile.autoLockMinutes ?? 0;
+    if (!mins || !localProfile.pinHash || vaultLocked) return;
+    let timerId = window.setTimeout(() => setVaultLocked(true), mins * 60_000);
+    const reset = () => {
+      window.clearTimeout(timerId);
+      timerId = window.setTimeout(() => setVaultLocked(true), mins * 60_000);
+    };
+    const events: Array<keyof WindowEventMap> = [
+      "pointerdown",
+      "keydown",
+      "scroll",
+    ];
+    events.forEach((ev) =>
+      window.addEventListener(ev, reset, { passive: true }),
+    );
+    return () => {
+      window.clearTimeout(timerId);
+      events.forEach((ev) => window.removeEventListener(ev, reset));
+    };
+  }, [localProfile.autoLockMinutes, localProfile.pinHash, vaultLocked]);
 
   // Mirror unencrypted notes as local .md files in a user-selected desktop folder
   const syncMirrorFolderNow = useCallback(
@@ -2962,6 +3112,16 @@ export default function App() {
           {booting && (
             <BootLoader
               startupSoundEnabled={localProfile.startupSoundEnabled !== false}
+              startupSoundId={localProfile.startupSoundId ?? "aurora-bloom"}
+              onChangeStartupSound={(soundId: StartupSoundId) => {
+                const next = {
+                  ...localProfile,
+                  startupSoundId: soundId,
+                  startupSoundEnabled: soundId !== "off",
+                };
+                setLocalProfile(next);
+                saveLocalProfile(next);
+              }}
               onSkip={() => setBooting(false)}
             />
           )}
@@ -2974,9 +3134,17 @@ export default function App() {
               displayName={activeDisplayName}
               pinSalt={localProfile.pinSalt}
               pinHash={localProfile.pinHash}
+              decoyPinSalt={localProfile.decoyPinSalt}
+              decoyPinHash={localProfile.decoyPinHash}
               onUnlock={() => {
+                setDecoyMode(false);
                 setVaultLocked(false);
                 notify("Vault unlocked.");
+              }}
+              onUnlockDecoy={() => {
+                setDecoyMode(true);
+                setVaultLocked(false);
+                notify("Workspace unlocked.");
               }}
             />
           )}
@@ -3529,6 +3697,73 @@ export default function App() {
                     </button>
                   );
                 })}
+              </div>
+            </div>
+
+            {/* Dynamic Smart Query Views */}
+            <div>
+              <div className="flex items-center justify-between px-3 mb-2">
+                <span className="text-xs font-medium text-[#6B7280] dark:text-[#7E8796]">
+                  Smart Views
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowSmartViewsModal(true);
+                    setMobileMenuOpen(false);
+                  }}
+                  title="Manage smart query views"
+                  className="p-1 -mr-1 rounded-md text-[#6B7280] dark:text-[#7E8796] hover:bg-black/6 dark:hover:bg-white/10 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
+                >
+                  <Filter className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <div className="space-y-0.5">
+                {(localProfile.smartViews ?? []).map((sv) => {
+                  const key: NavFilter = `smart:${sv.id}`;
+                  const active = !editingNoteId && navFilter === key;
+                  const count = evaluateSmartView(sv, notes).length;
+                  return (
+                    <button
+                      key={sv.id}
+                      type="button"
+                      onClick={() => {
+                        setEditingNoteId(null);
+                        setNavFilter(key);
+                        setMobileMenuOpen(false);
+                      }}
+                      className={`w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-sm transition-colors cursor-pointer ${
+                        active
+                          ? "bg-black/8 dark:bg-white/10 font-medium text-[#14161A] dark:text-white"
+                          : "text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5"
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5 truncate">
+                        <span
+                          className="h-2 w-2 rounded-full shrink-0"
+                          style={{ backgroundColor: sv.colorHex }}
+                        />
+                        <span className="truncate">{sv.name}</span>
+                      </span>
+                      {count > 0 && (
+                        <span className="text-xs opacity-60 tabular-nums">
+                          {count}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowWeeklyReviewModal(true);
+                    setMobileMenuOpen(false);
+                  }}
+                  className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 transition-colors cursor-pointer"
+                >
+                  <CalendarRange className="h-3.5 w-3.5 shrink-0 text-[var(--echo-accent)]" />
+                  <span className="truncate">Weekly Review</span>
+                </button>
               </div>
             </div>
 
@@ -4089,6 +4324,16 @@ export default function App() {
                             id: "graph" as ViewMode,
                             icon: Network,
                             label: "Graph",
+                          },
+                          {
+                            id: "canvas" as ViewMode,
+                            icon: PenTool,
+                            label: "Canvas",
+                          },
+                          {
+                            id: "blocks" as ViewMode,
+                            icon: NotebookTabs,
+                            label: "Studio",
                           },
                         ] as const
                       ).map((m) => {
@@ -4664,6 +4909,16 @@ export default function App() {
                               icon: Network,
                               label: "Graph",
                             },
+                            {
+                              id: "canvas" as ViewMode,
+                              icon: PenTool,
+                              label: "Canvas",
+                            },
+                            {
+                              id: "blocks" as ViewMode,
+                              icon: NotebookTabs,
+                              label: "Studio",
+                            },
                           ] as const
                         ).map((m) => {
                           const active = viewMode === m.id;
@@ -4897,10 +5152,73 @@ export default function App() {
                       onToggleHabit={handleToggleHabit}
                       onAddHabit={handleAddHabit}
                       onDeleteHabit={handleDeleteHabit}
+                      onToggleFreeze={handleToggleHabitFreeze}
+                      onSetHabitNote={handleSetHabitNote}
                       onOpenCalendar={() => {
                         setNavFilter("all");
                         setViewMode("calendar");
                       }}
+                    />
+                  ) : viewMode === "canvas" ? (
+                    <EchoCanvas
+                      boards={canvases}
+                      notes={liveNotes}
+                      isDark={isDark}
+                      onSaveBoard={(board) => {
+                        setCanvases((prev) => {
+                          const rest = prev.filter((b) => b.id !== board.id);
+                          return [board, ...rest];
+                        });
+                        void echoDB.saveCanvas(
+                          persistenceUserId ?? LOCAL_VAULT_ID,
+                          board,
+                        );
+                      }}
+                      onDeleteBoard={(id) => {
+                        setCanvases((prev) => prev.filter((b) => b.id !== id));
+                        void echoDB.deleteCanvas(
+                          persistenceUserId ?? LOCAL_VAULT_ID,
+                          id,
+                        );
+                      }}
+                      onOpenNote={(n) => openNoteTab(n.id)}
+                    />
+                  ) : viewMode === "blocks" ? (
+                    <BlockStudioView
+                      notes={liveNotes}
+                      isDark={isDark}
+                      onUpdateNote={(updated) => void commitNote(updated, true)}
+                      onCreatePage={({
+                        title,
+                        parentPageId,
+                        pageType,
+                        blocks,
+                      }) => {
+                        const created: Note = {
+                          id: `note-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                          title,
+                          content: "",
+                          category: folders[0]?.name ?? "Studio",
+                          tags: [pageType],
+                          color: localProfile.defaultNoteColor ?? "amber",
+                          font: localProfile.defaultEditorFont ?? "sans",
+                          fontSize: localProfile.defaultEditorFontSize ?? 16,
+                          lineHeight: 1.65,
+                          pinned: false,
+                          archived: false,
+                          parentPageId,
+                          pageType,
+                          blocks: blocks as ModularBlock[],
+                          isEncrypted: false,
+                          attachments: [],
+                          createdAt: Date.now(),
+                          updatedAt: Date.now(),
+                          dirty: true,
+                        };
+                        void commitNote(created, true);
+                        return created;
+                      }}
+                      onOpenNote={(n) => openNoteTab(n.id)}
                     />
                   ) : viewMode === "graph" ? (
                     <KnowledgeGraph
@@ -4914,6 +5232,16 @@ export default function App() {
                       notes={filteredNotes}
                       isDark={isDark}
                       customPalettes={customPalettes}
+                      columns={localProfile.kanbanColumns}
+                      onUpdateColumns={(nextCols: KanbanColumnConfig[]) => {
+                        const next = {
+                          ...localProfile,
+                          kanbanColumns: nextCols,
+                        };
+                        setLocalProfile(next);
+                        saveLocalProfile(next);
+                        notify("Board columns saved.");
+                      }}
                       onSelectNote={(n) => openReminderOrTodoEditor(n)}
                       onEditNote={(n) => openReminderOrTodoEditor(n)}
                       onChangeStatus={(n, nextStatus: BoardStatus) => {
@@ -5316,6 +5644,16 @@ export default function App() {
                 setEditingNoteId(null);
                 setViewMode("list");
               }}
+              onOpenCanvas={() => {
+                setEditingNoteId(null);
+                setViewMode("canvas");
+              }}
+              onOpenBlockStudio={() => {
+                setEditingNoteId(null);
+                setViewMode("blocks");
+              }}
+              onOpenSmartViews={() => setShowSmartViewsModal(true)}
+              onOpenWeeklyReview={() => setShowWeeklyReviewModal(true)}
               onOpenFlashcards={handleOpenGlobalFlashcards}
               onOpenSoundscapes={() => setShowSoundscapes(true)}
               onOpenThink={() => setThinkTarget({ note: null, content: "" })}
@@ -5487,6 +5825,46 @@ export default function App() {
               onSelectLinkedTask={setLinkedFocusTaskId}
               customWorkMinutes={localProfile.pomodoroWorkMinutes ?? 25}
               customBreakMinutes={localProfile.pomodoroBreakMinutes ?? 5}
+              binauralMode={binauralMode}
+              onChangeBinauralMode={(mode: BinauralMode) => {
+                setBinauralMode(mode);
+                soundscapeEngine.setBinauralMode(mode);
+              }}
+              customMixPresets={localProfile.customMixPresets ?? []}
+              onSaveCustomPreset={(presetName: string) => {
+                const preset: CustomMixPreset = {
+                  id: `mix-${Date.now()}`,
+                  name: presetName.trim().slice(0, 32) || "Custom Mix",
+                  volumes: { ...volumes },
+                  binaural: binauralMode,
+                };
+                const next = {
+                  ...localProfile,
+                  customMixPresets: [
+                    ...(localProfile.customMixPresets ?? []),
+                    preset,
+                  ],
+                };
+                setLocalProfile(next);
+                saveLocalProfile(next);
+                notify(`Saved mix preset "${preset.name}".`);
+              }}
+              onDeleteCustomPreset={(id: string) => {
+                const next = {
+                  ...localProfile,
+                  customMixPresets: (
+                    localProfile.customMixPresets ?? []
+                  ).filter((p) => p.id !== id),
+                };
+                setLocalProfile(next);
+                saveLocalProfile(next);
+                notify("Preset removed.");
+              }}
+              sessionIntention={sessionIntention}
+              onChangeIntention={setSessionIntention}
+              distractionsCount={distractionsCount}
+              onIncrementDistractions={() => setDistractionsCount((c) => c + 1)}
+              focusLog={focusLog}
               onClose={() => setShowSoundscapes(false)}
             />
           )}
@@ -5652,6 +6030,40 @@ export default function App() {
             />
           )}
         </AnimatePresence>
+
+        {/* v3.0.0 Dynamic Smart Query Views Modal */}
+        <SmartViewsModal
+          open={showSmartViewsModal}
+          onClose={() => setShowSmartViewsModal(false)}
+          smartViews={localProfile.smartViews ?? []}
+          notes={notes}
+          folders={folders.map((f) => f.name)}
+          isDark={isDark}
+          onSaveSmartViews={(nextViews: SmartView[]) => {
+            const next = { ...localProfile, smartViews: nextViews };
+            setLocalProfile(next);
+            saveLocalProfile(next);
+            notify("Smart views updated.");
+          }}
+        />
+
+        {/* v3.0.0 Automated Weekly & Monthly Review Studio */}
+        <WeeklyReviewModal
+          open={showWeeklyReviewModal}
+          onClose={() => setShowWeeklyReviewModal(false)}
+          notes={notes}
+          decryptedMap={decryptedMap}
+          habits={habitStore}
+          focusLog={focusLog}
+          isDark={isDark}
+          onSaveAsJournal={(title, markdown) => {
+            void handleCreateNote("Journal", title, markdown, false, {
+              tags: ["review", "journal"],
+            });
+            setShowWeeklyReviewModal(false);
+            notify(`Saved "${title}" to Journal.`);
+          }}
+        />
 
         {/* Interactive Floating Reminder & Scheduled Note Popups */}
         <ReminderPopup

@@ -79,6 +79,12 @@
 .note-font-serif {
   font-family: "Lora", Georgia, serif;
 }
+.note-font-newsreader {
+  font-family: "Newsreader", Georgia, serif;
+}
+.note-font-literata {
+  font-family: "Literata", Georgia, serif;
+}
 .note-font-mono {
   font-family: "JetBrains Mono", ui-monospace, monospace;
 }

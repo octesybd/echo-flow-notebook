@@ -1,13 +1,28 @@
-import type {
-  BuiltInColorKey,
-  NoteFontKey,
-  NotificationToneId,
-  PaperTextureKey,
-  ViewMode,
+import {
+  DEFAULT_KANBAN_COLUMNS,
+  type BuiltInColorKey,
+  type CustomMixPreset,
+  type KanbanColumnConfig,
+  type NoteFontKey,
+  type NotificationToneId,
+  type PaperTextureKey,
+  type SmartView,
+  type StartupSoundId,
+  type ViewMode,
 } from "../types";
 import { NOTE_FONTS } from "./palettes";
 
-export type SurfaceTintKey = "default" | "warm" | "cool" | "forest";
+export type SurfaceTintKey =
+  | "default"
+  | "warm"
+  | "cool"
+  | "forest"
+  | "tokyo-ink"
+  | "nordic-paper"
+  | "warm-sepia"
+  | "forest-moss"
+  | "oled-pitch";
+
 export type EditorWidthPreset = "narrow" | "standard" | "wide";
 
 export interface LocalProfile {
@@ -24,6 +39,7 @@ export interface LocalProfile {
   editorMaxWidth?: EditorWidthPreset;
   editorSpellCheck?: boolean;
   reduceMotion?: boolean;
+  customCss?: string;
   pomodoroWorkMinutes?: number;
   pomodoroBreakMinutes?: number;
   quietHoursEnabled?: boolean;
@@ -31,17 +47,23 @@ export interface LocalProfile {
   quietHoursEnd?: string;
   localAutoSave?: boolean;
   startupSoundEnabled?: boolean;
+  startupSoundId?: StartupSoundId;
   notificationsEnabled?: boolean;
   notificationTone?: NotificationToneId;
   defaultReminderLeadMinutes?: number;
   pinHash?: string;
   pinSalt?: string;
+  decoyPinHash?: string;
+  decoyPinSalt?: string;
   autoLockMinutes?: number;
   githubRepo?: string;
   launchAtStartup?: boolean;
   mirrorFolderPath?: string;
   customAlertToneUrl?: string;
   customAlertToneName?: string;
+  kanbanColumns?: KanbanColumnConfig[];
+  smartViews?: SmartView[];
+  customMixPresets?: CustomMixPreset[];
   onboarded: boolean;
 }
 
@@ -54,6 +76,8 @@ export interface AccentPreset {
 export interface SurfaceTintPreset {
   id: SurfaceTintKey;
   label: string;
+  tagline?: string;
+  suggestedAccent?: string;
   darkBg: string;
   darkSidebar: string;
   lightBg: string;
@@ -73,6 +97,8 @@ export const SURFACE_TINTS: SurfaceTintPreset[] = [
   {
     id: "default",
     label: "Obsidian",
+    tagline: "Balanced dark slate",
+    suggestedAccent: "#E5A235",
     darkBg: "#0B0D10",
     darkSidebar: "#111419",
     lightBg: "#F6F5F1",
@@ -81,6 +107,8 @@ export const SURFACE_TINTS: SurfaceTintPreset[] = [
   {
     id: "warm",
     label: "Espresso",
+    tagline: "Warm roast study",
+    suggestedAccent: "#E5A235",
     darkBg: "#120F0D",
     darkSidebar: "#1A1512",
     lightBg: "#FAF5EE",
@@ -89,6 +117,8 @@ export const SURFACE_TINTS: SurfaceTintPreset[] = [
   {
     id: "cool",
     label: "Midnight",
+    tagline: "Deep indigo calm",
+    suggestedAccent: "#4F86E8",
     darkBg: "#0A0E16",
     darkSidebar: "#101622",
     lightBg: "#F2F5FA",
@@ -97,10 +127,62 @@ export const SURFACE_TINTS: SurfaceTintPreset[] = [
   {
     id: "forest",
     label: "Pine",
+    tagline: "Botanical focus",
+    suggestedAccent: "#5EA37A",
     darkBg: "#0B120E",
     darkSidebar: "#111B15",
     lightBg: "#F1F6F2",
     lightSidebar: "#E4EDE6",
+  },
+  {
+    id: "tokyo-ink",
+    label: "Tokyo Ink",
+    tagline: "Night indigo & plum",
+    suggestedAccent: "#7AA2F7",
+    darkBg: "#16161E",
+    darkSidebar: "#1A1B26",
+    lightBg: "#EAECEF",
+    lightSidebar: "#DFDFE8",
+  },
+  {
+    id: "nordic-paper",
+    label: "Nordic Paper",
+    tagline: "Crisp matte frost",
+    suggestedAccent: "#5E81AC",
+    darkBg: "#1B2028",
+    darkSidebar: "#222832",
+    lightBg: "#F4F6F9",
+    lightSidebar: "#E8EDF3",
+  },
+  {
+    id: "warm-sepia",
+    label: "Warm Sepia",
+    tagline: "Archival book cloth",
+    suggestedAccent: "#C07A3D",
+    darkBg: "#181410",
+    darkSidebar: "#221C16",
+    lightBg: "#F5EFE2",
+    lightSidebar: "#EBE2D0",
+  },
+  {
+    id: "forest-moss",
+    label: "Forest Moss",
+    tagline: "Deep moss & lichen",
+    suggestedAccent: "#73B37E",
+    darkBg: "#101511",
+    darkSidebar: "#161E17",
+    lightBg: "#EEF3EC",
+    lightSidebar: "#E2EADF",
+  },
+  {
+    id: "oled-pitch",
+    label: "OLED Pitch",
+    tagline: "True zero-glow black",
+    suggestedAccent: "#E5A235",
+    darkBg: "#000000",
+    darkSidebar: "#08090B",
+    lightBg: "#FFFFFF",
+    lightSidebar: "#F5F5F5",
   },
 ];
 
@@ -113,6 +195,8 @@ const VALID_VIEW_MODES: ViewMode[] = [
   "board",
   "calendar",
   "graph",
+  "canvas",
+  "blocks",
 ];
 const VALID_TONES: NotificationToneId[] = [
   "chime",
@@ -123,6 +207,14 @@ const VALID_TONES: NotificationToneId[] = [
   "aurora",
   "custom",
   "silent",
+];
+const VALID_STARTUP_SOUNDS: StartupSoundId[] = [
+  "aurora-bloom",
+  "crystal-harp",
+  "velvet-bowl",
+  "minimal-pulse",
+  "midnight-chime",
+  "off",
 ];
 
 export const DEFAULT_LOCAL_PROFILE: LocalProfile = {
@@ -139,6 +231,7 @@ export const DEFAULT_LOCAL_PROFILE: LocalProfile = {
   editorMaxWidth: "standard",
   editorSpellCheck: true,
   reduceMotion: false,
+  customCss: "",
   pomodoroWorkMinutes: 25,
   pomodoroBreakMinutes: 5,
   quietHoursEnabled: false,
@@ -146,6 +239,7 @@ export const DEFAULT_LOCAL_PROFILE: LocalProfile = {
   quietHoursEnd: "07:00",
   localAutoSave: true,
   startupSoundEnabled: true,
+  startupSoundId: "aurora-bloom",
   notificationsEnabled: true,
   notificationTone: "chime",
   defaultReminderLeadMinutes: 10,
@@ -155,6 +249,9 @@ export const DEFAULT_LOCAL_PROFILE: LocalProfile = {
   mirrorFolderPath: "",
   customAlertToneUrl: "",
   customAlertToneName: "",
+  kanbanColumns: DEFAULT_KANBAN_COLUMNS,
+  smartViews: [],
+  customMixPresets: [],
   onboarded: false,
 };
 
@@ -162,7 +259,6 @@ export function isValidHexColor(hex: string): boolean {
   return /^#[0-9a-fA-F]{6}$/.test(hex);
 }
 
-/** Returns dark ink or pure white depending on perceptual luminance of a hex color. */
 export function getContrastText(hex: string): string {
   if (!isValidHexColor(hex)) return "#171208";
   const r = parseInt(hex.slice(1, 3), 16) / 255;
@@ -222,7 +318,6 @@ export function loadLocalProfile(): LocalProfile {
       return { ...DEFAULT_LOCAL_PROFILE };
     }
     const parsed = JSON.parse(raw) as Partial<LocalProfile>;
-    // Upgrade earlier installs that inherited localAutoSave: false by default once
     let resolvedAutoSave =
       typeof parsed.localAutoSave === "boolean" ? parsed.localAutoSave : true;
     const migrated = window.localStorage.getItem(AUTOSAVE_MIGRATED_KEY) === "1";
@@ -292,6 +387,10 @@ export function loadLocalProfile(): LocalProfile {
           : true,
       reduceMotion:
         typeof parsed.reduceMotion === "boolean" ? parsed.reduceMotion : false,
+      customCss:
+        typeof parsed.customCss === "string"
+          ? parsed.customCss.slice(0, 8000)
+          : "",
       pomodoroWorkMinutes:
         typeof parsed.pomodoroWorkMinutes === "number" &&
         Number.isFinite(parsed.pomodoroWorkMinutes) &&
@@ -325,6 +424,11 @@ export function loadLocalProfile(): LocalProfile {
         typeof parsed.startupSoundEnabled === "boolean"
           ? parsed.startupSoundEnabled
           : DEFAULT_LOCAL_PROFILE.startupSoundEnabled,
+      startupSoundId:
+        typeof parsed.startupSoundId === "string" &&
+        VALID_STARTUP_SOUNDS.includes(parsed.startupSoundId as StartupSoundId)
+          ? (parsed.startupSoundId as StartupSoundId)
+          : "aurora-bloom",
       notificationsEnabled:
         typeof parsed.notificationsEnabled === "boolean"
           ? parsed.notificationsEnabled
@@ -343,6 +447,14 @@ export function loadLocalProfile(): LocalProfile {
           : DEFAULT_LOCAL_PROFILE.defaultReminderLeadMinutes,
       pinHash: typeof parsed.pinHash === "string" ? parsed.pinHash : undefined,
       pinSalt: typeof parsed.pinSalt === "string" ? parsed.pinSalt : undefined,
+      decoyPinHash:
+        typeof parsed.decoyPinHash === "string"
+          ? parsed.decoyPinHash
+          : undefined,
+      decoyPinSalt:
+        typeof parsed.decoyPinSalt === "string"
+          ? parsed.decoyPinSalt
+          : undefined,
       autoLockMinutes:
         typeof parsed.autoLockMinutes === "number" &&
         Number.isFinite(parsed.autoLockMinutes) &&
@@ -370,6 +482,14 @@ export function loadLocalProfile(): LocalProfile {
         typeof parsed.customAlertToneName === "string"
           ? parsed.customAlertToneName.slice(0, 120)
           : "",
+      kanbanColumns:
+        Array.isArray(parsed.kanbanColumns) && parsed.kanbanColumns.length > 0
+          ? parsed.kanbanColumns
+          : DEFAULT_KANBAN_COLUMNS,
+      smartViews: Array.isArray(parsed.smartViews) ? parsed.smartViews : [],
+      customMixPresets: Array.isArray(parsed.customMixPresets)
+        ? parsed.customMixPresets
+        : [],
       onboarded: Boolean(parsed.onboarded),
     };
     if (!migrated) {
@@ -404,6 +524,21 @@ export function applyProfileThemeVars(profile: LocalProfile): void {
   root.style.setProperty("--echo-sidebar-dark", tint.darkSidebar);
   root.style.setProperty("--echo-bg-light", tint.lightBg);
   root.style.setProperty("--echo-sidebar-light", tint.lightSidebar);
+
+  // Safely apply user Custom CSS block (never script tags)
+  const styleId = "echo-user-custom-css";
+  let styleEl = document.getElementById(styleId) as HTMLStyleElement | null;
+  const safeCss = (profile.customCss ?? "").replace(/<\/?style/gi, "");
+  if (safeCss.trim()) {
+    if (!styleEl) {
+      styleEl = document.createElement("style");
+      styleEl.id = styleId;
+      document.head.appendChild(styleEl);
+    }
+    styleEl.textContent = safeCss;
+  } else if (styleEl) {
+    styleEl.remove();
+  }
 }
 
 export function isInQuietHours(
@@ -430,6 +565,5 @@ export function isInQuietHours(
   if (startMins < endMins) {
     return curMins >= startMins && curMins < endMins;
   }
-  // Overnight span (e.g., 22:00 -> 07:00)
   return curMins >= startMins || curMins < endMins;
 }

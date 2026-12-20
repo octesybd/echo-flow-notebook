@@ -289,9 +289,11 @@ export async function startEchoFlowServer(
   app.post("/api/auth/signup", async (req, res) => {
     const ip = req.ip || "unknown";
     if (!checkAuthRateLimit(ip)) {
-      res.status(429).json({
-        error: "Too many attempts. Please wait a few minutes and try again.",
-      });
+      res
+        .status(429)
+        .json({
+          error: "Too many attempts. Please wait a few minutes and try again.",
+        });
       return;
     }
 
@@ -322,9 +324,11 @@ export async function startEchoFlowServer(
 
     const users = readUsers();
     if (users.some((u) => u.email === emailRaw)) {
-      res.status(409).json({
-        error: "An account with this email already exists. Try signing in.",
-      });
+      res
+        .status(409)
+        .json({
+          error: "An account with this email already exists. Try signing in.",
+        });
       return;
     }
 
@@ -351,9 +355,11 @@ export async function startEchoFlowServer(
   app.post("/api/auth/login", async (req, res) => {
     const ip = req.ip || "unknown";
     if (!checkAuthRateLimit(ip)) {
-      res.status(429).json({
-        error: "Too many attempts. Please wait a few minutes and try again.",
-      });
+      res
+        .status(429)
+        .json({
+          error: "Too many attempts. Please wait a few minutes and try again.",
+        });
       return;
     }
 
@@ -485,9 +491,12 @@ export async function startEchoFlowServer(
           : "";
 
       if (!prompt) {
-        res.status(400).json({
-          error: "Please provide a question or instruction for deep thinking.",
-        });
+        res
+          .status(400)
+          .json({
+            error:
+              "Please provide a question or instruction for deep thinking.",
+          });
         return;
       }
 
@@ -587,6 +596,159 @@ export async function startEchoFlowServer(
       const formatted = formatGeminiError(err);
       res.status(formatted.status).json({ error: formatted.message });
     }
+  });
+
+  // --- Local LAN / Hotspot Peer Sync Rooms (Ephemeral In-Memory, 15m TTL) ---
+  interface LanRoom {
+    code: string;
+    payload: Record<string, unknown> | null;
+    createdAt: number;
+    expiresAt: number;
+  }
+  const LAN_ROOM_TTL_MS = 15 * 60 * 1000;
+  const LAN_MAX_ROOMS = 64;
+  const LAN_CODE_RE = /^[A-Z0-9]{4,8}$/;
+  const lanRooms = new Map<string, LanRoom>();
+  const lanRateMap = new Map<string, number[]>();
+
+  const pruneExpiredLanRooms = () => {
+    const now = Date.now();
+    for (const [k, room] of lanRooms.entries()) {
+      if (now > room.expiresAt) lanRooms.delete(k);
+    }
+  };
+
+  const checkLanRateLimit = (ip: string): boolean => {
+    const now = Date.now();
+    const recent = (lanRateMap.get(ip) ?? []).filter((t) => now - t < 60_000);
+    if (recent.length >= 40) {
+      lanRateMap.set(ip, recent);
+      return false;
+    }
+    recent.push(now);
+    lanRateMap.set(ip, recent);
+    return true;
+  };
+
+  const generateLanCode = (): string => {
+    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const bytes = crypto.randomBytes(6);
+    let out = "";
+    for (let i = 0; i < 6; i += 1) {
+      out += alphabet[bytes[i] % alphabet.length];
+    }
+    return out;
+  };
+
+  app.get("/api/lan/info", (_req, res) => {
+    const nets = os.networkInterfaces();
+    const addresses: string[] = [];
+    for (const entries of Object.values(nets)) {
+      if (!entries) continue;
+      for (const info of entries) {
+        if (info.family === "IPv4" && !info.internal) {
+          addresses.push(info.address);
+        }
+      }
+    }
+    const port =
+      Number(process.env.PORT) ||
+      (isEmbeddedRuntime ? DEFAULT_DESKTOP_PORT : DEFAULT_PORT);
+    res.json({ addresses: addresses.slice(0, 4), port });
+  });
+
+  app.post("/api/lan/session", (req, res) => {
+    const ip = req.ip || "unknown";
+    if (!checkLanRateLimit(ip)) {
+      res
+        .status(429)
+        .json({ error: "Too many LAN requests. Try again shortly." });
+      return;
+    }
+    pruneExpiredLanRooms();
+    if (lanRooms.size >= LAN_MAX_ROOMS) {
+      const oldestKey = lanRooms.keys().next().value;
+      if (oldestKey) lanRooms.delete(oldestKey);
+    }
+    let code = generateLanCode();
+    let tries = 0;
+    while (lanRooms.has(code) && tries < 8) {
+      code = generateLanCode();
+      tries += 1;
+    }
+    const now = Date.now();
+    const expiresAt = now + LAN_ROOM_TTL_MS;
+    lanRooms.set(code, { code, payload: null, createdAt: now, expiresAt });
+    res.status(201).json({ code, expiresAt });
+  });
+
+  app.post("/api/lan/push", (req, res) => {
+    const ip = req.ip || "unknown";
+    if (!checkLanRateLimit(ip)) {
+      res
+        .status(429)
+        .json({ error: "Too many LAN requests. Try again shortly." });
+      return;
+    }
+    pruneExpiredLanRooms();
+    const rawCode =
+      typeof req.body?.code === "string"
+        ? req.body.code.trim().toUpperCase()
+        : "";
+    if (!LAN_CODE_RE.test(rawCode)) {
+      res.status(400).json({ error: "Invalid pairing room code." });
+      return;
+    }
+    const room = lanRooms.get(rawCode);
+    if (!room) {
+      res.status(404).json({ error: "Pairing room not found or expired." });
+      return;
+    }
+    const payload = req.body?.payload;
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      res.status(400).json({ error: "Invalid vault payload." });
+      return;
+    }
+    const serialized = JSON.stringify(payload);
+    if (serialized.length > 20 * 1024 * 1024) {
+      res
+        .status(413)
+        .json({ error: "Snapshot exceeds 20 MB LAN transfer limit." });
+      return;
+    }
+    room.payload = payload as Record<string, unknown>;
+    room.expiresAt = Date.now() + LAN_ROOM_TTL_MS;
+    res.json({ ok: true, code: rawCode, expiresAt: room.expiresAt });
+  });
+
+  app.get("/api/lan/pull", (req, res) => {
+    const ip = req.ip || "unknown";
+    if (!checkLanRateLimit(ip)) {
+      res
+        .status(429)
+        .json({ error: "Too many LAN requests. Try again shortly." });
+      return;
+    }
+    pruneExpiredLanRooms();
+    const rawCode =
+      typeof req.query?.code === "string"
+        ? req.query.code.trim().toUpperCase()
+        : "";
+    if (!LAN_CODE_RE.test(rawCode)) {
+      res.status(400).json({ error: "Invalid pairing room code." });
+      return;
+    }
+    const room = lanRooms.get(rawCode);
+    if (!room) {
+      res.status(404).json({ error: "Pairing room not found or expired." });
+      return;
+    }
+    res.json({
+      ok: true,
+      code: rawCode,
+      payload: room.payload,
+      expiresAt: room.expiresAt,
+    });
   });
 
   const httpServer = http.createServer(app);
