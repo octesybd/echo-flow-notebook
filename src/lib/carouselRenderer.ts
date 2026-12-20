@@ -10,135 +10,159 @@ export interface CarouselSlideMeta {
   title: string;
   subtitle: string;
   tag: string;
+  accentHex: string;
+  durationMs: number;
+  highlights: string[];
 }
 
-export const CAROUSEL_SLIDES_V150: CarouselSlideMeta[] = [
+export const LATEST_RELEASE_VERSION = '3.0.0';
+export const LATEST_RELEASE_CODENAME = 'Spatial Canvas, Block Studio & Personal OS';
+
+/**
+ * Always reflects the latest EchoFlow version.
+ * On future releases (e.g. v4.0.0), update LATEST_RELEASE_VERSION,
+ * LATEST_RELEASE_CODENAME, LATEST_RELEASE_SLIDES, and LATEST_SOCIAL_CAPTION here.
+ */
+export const LATEST_RELEASE_SLIDES: CarouselSlideMeta[] = [
   {
     index: 0,
-    slug: '01-echoflow-v1.5.0-cover',
-    title: 'EchoFlow v1.5.0 is Here',
+    slug: `01-echoflow-v${LATEST_RELEASE_VERSION}-cover`,
+    title: `EchoFlow v${LATEST_RELEASE_VERSION} is Here`,
     subtitle:
-      'Calm offline notes, natural-language reminders, multi-note tabs, custom settings & Windows desktop upgrades.',
-    tag: 'Release Highlights',
+      'Infinite EchoCanvas whiteboard, Notion-style Block Studio, Smart Views, flexible habits, binaural focus & LAN peer sync — 100% free & offline-first.',
+    tag: 'Release Reel',
+    accentHex: '#E5A235',
+    durationMs: 6500,
+    highlights: ['8 Workspace Views', '100% Offline-First', 'Zero Paywalls'],
   },
   {
     index: 1,
-    slug: '02-echoflow-v1.5.0-smart-reminders-audio',
-    title: 'Natural-Language Reminders & Custom Audio',
+    slug: `02-echoflow-v${LATEST_RELEASE_VERSION}-echocanvas`,
+    title: 'EchoCanvas: Infinite Spatial Whiteboard',
     subtitle:
-      'Type "Submit report tomorrow 3pm #Work" — auto-parses date, time, repeat & folder with floating desktop popups and custom MP3/WAV tones.',
-    tag: 'Smart Reminders',
+      'Pan & zoom a tactile dot-grid canvas with sticky notes, tasks, live note cards, arrow connectors, freehand ink & PNG export.',
+    tag: 'Spatial Thinking',
+    accentHex: '#4F86E8',
+    durationMs: 6500,
+    highlights: ['Pan & Zoom', 'Arrow Connectors', 'PNG Export'],
   },
   {
     index: 2,
-    slug: '03-echoflow-v1.5.0-tabs-find-pdf',
-    title: 'Multi-Note Tabs, Find & Replace & PDFs',
+    slug: `03-echoflow-v${LATEST_RELEASE_VERSION}-block-studio`,
+    title: 'Block Studio & Inline Databases',
     subtitle:
-      'Work across up to 5 open tabs, search & replace with Ctrl+F / Ctrl+H, and embed PDF files directly inside notes.',
-    tag: 'Notebook Editor',
+      'Nested subpages, "/" slash commands, draggable blocks, AI draft blocks & live Table · Board · Gallery database views.',
+    tag: 'Modular Workspace',
+    accentHex: '#9B7BF7',
+    durationMs: 6500,
+    highlights: ['Subpage Tree', 'Slash Commands', '3 DB Views'],
   },
   {
     index: 3,
-    slug: '04-echoflow-v1.5.0-floating-toolbar',
-    title: 'Floating Selection Bar & Color Highlights',
+    slug: `04-echoflow-v${LATEST_RELEASE_VERSION}-smart-views-review`,
+    title: 'Smart Query Views & Weekly Review',
     subtitle:
-      'Select text to highlight in 4 marker tones or style prose in 5 ink colors across both Notebook and Reminder editors.',
-    tag: 'Rich Formatting',
+      'Dynamic AND/OR sidebar folders across tags, status & recency — plus 7-day / 30-day review digests saved straight to Journal.',
+    tag: 'Clarity & Insight',
+    accentHex: '#5EA37A',
+    durationMs: 6500,
+    highlights: ['AND/OR Rules', 'Weekly Digest', '1-Tap Journal'],
   },
   {
     index: 4,
-    slug: '05-echoflow-v1.5.0-checklists-heatmap',
-    title: 'Live Checklists, Task Pomodoro & 16-Week Heatmap',
+    slug: `05-echoflow-v${LATEST_RELEASE_VERSION}-habits-mosaic`,
+    title: 'Flexible Habits, Freeze Tokens & 53-Week Mosaic',
     subtitle:
-      'Check off to-dos inside Note Preview, link Pomodoro sessions to tasks, and visualize 16 weeks of streaks.',
-    tag: 'Focus & Habits',
+      'Set Daily, X×/week, or weekday schedules, save streaks with rest-day freeze tokens, log cell notes & view a full-year mosaic.',
+    tag: 'Habits & Streaks',
+    accentHex: '#E06C75',
+    durationMs: 6500,
+    highlights: ['Freeze Tokens', 'Micro-Log Notes', 'Annual Mosaic'],
   },
   {
     index: 5,
-    slug: '06-echoflow-v1.5.0-studio-settings',
-    title: 'Upgraded Studio Settings & Quiet Hours',
+    slug: `06-echoflow-v${LATEST_RELEASE_VERSION}-formulas-recall`,
+    title: 'Live Formulas, Dual-Layer Ink & Cloze Recall',
     subtitle:
-      'Live theme preview, default font & width, custom Pomodoro timings, Do-Not-Disturb Quiet Hours, and Vault summary.',
-    tag: 'Personalization',
+      'Zero-eval table formulas (=SUM, =AVG, currency), auto-inverting Sketchpad, Backlinks, Cloze & Image Occlusion flashcards + Cram Mode.',
+    tag: 'Deep Study',
+    accentHex: '#3CA6A6',
+    durationMs: 6500,
+    highlights: ['=SUM() Formulas', 'Cloze & Occlusion', '30d Forecast'],
   },
   {
     index: 6,
-    slug: '07-echoflow-v1.5.0-desktop-cta',
-    title: 'Windows Desktop Upgrades · 100% Free Forever',
+    slug: `07-echoflow-v${LATEST_RELEASE_VERSION}-binaural-lan-themes`,
+    title: 'Binaural Focus, LAN Sync & 9 Studio Themes',
     subtitle:
-      'Start minimized to tray, Ctrl+Shift+Space global Quick Capture, local .md folder mirror, and one-click in-app updates.',
-    tag: 'Desktop & Launch',
+      'Alpha/Theta/Beta tones, Focus Time Ledger, ephemeral 6-char LAN peer sync with 3-way conflict resolution, Duress PIN & 9 themes.',
+    tag: 'Soundstage & Vault',
+    accentHex: '#E5A235',
+    durationMs: 7000,
+    highlights: ['Binaural Beats', 'LAN Peer Sync', '9 Themes + PIN'],
   },
 ];
 
-export const V150_SOCIAL_CAPTION = `EchoFlow v1.5.0 is out now — 100% free forever, offline-first, and built for calm focus.
+export const LATEST_SOCIAL_CAPTION = `EchoFlow v${LATEST_RELEASE_VERSION} is live — ${LATEST_RELEASE_CODENAME}. Still 100% free forever and offline-first.
 
-What’s new in v1.5.0:
-1. Natural-language reminders ("tomorrow at 3pm #Work") + custom MP3/WAV alert tones
-2. Multi-note tabs (up to 5 open notes), Find & Replace (Ctrl+F / Ctrl+H), and inline PDF embeds
-3. Floating selection toolbar with 4 marker highlights & 5 ink colors
-4. Interactive checklists in Note Preview, task-linked Pomodoro logging & 16-week Calendar heatmap
-5. Upgraded Studio Settings with live preview, default typography/width, Quiet Hours & Vault summary
-6. Windows Desktop: start at login to tray, Ctrl+Shift+Space Global Quick Capture, local .md mirror & in-app updater
+What’s new in v${LATEST_RELEASE_VERSION}:
+1. EchoCanvas — infinite pan/zoom whiteboard with sticky notes, live note cards, arrows, ink & PNG export
+2. Block Studio — nested subpages, "/" slash commands, draggable blocks & Table / Board / Gallery databases
+3. Smart Query Views & Weekly/Monthly Review Studio with 1-click Save as Journal Note
+4. Flexible Habits — X×/week & weekday goals, Streak Freeze tokens, micro-logs & 53-week Annual Mosaic
+5. Live Table Formulas (=SUM, =AVG, currency), Backlinks, Dual-Layer Ink & Cloze / Image Occlusion flashcards
+6. Binaural Focus (Alpha/Theta/Beta), Sleep Timer, Focus Time Ledger, custom Kanban WIP limits & subtasks
+7. Local LAN Peer Sync (6-char room + 3-way conflict resolver), Duress PIN, 9 Studio Themes & Startup Sounds
 
 EchoFlow — Powered by Octesy`;
 
 interface PaletteTokens {
   bg: string;
-  bgGradientBottom: string;
+  bgBottom: string;
   surface: string;
   surfaceAlt: string;
-  surfaceElevated: string;
   border: string;
   text: string;
   muted: string;
   accent: string;
   accentFg: string;
-  blue: string;
-  green: string;
-  rose: string;
-  violet: string;
 }
 
-function getTokens(theme: CarouselTheme): PaletteTokens {
+function getTokens(theme: CarouselTheme, accentHex: string): PaletteTokens {
   if (theme === 'light') {
     return {
-      bg: '#F7F6F2',
-      bgGradientBottom: '#EEECE6',
+      bg: '#F8F6F1',
+      bgBottom: '#ECE7DC',
       surface: '#FFFFFF',
-      surfaceAlt: '#F1EFE9',
-      surfaceElevated: '#FAF9F6',
+      surfaceAlt: '#F2EFE8',
       border: 'rgba(17, 24, 39, 0.11)',
       text: '#14161A',
       muted: '#5D6472',
-      accent: '#D88D1E',
+      accent: accentHex,
       accentFg: '#FFFFFF',
-      blue: '#3A70D6',
-      green: '#458B63',
-      rose: '#DC4C64',
-      violet: '#7B5CD6',
     };
   }
   return {
-    bg: '#0B0D10',
-    bgGradientBottom: '#11151D',
-    surface: '#141820',
-    surfaceAlt: '#1B202B',
-    surfaceElevated: '#1F2633',
-    border: 'rgba(255, 255, 255, 0.11)',
-    text: '#F3F4F6',
-    muted: '#9CA3AF',
-    accent: '#E5A235',
-    accentFg: '#171208',
-    blue: '#4F86E8',
-    green: '#5EA37A',
-    rose: '#E86A7D',
-    violet: '#9A7CF0',
+    bg: '#090B0F',
+    bgBottom: '#11151E',
+    surface: '#141923',
+    surfaceAlt: '#0E1219',
+    border: 'rgba(255, 255, 255, 0.12)',
+    text: '#F5F7FA',
+    muted: '#9CA5B4',
+    accent: accentHex,
+    accentFg: '#111318',
   };
 }
 
-const FONT_SANS = '"Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif';
-const FONT_MONO = '"JetBrains Mono", Consolas, monospace';
+function hexToRgba(hex: string, alpha: number): string {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return `rgba(229,162,53,${alpha})`;
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
 
 function roundRectPath(
   ctx: CanvasRenderingContext2D,
@@ -148,1103 +172,422 @@ function roundRectPath(
   h: number,
   r: number
 ) {
-  const radius = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
-  ctx.moveTo(x + radius, y);
-  ctx.lineTo(x + w - radius, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
-  ctx.lineTo(x + w, y + h - radius);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
-  ctx.lineTo(x + radius, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
-  ctx.lineTo(x, y + radius);
-  ctx.quadraticCurveTo(x, y, x + radius, y);
-  ctx.closePath();
+  ctx.roundRect(x, y, w, h, r);
 }
 
-function fillRoundRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number,
-  fill: string
-) {
-  ctx.save();
-  ctx.fillStyle = fill;
-  roundRectPath(ctx, x, y, w, h, r);
-  ctx.fill();
-  ctx.restore();
-}
-
-function strokeRoundRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number,
-  stroke: string,
-  lineWidth = 1.5
-) {
-  ctx.save();
-  ctx.strokeStyle = stroke;
-  ctx.lineWidth = lineWidth;
-  roundRectPath(ctx, x, y, w, h, r);
-  ctx.stroke();
-  ctx.restore();
-}
-
-function drawEchoFlowLogo(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  size: number
-) {
-  const s = size / 512;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(s, s);
-
-  // Dark rounded square container (matching /public/icon.svg)
-  fillRoundRect(ctx, 0, 0, 512, 512, 112, '#0B0D10');
-  strokeRoundRect(ctx, 0, 0, 512, 512, 112, 'rgba(255,255,255,0.12)', 6);
-
-  // Blue tilted back card
-  ctx.save();
-  ctx.translate(222, 292);
-  ctx.rotate((-10 * Math.PI) / 180);
-  ctx.globalAlpha = 0.84;
-  fillRoundRect(ctx, 86 - 222, 156 - 292, 272, 272, 48, '#4F86E8');
-  ctx.restore();
-
-  // Green tilted middle card
-  ctx.save();
-  ctx.translate(300, 254);
-  ctx.rotate((7 * Math.PI) / 180);
-  ctx.globalAlpha = 0.92;
-  fillRoundRect(ctx, 164 - 300, 118 - 254, 272, 272, 48, '#5EA37A');
-  ctx.restore();
-
-  // Amber front card
-  fillRoundRect(ctx, 128, 102, 272, 272, 48, '#E5A235');
-
-  // Three horizontal note lines
-  fillRoundRect(ctx, 176, 176, 176, 24, 12, 'rgba(23,18,8,0.82)');
-  fillRoundRect(ctx, 176, 228, 132, 20, 10, 'rgba(23,18,8,0.52)');
-  fillRoundRect(ctx, 176, 274, 154, 20, 10, 'rgba(23,18,8,0.38)');
-
-  ctx.restore();
-}
-
-function wrapLines(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  maxWidth: number,
-  maxLines = 4
-): string[] {
-  const words = text.split(/\s+/).filter(Boolean);
-  const lines: string[] = [];
-  let current = '';
-
-  for (const word of words) {
-    const test = current ? `${current} ${word}` : word;
-    if (ctx.measureText(test).width <= maxWidth) {
-      current = test;
-    } else {
-      if (current) lines.push(current);
-      current = word;
-      if (lines.length === maxLines) break;
-    }
-  }
-  if (current && lines.length < maxLines) {
-    lines.push(current);
-  }
-  return lines;
-}
-
-function drawTextBlock(
+function wrapText(
   ctx: CanvasRenderingContext2D,
   text: string,
   x: number,
   y: number,
   maxWidth: number,
   lineHeight: number,
-  maxLines = 3
+  maxLines = 4
 ): number {
-  const lines = wrapLines(ctx, text, maxWidth, maxLines);
-  lines.forEach((line, i) => {
-    ctx.fillText(line, x, y + i * lineHeight);
-  });
-  return y + lines.length * lineHeight;
+  const words = text.split(/\s+/);
+  let line = '';
+  let lineCount = 0;
+  let curY = y;
+  for (let i = 0; i < words.length; i += 1) {
+    const test = line ? `${line} ${words[i]}` : words[i];
+    if (ctx.measureText(test).width > maxWidth && line) {
+      ctx.fillText(line, x, curY);
+      line = words[i];
+      curY += lineHeight;
+      lineCount += 1;
+      if (lineCount >= maxLines - 1) break;
+    } else {
+      line = test;
+    }
+  }
+  if (line) {
+    ctx.fillText(line, x, curY);
+    curY += lineHeight;
+  }
+  return curY;
 }
 
-function drawPill(
+function drawEchoLogo(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, accent: string) {
+  ctx.save();
+  ctx.translate(x, y);
+  const s = size / 24;
+  ctx.scale(s, s);
+  ctx.save();
+  ctx.translate(9, 14);
+  ctx.rotate((-10 * Math.PI) / 180);
+  ctx.fillStyle = 'rgba(79,134,232,0.75)';
+  roundRectPath(ctx, -7, -7, 14, 14, 3);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(13, 12);
+  ctx.rotate((6 * Math.PI) / 180);
+  ctx.fillStyle = 'rgba(94,163,122,0.88)';
+  roundRectPath(ctx, -7, -7, 14, 14, 3);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.fillStyle = accent;
+  roundRectPath(ctx, 5, 4, 14, 14, 3);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawSceneGraphic(
   ctx: CanvasRenderingContext2D,
+  slideIndex: number,
   x: number,
   y: number,
-  label: string,
-  bg: string,
-  fg: string,
-  fontSize = 19,
-  padX = 16,
-  height = 36,
-  border?: string
-): number {
-  ctx.save();
-  ctx.font = `600 ${fontSize}px ${FONT_SANS}`;
-  const textW = ctx.measureText(label).width;
-  const w = textW + padX * 2;
-  fillRoundRect(ctx, x, y, w, height, 10, bg);
-  if (border) {
-    strokeRoundRect(ctx, x, y, w, height, 10, border, 1.2);
-  }
-  ctx.fillStyle = fg;
-  ctx.textBaseline = 'middle';
-  ctx.fillText(label, x + padX, y + height / 2 + 1);
-  ctx.restore();
-  return w;
-}
-
-function drawSlideChrome(
-  ctx: CanvasRenderingContext2D,
   w: number,
   h: number,
   t: PaletteTokens,
-  slideIndex: number,
-  footerHint: string
+  phase: number
 ) {
-  const pad = 72;
-
-  // Subtle top-right glow accent
-  const glow = ctx.createRadialGradient(w * 0.85, h * 0.1, 10, w * 0.85, h * 0.1, w * 0.72);
-  glow.addColorStop(0, 'rgba(229, 162, 53, 0.11)');
-  glow.addColorStop(0.55, 'rgba(79, 134, 232, 0.05)');
-  glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, w, h);
-
-  // Header brand lockup (EchoFlow logo + wordmark + v1.5.0)
-  drawEchoFlowLogo(ctx, pad, 56, 54);
   ctx.save();
-  ctx.fillStyle = t.text;
-  ctx.font = `700 26px ${FONT_SANS}`;
-  ctx.textBaseline = 'alphabetic';
-  ctx.fillText('EchoFlow', pad + 70, 82);
-  ctx.fillStyle = t.muted;
-  ctx.font = `500 17px ${FONT_SANS}`;
-  ctx.fillText('Powered by Octesy', pad + 70, 105);
-
-  // Version & page counter on top-right
-  const pageStr = `${String(slideIndex + 1).padStart(2, '0')} / 07`;
-  ctx.font = `700 20px ${FONT_MONO}`;
-  const pageW = ctx.measureText(pageStr).width;
-  ctx.fillStyle = t.muted;
-  ctx.fillText(pageStr, w - pad - pageW, 88);
-
-  const verW = drawPill(
-    ctx,
-    w - pad - pageW - 108,
-    63,
-    'v1.5.0',
-    'rgba(229, 162, 53, 0.16)',
-    t.accent,
-    18,
-    14,
-    34,
-    'rgba(229, 162, 53, 0.35)'
-  );
-  void verW;
-
-  // Top hairline
+  roundRectPath(ctx, x, y, w, h, 34);
+  ctx.fillStyle = t.surfaceAlt;
+  ctx.fill();
   ctx.strokeStyle = t.border;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(pad, 134);
-  ctx.lineTo(w - pad, 134);
+  ctx.lineWidth = 2;
   ctx.stroke();
-
-  // Footer
-  const footerY = h - 72;
-  ctx.beginPath();
-  ctx.moveTo(pad, footerY - 32);
-  ctx.lineTo(w - pad, footerY - 32);
-  ctx.stroke();
-
-  // Slide progress dots on left
-  for (let i = 0; i < 7; i++) {
-    const active = i === slideIndex;
-    const dotX = pad + i * 22;
-    fillRoundRect(
-      ctx,
-      dotX,
-      footerY - 4,
-      active ? 18 : 8,
-      8,
-      4,
-      active ? t.accent : t.border
-    );
-  }
-
-  ctx.fillStyle = t.muted;
-  ctx.font = `600 18px ${FONT_SANS}`;
-  const hintW = ctx.measureText(footerHint).width;
-  ctx.fillText(footerHint, w - pad - hintW, footerY + 5);
-  ctx.restore();
-}
-
-function drawSlideTitle(
-  ctx: CanvasRenderingContext2D,
-  w: number,
-  t: PaletteTokens,
-  tag: string,
-  title: string,
-  subtitle: string,
-  isCompact: boolean
-): number {
-  const pad = 72;
-  const maxW = w - pad * 2;
-  let y = 178;
-
-  ctx.save();
-  ctx.fillStyle = t.accent;
-  ctx.font = `700 19px ${FONT_SANS}`;
-  ctx.fillText(tag.toUpperCase(), pad, y);
-  y += isCompact ? 46 : 52;
-
-  ctx.fillStyle = t.text;
-  ctx.font = `800 ${isCompact ? 42 : 48}px ${FONT_SANS}`;
-  y = drawTextBlock(ctx, title, pad, y, maxW, isCompact ? 50 : 56, 2);
-  y += 10;
-
-  ctx.fillStyle = t.muted;
-  ctx.font = `400 ${isCompact ? 22 : 24}px ${FONT_SANS}`;
-  y = drawTextBlock(ctx, subtitle, pad, y, maxW, isCompact ? 32 : 34, 3);
-  ctx.restore();
-
-  return y + (isCompact ? 20 : 28);
-}
-
-// --- SLIDE 1: COVER ---
-function renderSlide1(
-  ctx: CanvasRenderingContext2D,
-  w: number,
-  h: number,
-  t: PaletteTokens
-) {
-  const pad = 72;
-  const isCompact = h <= 1100;
-
-  // Brand + Release badge
-  drawEchoFlowLogo(ctx, pad, 64, isCompact ? 100 : 120);
-  drawPill(
-    ctx,
-    w - pad - 210,
-    72,
-    'RELEASE v1.5.0',
-    'rgba(229, 162, 53, 0.16)',
-    t.accent,
-    20,
-    20,
-    44,
-    'rgba(229, 162, 53, 0.42)'
-  );
-
-  let y = isCompact ? 220 : 254;
-  ctx.save();
-  ctx.fillStyle = t.text;
-  ctx.font = `800 ${isCompact ? 58 : 66}px ${FONT_SANS}`;
-  y = drawTextBlock(ctx, 'EchoFlow v1.5.0', pad, y, w - pad * 2, isCompact ? 66 : 74, 2);
-
-  ctx.fillStyle = t.accent;
-  ctx.font = `700 ${isCompact ? 30 : 34}px ${FONT_SANS}`;
-  ctx.fillText('Powered by Octesy · What’s New', pad, y + 6);
-  y += isCompact ? 46 : 56;
-
-  ctx.fillStyle = t.muted;
-  ctx.font = `400 ${isCompact ? 23 : 26}px ${FONT_SANS}`;
-  y = drawTextBlock(
-    ctx,
-    'Smarter natural-language reminders, multi-note tabs, PDF embeds, studio settings, and Windows desktop upgrades.',
-    pad,
-    y,
-    w - pad * 2,
-    isCompact ? 33 : 37,
-    3
-  );
-  ctx.restore();
-
-  // App UI showcase window frame ("picture from app")
-  const boxY = y + (isCompact ? 24 : 34);
-  const boxH = h - boxY - 122;
-  const boxW = w - pad * 2;
-  fillRoundRect(ctx, pad, boxY, boxW, boxH, 26, t.surface);
-  strokeRoundRect(ctx, pad, boxY, boxW, boxH, 26, t.border, 2);
-
-  // Window top bar
-  fillRoundRect(ctx, pad + 2, boxY + 2, boxW - 4, 52, 24, t.surfaceAlt);
-  fillRoundRect(ctx, pad + 26, boxY + 21, 12, 12, 6, '#F43F5E');
-  fillRoundRect(ctx, pad + 48, boxY + 21, 12, 12, 6, '#F59E0B');
-  fillRoundRect(ctx, pad + 70, boxY + 21, 12, 12, 6, '#10B981');
-  ctx.fillStyle = t.muted;
-  ctx.font = `600 17px ${FONT_SANS}`;
-  ctx.fillText('EchoFlow Studio v1.5.0', pad + 104, boxY + 33);
-
-  // Inner workspace preview columns
-  const innerY = boxY + 72;
-  const innerH = boxH - 94;
-  const sideW = 210;
-  fillRoundRect(ctx, pad + 22, innerY, sideW, innerH, 16, t.surfaceAlt);
-
-  const navItems = ['All Notes', 'Reminders', 'Pinned', 'Drafts', 'Work', 'Research'];
-  navItems.forEach((item, idx) => {
-    const iy = innerY + 20 + idx * 42;
-    if (iy + 34 > innerY + innerH - 12) return;
-    if (idx === 1) {
-      fillRoundRect(ctx, pad + 32, iy, sideW - 20, 34, 9, 'rgba(229,162,53,0.18)');
-    }
-    ctx.fillStyle = idx === 1 ? t.accent : t.muted;
-    ctx.font = `${idx === 1 ? 700 : 500} 17px ${FONT_SANS}`;
-    ctx.fillText(item, pad + 46, iy + 23);
-  });
-
-  // Main editor + cards inside app frame
-  const mainX = pad + sideW + 40;
-  const mainW = boxW - sideW - 62;
-
-  // Mini Multi-Note Tabs bar
-  const tabLabels = ['Sprint Plan v1.5', 'Product Notes', 'Focus Log'];
-  let tx = mainX;
-  tabLabels.forEach((tab, idx) => {
-    const tw = idx === 0 ? 185 : 158;
-    fillRoundRect(
-      ctx,
-      tx,
-      innerY,
-      tw,
-      38,
-      10,
-      idx === 0 ? t.surfaceElevated : t.surfaceAlt
-    );
-    if (idx === 0) strokeRoundRect(ctx, tx, innerY, tw, 38, 10, t.accent, 1.5);
-    ctx.fillStyle = idx === 0 ? t.text : t.muted;
-    ctx.font = `600 15px ${FONT_SANS}`;
-    ctx.fillText(tab, tx + 14, innerY + 24);
-    tx += tw + 10;
-  });
-
-  // Featured update highlight cards inside app preview
-  const cards = [
-    { title: 'Smart Reminders', sub: '"Call client tomorrow 3pm"', color: t.accent },
-    { title: 'PDF & Tabs', sub: 'Inline preview + Ctrl+H replace', color: t.blue },
-    { title: '16-Week Heatmap', sub: 'Daily streak & focus tracking', color: t.green },
-    { title: 'Studio Settings', sub: 'Live preview & Quiet Hours', color: t.violet },
-  ];
-
-  const cardTop = innerY + 56;
-  const gridGap = 16;
-  const colW = (mainW - gridGap) / 2;
-  const rowH = Math.min(132, Math.floor((innerH - 72) / 2));
-
-  cards.forEach((c, idx) => {
-    const col = idx % 2;
-    const row = Math.floor(idx / 2);
-    const cx = mainX + col * (colW + gridGap);
-    const cy = cardTop + row * (rowH + gridGap);
-    if (cy + rowH > innerY + innerH) return;
-
-    fillRoundRect(ctx, cx, cy, colW, rowH, 16, t.surfaceElevated);
-    strokeRoundRect(ctx, cx, cy, colW, rowH, 16, t.border, 1.3);
-    fillRoundRect(ctx, cx + 18, cy + 18, 34, 8, 4, c.color);
-    ctx.fillStyle = t.text;
-    ctx.font = `700 20px ${FONT_SANS}`;
-    ctx.fillText(c.title, cx + 18, cy + 58);
-    ctx.fillStyle = t.muted;
-    ctx.font = `400 16px ${FONT_SANS}`;
-    drawTextBlock(ctx, c.sub, cx + 18, cy + 86, colW - 36, 22, 2);
-  });
-
-  // Footer
-  const footerY = h - 68;
-  for (let i = 0; i < 7; i++) {
-    fillRoundRect(
-      ctx,
-      pad + i * 22,
-      footerY - 4,
-      i === 0 ? 18 : 8,
-      8,
-      4,
-      i === 0 ? t.accent : t.border
-    );
-  }
-  ctx.fillStyle = t.muted;
-  ctx.font = `600 19px ${FONT_SANS}`;
-  const swipeText = 'Swipe for v1.5.0 updates →';
-  ctx.fillText(swipeText, w - pad - ctx.measureText(swipeText).width, footerY + 5);
-}
-
-// --- SLIDE 2: NATURAL-LANGUAGE REMINDERS & CUSTOM AUDIO ---
-function renderSlide2(
-  ctx: CanvasRenderingContext2D,
-  w: number,
-  h: number,
-  t: PaletteTokens
-) {
-  const isCompact = h <= 1100;
-  drawSlideChrome(ctx, w, h, t, 1, 'Swipe →');
-  const meta = CAROUSEL_SLIDES_V150[1];
-  const topY = drawSlideTitle(ctx, w, t, meta.tag, meta.title, meta.subtitle, isCompact);
-
-  const pad = 72;
-  const boxW = w - pad * 2;
-  const boxH = h - topY - 118;
-
-  fillRoundRect(ctx, pad, topY, boxW, boxH, 24, t.surface);
-  strokeRoundRect(ctx, pad, topY, boxW, boxH, 24, t.border, 2);
-
-  // Quick-add natural-language input mockup
-  const inX = pad + 32;
-  const inY = topY + 32;
-  const inW = boxW - 64;
-  fillRoundRect(ctx, inX, inY, inW, 64, 14, t.surfaceAlt);
-  strokeRoundRect(ctx, inX, inY, inW, 64, 14, t.accent, 2);
-  ctx.fillStyle = t.text;
-  ctx.font = `500 22px ${FONT_SANS}`;
-  ctx.fillText('Submit sprint report tomorrow at 3pm #Work', inX + 22, inY + 40);
-
-  // Parsed output pills row
-  let px = inX;
-  const py = inY + 80;
-  px += drawPill(ctx, px, py, 'Parsed: Tomorrow · 3:00 PM', 'rgba(229,162,53,0.16)', t.accent, 18, 16, 36) + 12;
-  px += drawPill(ctx, px, py, 'Folder: Work', 'rgba(79,134,232,0.16)', t.blue, 18, 16, 36) + 12;
-  drawPill(ctx, px, py, 'Recurrence: Custom', 'rgba(94,163,122,0.16)', t.green, 18, 16, 36);
-
-  // Floating Desktop Reminder Popup card mockup
-  const popY = py + (isCompact ? 56 : 70);
-  const popH = isCompact ? 196 : 228;
-  fillRoundRect(ctx, inX, popY, inW, popH, 20, t.surfaceElevated);
-  strokeRoundRect(ctx, inX, popY, inW, popH, 20, 'rgba(229,162,53,0.45)', 2);
-  fillRoundRect(ctx, inX, popY + 18, 8, popH - 36, 4, t.accent);
-
-  drawPill(ctx, inX + 28, popY + 24, 'DUE NOW · 3:00 PM', 'rgba(244,63,94,0.18)', '#F43F5E', 17, 14, 34);
-  ctx.fillStyle = t.muted;
-  ctx.font = `600 18px ${FONT_SANS}`;
-  ctx.fillText('Work · Floating Windows Popup', inX + 235, popY + 47);
-
-  ctx.fillStyle = t.text;
-  ctx.font = `700 27px ${FONT_SANS}`;
-  ctx.fillText('Submit sprint report', inX + 28, popY + 96);
-  ctx.fillStyle = t.muted;
-  ctx.font = `400 19px ${FONT_SANS}`;
-  ctx.fillText('Stays visible above all windows even when minimized to tray.', inX + 28, popY + 128);
-
-  const btnY = popY + popH - 60;
-  let bx = inX + 28;
-  bx += drawPill(ctx, bx, btnY, 'Open Reminder', t.accent, t.accentFg, 18, 20, 42) + 12;
-  bx += drawPill(ctx, bx, btnY, 'Done', t.surfaceAlt, t.text, 18, 20, 42, t.border) + 12;
-  bx += drawPill(ctx, bx, btnY, '+5m', t.surfaceAlt, t.text, 18, 18, 42, t.border) + 12;
-  drawPill(ctx, bx, btnY, '+10m', t.surfaceAlt, t.text, 18, 18, 42, t.border);
-
-  // Custom Alert Tone upload bar (only if space fits)
-  const audioY = popY + popH + (isCompact ? 18 : 26);
-  const audioH = topY + boxH - audioY - 26;
-  if (audioH >= 72) {
-    fillRoundRect(ctx, inX, audioY, inW, Math.min(92, audioH), 16, t.surfaceAlt);
-    strokeRoundRect(ctx, inX, audioY, inW, Math.min(92, audioH), 16, t.border, 1.4);
-    ctx.fillStyle = t.text;
-    ctx.font = `700 20px ${FONT_SANS}`;
-    ctx.fillText('Custom Alert Audio (MP3 / WAV / OGG)', inX + 24, audioY + 38);
-    ctx.fillStyle = t.muted;
-    ctx.font = `400 17px ${FONT_SANS}`;
-    ctx.fillText('Upload your own studio chime or ringtone + instant Test Audio', inX + 24, audioY + 66);
-    drawPill(ctx, inX + inW - 156, audioY + 24, 'Play Tone', 'rgba(94,163,122,0.18)', t.green, 17, 20, 40);
-  }
-}
-
-// --- SLIDE 3: MULTI-NOTE TABS, FIND & REPLACE & PDF EMBEDS ---
-function renderSlide3(
-  ctx: CanvasRenderingContext2D,
-  w: number,
-  h: number,
-  t: PaletteTokens
-) {
-  const isCompact = h <= 1100;
-  drawSlideChrome(ctx, w, h, t, 2, 'Swipe →');
-  const meta = CAROUSEL_SLIDES_V150[2];
-  const topY = drawSlideTitle(ctx, w, t, meta.tag, meta.title, meta.subtitle, isCompact);
-
-  const pad = 72;
-  const boxW = w - pad * 2;
-  const boxH = h - topY - 118;
-
-  fillRoundRect(ctx, pad, topY, boxW, boxH, 24, t.surface);
-  strokeRoundRect(ctx, pad, topY, boxW, boxH, 24, t.border, 2);
-
-  // Multi-Note Tabs bar (up to 5 open tabs)
-  const tabs = ['Sprint Roadmap ×', 'Q4 Research ×', 'Meeting Notes ×', 'PDF Spec ×'];
-  let tx = pad + 26;
-  const ty = topY + 26;
-  tabs.forEach((label, idx) => {
-    ctx.font = `600 17px ${FONT_SANS}`;
-    const tw = ctx.measureText(label).width + 34;
-    fillRoundRect(
-      ctx,
-      tx,
-      ty,
-      tw,
-      42,
-      11,
-      idx === 0 ? t.surfaceElevated : t.surfaceAlt
-    );
-    if (idx === 0) strokeRoundRect(ctx, tx, ty, tw, 42, 11, t.accent, 1.8);
-    ctx.fillStyle = idx === 0 ? t.text : t.muted;
-    ctx.fillText(label, tx + 17, ty + 27);
-    tx += tw + 10;
-  });
-
-  // Find & Replace Bar (Ctrl+F / Ctrl+H)
-  const frX = pad + 28;
-  const frY = ty + 62;
-  const frW = boxW - 56;
-  fillRoundRect(ctx, frX, frY, frW, 112, 16, t.surfaceAlt);
-  strokeRoundRect(ctx, frX, frY, frW, 112, 16, t.border, 1.4);
-
-  fillRoundRect(ctx, frX + 18, frY + 16, 360, 38, 9, t.surface);
-  strokeRoundRect(ctx, frX + 18, frY + 16, 360, 38, 9, t.blue, 1.5);
-  ctx.fillStyle = t.text;
-  ctx.font = `500 18px ${FONT_SANS}`;
-  ctx.fillText('Find: milestone', frX + 32, frY + 41);
-
-  ctx.fillStyle = t.muted;
-  ctx.font = `600 17px ${FONT_MONO}`;
-  ctx.fillText('2 of 4 matches · Aa Case', frX + 394, frY + 41);
-
-  fillRoundRect(ctx, frX + 18, frY + 62, 360, 36, 9, t.surface);
-  strokeRoundRect(ctx, frX + 18, frY + 62, 360, 36, 9, t.border, 1.2);
-  ctx.fillStyle = t.text;
-  ctx.font = `500 18px ${FONT_SANS}`;
-  ctx.fillText('Replace: v1.5 release', frX + 32, frY + 86);
-
-  drawPill(ctx, frX + 394, frY + 62, 'Replace', t.surface, t.text, 17, 18, 36, t.border);
-  drawPill(ctx, frX + 516, frY + 62, 'Replace All', t.accent, t.accentFg, 17, 18, 36);
-
-  // Prose + Inline PDF Embed card
-  const docY = frY + 132;
-  const docH = topY + boxH - docY - 26;
-  fillRoundRect(ctx, frX, docY, frW, docH, 18, t.surfaceElevated);
-  strokeRoundRect(ctx, frX, docY, frW, docH, 18, t.border, 1.4);
-
-  ctx.fillStyle = t.text;
-  ctx.font = `700 24px ${FONT_SANS}`;
-  ctx.fillText('Architecture Spec & Launch Assets', frX + 26, docY + 42);
-  ctx.fillStyle = t.muted;
-  ctx.font = `400 19px ${FONT_SANS}`;
-  ctx.fillText(
-    'Prepare the ',
-    frX + 26,
-    docY + 78
-  );
-  fillRoundRect(ctx, frX + 142, docY + 57, 108, 28, 6, 'rgba(229,162,53,0.28)');
-  ctx.fillStyle = t.accent;
-  ctx.font = `700 19px ${FONT_SANS}`;
-  ctx.fillText('milestone', frX + 148, docY + 78);
-  ctx.fillStyle = t.muted;
-  ctx.font = `400 19px ${FONT_SANS}`;
-  ctx.fillText('deck and review the embedded PDF below:', frX + 258, docY + 78);
-
-  // PDF Embed preview box inside note
-  const pdfY = docY + 102;
-  const pdfH = Math.max(100, docH - 126);
-  fillRoundRect(ctx, frX + 24, pdfY, frW - 48, pdfH, 14, t.surfaceAlt);
-  strokeRoundRect(ctx, frX + 24, pdfY, frW - 48, pdfH, 14, 'rgba(232,106,125,0.38)', 1.6);
-  drawPill(ctx, frX + 44, pdfY + 22, 'PDF', 'rgba(232,106,125,0.20)', t.rose, 17, 14, 34);
-  ctx.fillStyle = t.text;
-  ctx.font = `700 20px ${FONT_SANS}`;
-  ctx.fillText('EchoFlow_v1.5_Product_Guide.pdf', frX + 120, pdfY + 45);
-  ctx.fillStyle = t.muted;
-  ctx.font = `400 17px ${FONT_SANS}`;
-  ctx.fillText('Inline preview active · 1.8 MB · Encrypted & offline-ready', frX + 120, pdfY + 74);
-
-  if (pdfH >= 160) {
-    fillRoundRect(ctx, frX + 44, pdfY + 96, frW - 88, pdfH - 114, 10, t.surface);
-    ctx.fillStyle = t.muted;
-    ctx.font = `500 16px ${FONT_SANS}`;
-    ctx.fillText('Page 1 of 4 · Rendered directly inside your note without external apps', frX + 66, pdfY + 130);
-  }
-}
-
-// --- SLIDE 4: FLOATING TOOLBAR & COLOR HIGHLIGHTS ---
-function renderSlide4(
-  ctx: CanvasRenderingContext2D,
-  w: number,
-  h: number,
-  t: PaletteTokens
-) {
-  const isCompact = h <= 1100;
-  drawSlideChrome(ctx, w, h, t, 3, 'Swipe →');
-  const meta = CAROUSEL_SLIDES_V150[3];
-  const topY = drawSlideTitle(ctx, w, t, meta.tag, meta.title, meta.subtitle, isCompact);
-
-  const pad = 72;
-  const boxW = w - pad * 2;
-  const boxH = h - topY - 118;
-
-  fillRoundRect(ctx, pad, topY, boxW, boxH, 24, t.surface);
-  strokeRoundRect(ctx, pad, topY, boxW, boxH, 24, t.border, 2);
-
-  // Floating selection toolbar hovering above selected text
-  const barW = 736;
-  const barX = pad + (boxW - barW) / 2;
-  const barY = topY + 42;
-  fillRoundRect(ctx, barX, barY, barW, 64, 16, '#1E2430');
-  strokeRoundRect(ctx, barX, barY, barW, 64, 16, 'rgba(229,162,53,0.48)', 1.8);
-
-  const formatBtns = ['B', 'I', 'U', 'S'];
-  formatBtns.forEach((lbl, idx) => {
-    const bx = barX + 18 + idx * 46;
-    fillRoundRect(ctx, bx, barY + 13, 38, 38, 9, idx === 0 ? '#E5A235' : 'rgba(255,255,255,0.08)');
-    ctx.fillStyle = idx === 0 ? '#171208' : '#F3F4F6';
-    ctx.font = `${idx === 1 ? 'italic ' : ''}700 18px ${FONT_SANS}`;
-    ctx.fillText(lbl, bx + 13, barY + 38);
-  });
-
-  // Divider
-  ctx.fillStyle = 'rgba(255,255,255,0.16)';
-  ctx.fillRect(barX + 212, barY + 16, 1.5, 32);
-
-  // 4 Marker highlight swatches
-  ctx.fillStyle = '#9CA3AF';
-  ctx.font = `600 14px ${FONT_SANS}`;
-  ctx.fillText('Highlight', barX + 228, barY + 37);
-  const hlColors = ['#FDE68A', '#A7F3D0', '#FBCFE8', '#BFDBFE'];
-  hlColors.forEach((c, idx) => {
-    const sx = barX + 306 + idx * 34;
-    fillRoundRect(ctx, sx, barY + 20, 24, 24, 12, c);
-    if (idx === 0) strokeRoundRect(ctx, sx - 2, barY + 18, 28, 28, 14, '#FFFFFF', 2);
-  });
-
-  // Divider
-  ctx.fillStyle = 'rgba(255,255,255,0.16)';
-  ctx.fillRect(barX + 454, barY + 16, 1.5, 32);
-
-  // 5 Ink swatches
-  ctx.fillStyle = '#9CA3AF';
-  ctx.font = `600 14px ${FONT_SANS}`;
-  ctx.fillText('Ink', barX + 470, barY + 37);
-  const inkColors = ['#E5A235', '#4F86E8', '#5EA37A', '#E86A7D', '#A78BFA'];
-  inkColors.forEach((c, idx) => {
-    const sx = barX + 506 + idx * 34;
-    fillRoundRect(ctx, sx, barY + 20, 24, 24, 12, c);
-  });
-
-  drawPill(ctx, barX + 678, barY + 14, 'Link', 'rgba(255,255,255,0.1)', '#F3F4F6', 15, 12, 36);
-
-  // Note prose card underneath with rich highlighted phrases
-  const proseY = barY + 92;
-  const proseH = topY + boxH - proseY - 32;
-  const proseX = pad + 36;
-  const proseW = boxW - 72;
-  fillRoundRect(ctx, proseX, proseY, proseW, proseH, 20, t.surfaceElevated);
-  strokeRoundRect(ctx, proseX, proseY, proseW, proseH, 20, t.border, 1.4);
-
-  ctx.fillStyle = t.text;
-  ctx.font = `800 28px ${FONT_SANS}`;
-  ctx.fillText('Product Launch Review — Key Highlights', proseX + 32, proseY + 52);
-
-  // Line 1 with warm amber highlight
-  ctx.fillStyle = t.muted;
-  ctx.font = `400 22px ${FONT_SANS}`;
-  ctx.fillText('1. Ship', proseX + 32, proseY + 110);
-  fillRoundRect(ctx, proseX + 108, proseY + 84, 344, 34, 8, 'rgba(253,230,138,0.28)');
-  ctx.fillStyle = t.accent;
-  ctx.font = `700 22px ${FONT_SANS}`;
-  ctx.fillText('smart natural-language alerts', proseX + 118, proseY + 110);
-  ctx.fillStyle = t.muted;
-  ctx.font = `400 22px ${FONT_SANS}`;
-  ctx.fillText('with zero setup.', proseX + 462, proseY + 110);
-
-  // Line 2 with mint highlight
-  ctx.fillText('2. Highlight key lines in', proseX + 32, proseY + 166);
-  fillRoundRect(ctx, proseX + 278, proseY + 140, 224, 34, 8, 'rgba(94,163,122,0.25)');
-  ctx.fillStyle = t.green;
-  ctx.font = `700 22px ${FONT_SANS}`;
-  ctx.fillText('4 warm marker tones', proseX + 288, proseY + 166);
-  ctx.fillStyle = t.muted;
-  ctx.font = `400 22px ${FONT_SANS}`;
-  ctx.fillText('instantly.', proseX + 512, proseY + 166);
-
-  // Line 3 with rose ink & blue ink
-  if (proseH >= 240) {
-    ctx.fillText('3. Works seamlessly in both', proseX + 32, proseY + 222);
-    ctx.fillStyle = t.blue;
-    ctx.font = `700 22px ${FONT_SANS}`;
-    ctx.fillText('Notebook Editor', proseX + 326, proseY + 222);
-    ctx.fillStyle = t.muted;
-    ctx.font = `400 22px ${FONT_SANS}`;
-    ctx.fillText('&', proseX + 506, proseY + 222);
-    ctx.fillStyle = t.rose;
-    ctx.font = `700 22px ${FONT_SANS}`;
-    ctx.fillText('Reminder Studio.', proseX + 528, proseY + 222);
-  }
-}
-
-// --- SLIDE 5: INTERACTIVE CHECKBOXES, TASK POMODORO & 16-WEEK HEATMAP ---
-function renderSlide5(
-  ctx: CanvasRenderingContext2D,
-  w: number,
-  h: number,
-  t: PaletteTokens
-) {
-  const isCompact = h <= 1100;
-  drawSlideChrome(ctx, w, h, t, 4, 'Swipe →');
-  const meta = CAROUSEL_SLIDES_V150[4];
-  const topY = drawSlideTitle(ctx, w, t, meta.tag, meta.title, meta.subtitle, isCompact);
-
-  const pad = 72;
-  const boxW = w - pad * 2;
-  const boxH = h - topY - 118;
-
-  // Top split: Checklist Card (Left) + Task-Linked Pomodoro (Right)
-  const splitH = isCompact ? 238 : 292;
-  const gap = 22;
-  const leftW = Math.round(boxW * 0.54);
-  const rightW = boxW - leftW - gap;
-
-  // Left: Interactive Overview Checkboxes
-  fillRoundRect(ctx, pad, topY, leftW, splitH, 22, t.surface);
-  strokeRoundRect(ctx, pad, topY, leftW, splitH, 22, t.border, 1.8);
-  ctx.fillStyle = t.text;
-  ctx.font = `700 22px ${FONT_SANS}`;
-  ctx.fillText('Live Preview Checkboxes', pad + 26, topY + 42);
-  ctx.fillStyle = t.green;
-  ctx.font = `700 16px ${FONT_MONO}`;
-  ctx.fillText('3 / 4 DONE', pad + leftW - 130, topY + 41);
-
-  const tasks = [
-    { label: 'Write v1.5.0 changelog', done: true },
-    { label: 'Test floating desktop popups', done: true },
-    { label: 'Verify local .md mirror sync', done: true },
-    { label: 'Publish GitHub release build', done: false },
-  ];
-  tasks.forEach((task, idx) => {
-    const ty = topY + 68 + idx * (isCompact ? 40 : 52);
-    if (ty + 30 > topY + splitH - 12) return;
-    fillRoundRect(
-      ctx,
-      pad + 26,
-      ty,
-      24,
-      24,
-      7,
-      task.done ? t.green : t.surfaceAlt
-    );
-    if (!task.done) strokeRoundRect(ctx, pad + 26, ty, 24, 24, 7, t.border, 1.5);
-    if (task.done) {
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = `800 15px ${FONT_SANS}`;
-      ctx.fillText('✓', pad + 32, ty + 18);
-    }
-    ctx.fillStyle = task.done ? t.muted : t.text;
-    ctx.font = `${task.done ? 400 : 600} 18px ${FONT_SANS}`;
-    ctx.fillText(task.label, pad + 62, ty + 19);
-  });
-
-  // Right: Task-Linked Pomodoro
-  const rX = pad + leftW + gap;
-  fillRoundRect(ctx, rX, topY, rightW, splitH, 22, t.surface);
-  strokeRoundRect(ctx, rX, topY, rightW, splitH, 22, 'rgba(229,162,53,0.4)', 1.8);
-  ctx.fillStyle = t.accent;
-  ctx.font = `700 16px ${FONT_SANS}`;
-  ctx.fillText('TASK-LINKED POMODORO', rX + 24, topY + 40);
-
-  ctx.fillStyle = t.text;
-  ctx.font = `800 ${isCompact ? 50 : 60}px ${FONT_MONO}`;
-  ctx.fillText('25:00', rX + 24, topY + (isCompact ? 112 : 132));
-
-  ctx.fillStyle = t.muted;
-  ctx.font = `500 17px ${FONT_SANS}`;
-  drawTextBlock(ctx, 'Linked: Publish GitHub release build', rX + 24, topY + (isCompact ? 148 : 174), rightW - 48, 24, 2);
-
-  drawPill(ctx, rX + 24, topY + splitH - 58, '3 Pomodoros · 75m logged', 'rgba(229,162,53,0.16)', t.accent, 16, 14, 36);
-
-  // Bottom: 16-Week Calendar Activity Heatmap
-  const hmY = topY + splitH + 22;
-  const hmH = boxH - splitH - 22;
-  fillRoundRect(ctx, pad, hmY, boxW, hmH, 22, t.surface);
-  strokeRoundRect(ctx, pad, hmY, boxW, hmH, 22, t.border, 1.8);
-
-  ctx.fillStyle = t.text;
-  ctx.font = `700 22px ${FONT_SANS}`;
-  ctx.fillText('16-Week Writing & Task Activity Heatmap', pad + 28, hmY + 44);
-  ctx.fillStyle = t.muted;
-  ctx.font = `500 17px ${FONT_SANS}`;
-  ctx.fillText('112 days tracked · Calendar View', pad + boxW - 280, hmY + 43);
-
-  const cols = 16;
-  const rows = 7;
-  const cellGap = 9;
-  const gridPadX = 32;
-  const gridAvailW = boxW - gridPadX * 2;
-  const cellSize = Math.min(
-    Math.floor((gridAvailW - (cols - 1) * cellGap) / cols),
-    Math.floor((hmH - 96 - (rows - 1) * cellGap) / rows)
-  );
-  const totalGridW = cols * cellSize + (cols - 1) * cellGap;
-  const startGX = pad + (boxW - totalGridW) / 2;
-  const startGY = hmY + 72;
-
-  const shades = [
-    t.surfaceAlt,
-    'rgba(94, 163, 122, 0.28)',
-    'rgba(94, 163, 122, 0.52)',
-    'rgba(94, 163, 122, 0.78)',
-    '#E5A235',
-  ];
-
-  for (let c = 0; c < cols; c++) {
-    for (let r = 0; r < rows; r++) {
-      const seed = (c * 7 + r * 3 + (c % 3) * 2) % 9;
-      const level = seed === 0 ? 0 : seed <= 2 ? 1 : seed <= 5 ? 2 : seed <= 7 ? 3 : 4;
-      const cx = startGX + c * (cellSize + cellGap);
-      const cy = startGY + r * (cellSize + cellGap);
-      fillRoundRect(ctx, cx, cy, cellSize, cellSize, 6, shades[level]);
+  ctx.clip();
+
+  // Subtle dot grid inside visual stage
+  ctx.fillStyle = hexToRgba(t.text, 0.08);
+  for (let gx = x + 32; gx < x + w; gx += 38) {
+    for (let gy = y + 32; gy < y + h; gy += 38) {
+      ctx.beginPath();
+      ctx.arc(gx, gy, 2, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
-}
 
-// --- SLIDE 6: UPGRADED STUDIO SETTINGS & QUIET HOURS ---
-function renderSlide6(
-  ctx: CanvasRenderingContext2D,
-  w: number,
-  h: number,
-  t: PaletteTokens
-) {
-  const isCompact = h <= 1100;
-  drawSlideChrome(ctx, w, h, t, 5, 'Swipe →');
-  const meta = CAROUSEL_SLIDES_V150[5];
-  const topY = drawSlideTitle(ctx, w, t, meta.tag, meta.title, meta.subtitle, isCompact);
+  const cx = x + w / 2;
+  const cy = y + h / 2;
 
-  const pad = 72;
-  const boxW = w - pad * 2;
-  const boxH = h - topY - 118;
+  if (slideIndex === 0) {
+    // Cover: orbital arcs + fanning folio cards
+    ctx.strokeStyle = hexToRgba(t.accent, 0.35);
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, Math.min(w, h) * 0.36, phase * 1.2, phase * 1.2 + Math.PI * 1.3);
+    ctx.stroke();
 
-  fillRoundRect(ctx, pad, topY, boxW, boxH, 24, t.surface);
-  strokeRoundRect(ctx, pad, topY, boxW, boxH, 24, t.border, 2);
+    ctx.strokeStyle = hexToRgba('#4F86E8', 0.35);
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, Math.min(w, h) * 0.28, -phase * 1.5, -phase * 1.5 + Math.PI * 1.1);
+    ctx.stroke();
 
-  // Live Workspace Preview Card at top of Settings
-  const prevX = pad + 30;
-  const prevY = topY + 28;
-  const prevW = boxW - 60;
-  const prevH = isCompact ? 148 : 176;
-  fillRoundRect(ctx, prevX, prevY, prevW, prevH, 18, t.surfaceAlt);
-  strokeRoundRect(ctx, prevX, prevY, prevW, prevH, 18, 'rgba(229,162,53,0.42)', 1.6);
+    const cards = [
+      { c: '#E06C75', r: -0.34, dx: -115, dy: 28 },
+      { c: '#9B7BF7', r: -0.17, dx: -58, dy: 10 },
+      { c: '#5EA37A', r: 0.17, dx: 58, dy: 10 },
+      { c: '#4F86E8', r: 0.34, dx: 115, dy: 28 },
+      { c: '#E5A235', r: 0, dx: 0, dy: -16 + Math.sin(phase * 2) * 8 },
+    ];
+    for (const card of cards) {
+      ctx.save();
+      ctx.translate(cx + card.dx, cy + card.dy);
+      ctx.rotate(card.r);
+      ctx.fillStyle = card.c;
+      roundRectPath(ctx, -64, -84, 128, 168, 22);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+  } else if (slideIndex === 1) {
+    // EchoCanvas: sticky nodes + arrow connector + ink line
+    const n1 = { x: x + w * 0.11, y: y + h * 0.16, w: 230, h: 140, c: '#E5A235', label: 'Idea Cluster' };
+    const n2 = { x: x + w * 0.56, y: y + h * 0.24, w: 240, h: 148, c: '#4F86E8', label: 'Linked Note' };
+    const n3 = { x: x + w * 0.28, y: y + h * 0.58, w: 260, h: 110, c: '#5EA37A', label: '☑ Ship v3.0.0' };
 
-  ctx.fillStyle = t.accent;
-  ctx.font = `700 15px ${FONT_SANS}`;
-  ctx.fillText('LIVE STUDIO PREVIEW', prevX + 24, prevY + 34);
-  ctx.fillStyle = t.text;
-  ctx.font = `700 22px ${FONT_SANS}`;
-  ctx.fillText('Preview theme, accent & typography before closing', prevX + 24, prevY + 70);
+    ctx.strokeStyle = t.accent;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(n1.x + n1.w, n1.y + n1.h / 2);
+    ctx.lineTo(n2.x, n2.y + n2.h / 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(n1.x + n1.w / 2, n1.y + n1.h);
+    ctx.lineTo(n3.x + n3.w / 2, n3.y);
+    ctx.stroke();
 
-  // Swatch chips inside live preview
-  const accents = ['#E5A235', '#4F86E8', '#5EA37A', '#E86A7D', '#9A7CF0'];
-  accents.forEach((c, idx) => {
-    fillRoundRect(ctx, prevX + 24 + idx * 42, prevY + 94, 28, 28, 14, c);
-    if (idx === 0) strokeRoundRect(ctx, prevX + 21, prevY + 91, 34, 34, 17, t.text, 2);
-  });
-  drawPill(ctx, prevX + prevW - 220, prevY + 90, 'Balanced · 16px · Sans', t.surface, t.text, 16, 14, 34, t.border);
+    for (const n of [n1, n2, n3]) {
+      ctx.fillStyle = t.surface;
+      roundRectPath(ctx, n.x, n.y + Math.sin(phase * 2 + n.x) * 4, n.w, n.h, 20);
+      ctx.fill();
+      ctx.strokeStyle = n.c;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = t.text;
+      ctx.font = '700 26px system-ui, sans-serif';
+      ctx.fillText(n.label, n.x + 24, n.y + 58 + Math.sin(phase * 2 + n.x) * 4);
+      ctx.fillStyle = t.muted;
+      ctx.fillRect(n.x + 24, n.y + 82, n.w - 64, 8);
+      ctx.fillRect(n.x + 24, n.y + 102, n.w - 110, 8);
+    }
+  } else if (slideIndex === 2) {
+    // Block Studio: slash command & 3-column mini DB board
+    const bx = x + 64;
+    const by = y + 54;
+    const bw = w - 128;
+    const cols = ['To Do', 'In Progress', 'Done'];
+    const colColors = ['#8E96A4', '#E5A235', '#5EA37A'];
+    const cw = (bw - 36) / 3;
+    cols.forEach((lbl, idx) => {
+      const colX = bx + idx * (cw + 18);
+      ctx.fillStyle = t.surface;
+      roundRectPath(ctx, colX, by, cw, h - 108, 18);
+      ctx.fill();
+      ctx.strokeStyle = t.border;
+      ctx.lineWidth = 2;
+      ctx.stroke();
 
-  // 2x2 Settings modules below Live Preview
-  const gridY = prevY + prevH + 22;
-  const gridH = topY + boxH - gridY - 28;
-  const gGap = 18;
-  const colW = (prevW - gGap) / 2;
-  const rowH = (gridH - gGap) / 2;
+      ctx.fillStyle = colColors[idx];
+      ctx.beginPath();
+      ctx.arc(colX + 26, by + 32, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = t.text;
+      ctx.font = '700 22px system-ui, sans-serif';
+      ctx.fillText(lbl, colX + 44, by + 40);
 
-  const settingsCards = [
-    {
-      badge: 'TYPOGRAPHY & WIDTH',
-      title: 'Default Font & Canvas',
-      detail: 'Font family, 13–22px size, Focused / Balanced / Wide, Spellcheck & Reduced Motion',
-      color: t.blue,
-    },
-    {
-      badge: 'DO NOT DISTURB',
-      title: 'Quiet Hours (22:00 → 07:00)',
-      detail: 'Mute reminder audio chimes overnight while keeping visual reminders safe',
-      color: t.violet,
-    },
-    {
-      badge: 'FOCUS CADENCE',
-      title: 'Custom Pomodoro Timers',
-      detail: 'Choose 15–60m focus blocks & 3–15m breaks synced to the Timer Drawer',
-      color: t.accent,
-    },
-    {
-      badge: 'VAULT HEALTH',
-      title: 'Vault Summary & Resets',
-      detail: 'Word count, encrypted count, size estimate & one-click preference reset',
-      color: t.green,
-    },
-  ];
+      for (let r = 0; r < 2; r += 1) {
+        ctx.fillStyle = hexToRgba(colColors[idx], 0.14);
+        roundRectPath(ctx, colX + 18, by + 68 + r * 92, cw - 36, 72, 12);
+        ctx.fill();
+        ctx.fillStyle = hexToRgba(t.text, 0.55);
+        ctx.fillRect(colX + 34, by + 94 + r * 92, cw - 82, 9);
+        ctx.fillStyle = hexToRgba(t.text, 0.25);
+        ctx.fillRect(colX + 34, by + 114 + r * 92, cw - 118, 7);
+      }
+    });
+  } else if (slideIndex === 3) {
+    // Smart Views + Weekly Review ring
+    const ringX = x + w * 0.28;
+    const ringY = cy;
+    ctx.strokeStyle = hexToRgba(t.text, 0.12);
+    ctx.lineWidth = 22;
+    ctx.beginPath();
+    ctx.arc(ringX, ringY, 108, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#5EA37A';
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(ringX, ringY, 108, -Math.PI / 2, -Math.PI / 2 + Math.PI * 1.72);
+    ctx.stroke();
+    ctx.fillStyle = t.text;
+    ctx.font = '800 54px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('94%', ringX, ringY + 18);
+    ctx.textAlign = 'left';
 
-  settingsCards.forEach((card, idx) => {
-    const c = idx % 2;
-    const r = Math.floor(idx / 2);
-    const cx = prevX + c * (colW + gGap);
-    const cy = gridY + r * (rowH + gGap);
-    fillRoundRect(ctx, cx, cy, colW, rowH, 18, t.surfaceElevated);
-    strokeRoundRect(ctx, cx, cy, colW, rowH, 18, t.border, 1.4);
+    const rx = x + w * 0.52;
+    ['tag = work', 'updated ≤ 7d', 'status = active', '✓ Journal Saved'].forEach((pill, idx) => {
+      const py = y + 86 + idx * 78;
+      ctx.fillStyle = idx === 3 ? hexToRgba('#5EA37A', 0.22) : t.surface;
+      roundRectPath(ctx, rx, py, w * 0.39, 58, 16);
+      ctx.fill();
+      ctx.strokeStyle = idx === 3 ? '#5EA37A' : t.border;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = idx === 3 ? '#5EA37A' : t.text;
+      ctx.font = '600 24px system-ui, sans-serif';
+      ctx.fillText(pill, rx + 26, py + 38);
+    });
+  } else if (slideIndex === 4) {
+    // 53-week Annual Habit Mosaic
+    const cols = 22;
+    const rows = 7;
+    const cell = Math.min(28, Math.floor((w - 140) / cols) - 6);
+    const gap = 8;
+    const totalW = cols * (cell + gap) - gap;
+    const totalH = rows * (cell + gap) - gap;
+    const sx = cx - totalW / 2;
+    const sy = cy - totalH / 2 - 20;
 
-    ctx.fillStyle = card.color;
-    ctx.font = `700 14px ${FONT_SANS}`;
-    ctx.fillText(card.badge, cx + 22, cy + 32);
+    for (let c = 0; c < cols; c += 1) {
+      for (let r = 0; r < rows; r += 1) {
+        const wave = Math.sin(c * 0.55 + r * 0.4 + phase * 3);
+        const isFreeze = c === 13 && r === 2;
+        ctx.fillStyle = isFreeze
+          ? '#60A5FA'
+          : wave > 0.35
+            ? '#E06C75'
+            : wave > -0.15
+              ? hexToRgba('#E06C75', 0.55)
+              : wave > -0.55
+                ? hexToRgba('#E06C75', 0.24)
+                : hexToRgba(t.text, 0.08);
+        roundRectPath(ctx, sx + c * (cell + gap), sy + r * (cell + gap), cell, cell, 6);
+        ctx.fill();
+      }
+    }
+    ctx.fillStyle = t.text;
+    ctx.font = '700 26px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Daily · 4×/week · M/W/F  ·  ❄ Freeze Tokens Active', cx, sy + totalH + 64);
+    ctx.textAlign = 'left';
+  } else if (slideIndex === 5) {
+    // Formula Table + Forecast Bars
+    const tx = x + 64;
+    const ty = y + 66;
+    const tw = w - 128;
+    const rows = [
+      ['Item', 'Cost'],
+      ['Cloud Host', '$240.00'],
+      ['Design Kit', '$480.00'],
+      ['=SUM(B2:B3)', '$720.00'],
+    ];
+    rows.forEach((row, r) => {
+      const ry = ty + r * 58;
+      ctx.fillStyle = r === 3 ? hexToRgba(t.accent, 0.2) : t.surface;
+      roundRectPath(ctx, tx, ry, tw, 48, 12);
+      ctx.fill();
+      ctx.fillStyle = r === 3 ? t.accent : t.text;
+      ctx.font = `${r === 0 || r === 3 ? '700' : '500'} 23px system-ui, sans-serif`;
+      ctx.fillText(row[0], tx + 24, ry + 32);
+      ctx.textAlign = 'right';
+      ctx.fillText(row[1], tx + tw - 24, ry + 32);
+      ctx.textAlign = 'left';
+    });
+
+    // 30-day review load bars
+    const by = ty + 266;
+    const barCount = 18;
+    const bw = (tw - (barCount - 1) * 10) / barCount;
+    for (let i = 0; i < barCount; i += 1) {
+      const bh = 28 + Math.abs(Math.sin(i * 0.65 + phase)) * 78;
+      ctx.fillStyle = i < 4 ? '#3CA6A6' : hexToRgba('#3CA6A6', 0.45);
+      roundRectPath(ctx, tx + i * (bw + 10), by + 106 - bh, bw, bh, 6);
+      ctx.fill();
+    }
+  } else {
+    // Slide 6: Binaural dial + LAN pairing + 9 themes strip
+    ctx.strokeStyle = hexToRgba(t.accent, 0.28);
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(cx, cy - 30, 118 + Math.sin(phase * 3) * 8, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = t.accent;
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.arc(cx, cy - 30, 88, 0, Math.PI * 2);
+    ctx.stroke();
 
     ctx.fillStyle = t.text;
-    ctx.font = `700 20px ${FONT_SANS}`;
-    ctx.fillText(card.title, cx + 22, cy + 62);
+    ctx.font = '800 40px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('25:00', cx, cy - 16);
+    ctx.font = '600 18px system-ui, sans-serif';
+    ctx.fillStyle = t.accent;
+    ctx.fillText('ALPHA 10Hz · LAN ROOM READY', cx, cy + 16);
+    ctx.textAlign = 'left';
 
-    ctx.fillStyle = t.muted;
-    ctx.font = `400 16px ${FONT_SANS}`;
-    drawTextBlock(ctx, card.detail, cx + 22, cy + 92, colW - 44, 22, 3);
-  });
-}
+    const swatches = ['#0B0D10', '#16161E', '#1B2028', '#181410', '#101511', '#000000', '#E5A235', '#5EA37A', '#4F86E8'];
+    const sw = 44;
+    const gap = 14;
+    const startX = cx - (swatches.length * (sw + gap) - gap) / 2;
+    swatches.forEach((hex, idx) => {
+      ctx.fillStyle = hex;
+      ctx.beginPath();
+      ctx.arc(startX + idx * (sw + gap) + sw / 2, y + h - 72, sw / 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    });
+  }
 
-// --- SLIDE 7: WINDOWS DESKTOP UPGRADES & CTA ---
-function renderSlide7(
-  ctx: CanvasRenderingContext2D,
-  w: number,
-  h: number,
-  t: PaletteTokens
-) {
-  const isCompact = h <= 1100;
-  drawSlideChrome(ctx, w, h, t, 6, 'EchoFlow v1.5.0 · Free Forever');
-  const meta = CAROUSEL_SLIDES_V150[6];
-  const topY = drawSlideTitle(ctx, w, t, meta.tag, meta.title, meta.subtitle, isCompact);
-
-  const pad = 72;
-  const boxW = w - pad * 2;
-  const footerReserve = 114;
-  const ctaH = isCompact ? 156 : 186;
-  const gridH = h - topY - footerReserve - ctaH - 24;
-  const gap = 18;
-  const colW = (boxW - gap) / 2;
-  const rowH = (gridH - gap) / 2;
-
-  const desktopFeatures = [
-    {
-      pill: 'WINDOWS STARTUP',
-      title: 'Auto-Launch to Tray',
-      desc: 'Starts silently in the System Tray at login so reminders never miss a beat.',
-      color: t.accent,
-    },
-    {
-      pill: 'GLOBAL HOTKEY',
-      title: 'Ctrl + Shift + Space',
-      desc: 'Summon Quick Capture from anywhere in Windows to jot an instant note.',
-      color: t.blue,
-    },
-    {
-      pill: 'LOCAL BACKUP SYNC',
-      title: 'Markdown .md Mirror',
-      desc: 'Continuously mirror unencrypted notes as plain .md files to any folder.',
-      color: t.green,
-    },
-    {
-      pill: 'SEAMLESS UPDATES',
-      title: 'In-App GitHub Updater',
-      desc: 'Check for new releases and install EchoFlow updates straight from Settings.',
-      color: t.rose,
-    },
-  ];
-
-  desktopFeatures.forEach((feat, idx) => {
-    const c = idx % 2;
-    const r = Math.floor(idx / 2);
-    const cx = pad + c * (colW + gap);
-    const cy = topY + r * (rowH + gap);
-
-    fillRoundRect(ctx, cx, cy, colW, rowH, 20, t.surface);
-    strokeRoundRect(ctx, cx, cy, colW, rowH, 20, t.border, 1.6);
-    drawPill(ctx, cx + 22, cy + 20, feat.pill, 'rgba(255,255,255,0.06)', feat.color, 14, 12, 28, t.border);
-
-    ctx.fillStyle = t.text;
-    ctx.font = `700 22px ${FONT_SANS}`;
-    ctx.fillText(feat.title, cx + 22, cy + (isCompact ? 76 : 84));
-
-    ctx.fillStyle = t.muted;
-    ctx.font = `400 17px ${FONT_SANS}`;
-    drawTextBlock(ctx, feat.desc, cx + 22, cy + (isCompact ? 104 : 114), colW - 44, 24, 3);
-  });
-
-  // Closing CTA Banner with Logo
-  const ctaY = topY + gridH + 24;
-  fillRoundRect(ctx, pad, ctaY, boxW, ctaH, 24, t.surfaceElevated);
-  strokeRoundRect(ctx, pad, ctaY, boxW, ctaH, 24, 'rgba(229,162,53,0.45)', 2);
-
-  const logoSize = isCompact ? 84 : 96;
-  drawEchoFlowLogo(ctx, pad + 30, ctaY + (ctaH - logoSize) / 2, logoSize);
-
-  const textX = pad + 30 + logoSize + 26;
-  ctx.fillStyle = t.text;
-  ctx.font = `800 ${isCompact ? 28 : 32}px ${FONT_SANS}`;
-  ctx.fillText('Download EchoFlow v1.5.0', textX, ctaY + (isCompact ? 58 : 68));
-
-  ctx.fillStyle = t.muted;
-  ctx.font = `500 ${isCompact ? 18 : 20}px ${FONT_SANS}`;
-  ctx.fillText('Windows Installer (.exe) · Portable · Installable PWA', textX, ctaY + (isCompact ? 92 : 104));
-
-  ctx.fillStyle = t.accent;
-  ctx.font = `700 18px ${FONT_SANS}`;
-  ctx.fillText('Powered by Octesy · 100% Free Forever', textX, ctaY + (isCompact ? 124 : 138));
+  ctx.restore();
 }
 
 export function renderCarouselSlideToCanvas(
   canvas: HTMLCanvasElement,
   slideIndex: number,
-  format: CarouselFormat = 'portrait',
-  theme: CarouselTheme = 'dark'
+  format: CarouselFormat,
+  theme: CarouselTheme,
+  phase = 0
 ): void {
   const width = 1080;
   const height = format === 'portrait' ? 1350 : 1080;
-  if (canvas.width !== width) canvas.width = width;
-  if (canvas.height !== height) canvas.height = height;
-
+  canvas.width = width;
+  canvas.height = height;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  const t = getTokens(theme);
-  const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
-  bgGrad.addColorStop(0, t.bg);
-  bgGrad.addColorStop(1, t.bgGradientBottom);
-  ctx.fillStyle = bgGrad;
+  const meta = LATEST_RELEASE_SLIDES[slideIndex] ?? LATEST_RELEASE_SLIDES[0];
+  const t = getTokens(theme, meta.accentHex);
+
+  // Background gradient
+  const grad = ctx.createLinearGradient(0, 0, 0, height);
+  grad.addColorStop(0, t.bg);
+  grad.addColorStop(1, t.bgBottom);
+  ctx.fillStyle = grad;
   ctx.fillRect(0, 0, width, height);
 
-  switch (slideIndex) {
-    case 0:
-      renderSlide1(ctx, width, height, t);
-      break;
-    case 1:
-      renderSlide2(ctx, width, height, t);
-      break;
-    case 2:
-      renderSlide3(ctx, width, height, t);
-      break;
-    case 3:
-      renderSlide4(ctx, width, height, t);
-      break;
-    case 4:
-      renderSlide5(ctx, width, height, t);
-      break;
-    case 5:
-      renderSlide6(ctx, width, height, t);
-      break;
-    case 6:
-    default:
-      renderSlide7(ctx, width, height, t);
-      break;
+  // Radial aurora glow
+  const glow = ctx.createRadialGradient(width * 0.78, height * 0.16, 40, width * 0.78, height * 0.16, 620);
+  glow.addColorStop(0, hexToRgba(t.accent, theme === 'dark' ? 0.28 : 0.18));
+  glow.addColorStop(1, 'transparent');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, width, height);
+
+  // Top Header
+  drawEchoLogo(ctx, 72, 66, 48, t.accent);
+  ctx.fillStyle = t.text;
+  ctx.font = '800 32px system-ui, sans-serif';
+  ctx.fillText('EchoFlow', 136, 98);
+  ctx.fillStyle = t.muted;
+  ctx.font = '600 22px ui-monospace, monospace';
+  ctx.fillText(`v${LATEST_RELEASE_VERSION}`, 296, 97);
+
+  ctx.fillStyle = hexToRgba(t.accent, 0.16);
+  roundRectPath(ctx, width - 290, 68, 218, 48, 24);
+  ctx.fill();
+  ctx.fillStyle = t.accent;
+  ctx.font = '700 20px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`${String(slideIndex + 1).padStart(2, '0')} / ${String(LATEST_RELEASE_SLIDES.length).padStart(2, '0')} · ${meta.tag.split(' ')[0]}`, width - 181, 99);
+  ctx.textAlign = 'left';
+
+  // Main Headline + Subtitle
+  ctx.fillStyle = t.text;
+  ctx.font = format === 'portrait' ? '800 62px system-ui, sans-serif' : '800 50px system-ui, sans-serif';
+  const afterTitle = wrapText(ctx, meta.title, 72, format === 'portrait' ? 215 : 196, width - 144, format === 'portrait' ? 72 : 58, 2);
+
+  ctx.fillStyle = t.muted;
+  ctx.font = format === 'portrait' ? '500 30px system-ui, sans-serif' : '500 25px system-ui, sans-serif';
+  const afterSub = wrapText(ctx, meta.subtitle, 72, afterTitle + 18, width - 144, format === 'portrait' ? 42 : 35, 3);
+
+  // Center Motion-Graphic Stage
+  const stageTop = afterSub + 34;
+  const stageBottom = height - 156;
+  drawSceneGraphic(ctx, slideIndex, 72, stageTop, width - 144, Math.max(300, stageBottom - stageTop), t, phase);
+
+  // Bottom Highlights Footer
+  let px = 72;
+  ctx.font = '700 22px system-ui, sans-serif';
+  for (const h of meta.highlights) {
+    const pw = ctx.measureText(h).width + 44;
+    ctx.fillStyle = hexToRgba(t.accent, 0.14);
+    roundRectPath(ctx, px, height - 110, pw, 48, 24);
+    ctx.fill();
+    ctx.fillStyle = t.text;
+    ctx.fillText(h, px + 22, height - 78);
+    px += pw + 16;
   }
+
+  ctx.fillStyle = t.muted;
+  ctx.font = '600 20px system-ui, sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillText('Powered by Octesy', width - 72, height - 78);
+  ctx.textAlign = 'left';
 }
 
 function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
@@ -1273,9 +616,9 @@ export async function downloadSingleCarouselSlide(
   theme: CarouselTheme
 ): Promise<void> {
   const canvas = document.createElement('canvas');
-  renderCarouselSlideToCanvas(canvas, slideIndex, format, theme);
+  renderCarouselSlideToCanvas(canvas, slideIndex, format, theme, 0.8);
   const blob = await canvasToBlob(canvas);
-  const meta = CAROUSEL_SLIDES_V150[slideIndex] ?? CAROUSEL_SLIDES_V150[0];
+  const meta = LATEST_RELEASE_SLIDES[slideIndex] ?? LATEST_RELEASE_SLIDES[0];
   triggerBlobDownload(blob, `${meta.slug}.png`);
 }
 
@@ -1284,18 +627,21 @@ export async function downloadAllCarouselSlidesZip(
   theme: CarouselTheme
 ): Promise<void> {
   const zip = new JSZip();
-  const folder = zip.folder('echoflow-v1.5.0-carousel');
+  const folder = zip.folder(`echoflow-v${LATEST_RELEASE_VERSION}-carousel`);
   const canvas = document.createElement('canvas');
 
-  for (const slide of CAROUSEL_SLIDES_V150) {
-    renderCarouselSlideToCanvas(canvas, slide.index, format, theme);
+  for (const slide of LATEST_RELEASE_SLIDES) {
+    renderCarouselSlideToCanvas(canvas, slide.index, format, theme, 0.8);
     const blob = await canvasToBlob(canvas);
     folder?.file(`${slide.slug}.png`, blob);
   }
 
-  folder?.file('caption.txt', V150_SOCIAL_CAPTION);
+  folder?.file('caption.txt', LATEST_SOCIAL_CAPTION);
   const zipBlob = await zip.generateAsync({ type: 'blob' });
-  triggerBlobDownload(zipBlob, `EchoFlow-v1.5.0-Carousel-7-Slides-${format}.zip`);
+  triggerBlobDownload(
+    zipBlob,
+    `EchoFlow-v${LATEST_RELEASE_VERSION}-Carousel-${LATEST_RELEASE_SLIDES.length}-Slides-${format}.zip`
+  );
 }
 
 export async function downloadCarouselPdf(
@@ -1312,12 +658,63 @@ export async function downloadCarouselPdf(
   });
   const canvas = document.createElement('canvas');
 
-  CAROUSEL_SLIDES_V150.forEach((slide, idx) => {
+  LATEST_RELEASE_SLIDES.forEach((slide, idx) => {
     if (idx > 0) doc.addPage([width, height], 'portrait');
-    renderCarouselSlideToCanvas(canvas, slide.index, format, theme);
-    const dataUrl = canvas.toDataURL('image/png');
-    doc.addImage(dataUrl, 'PNG', 0, 0, width, height);
+    renderCarouselSlideToCanvas(canvas, slide.index, format, theme, 0.8);
+    doc.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, width, height);
   });
 
-  doc.save(`EchoFlow-v1.5.0-Carousel-7-Pages-${format}.pdf`);
+  doc.save(`EchoFlow-v${LATEST_RELEASE_VERSION}-Carousel-${LATEST_RELEASE_SLIDES.length}-Pages-${format}.pdf`);
+}
+
+/**
+ * Exports a short animated WebM reel directly from the browser using MediaRecorder.
+ */
+export async function recordReleaseReelWebm(
+  format: CarouselFormat,
+  theme: CarouselTheme,
+  onProgress?: (pct: number) => void
+): Promise<void> {
+  if (typeof MediaRecorder === 'undefined') {
+    throw new Error('Video recording is not supported in this browser.');
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = 1080;
+  canvas.height = format === 'portrait' ? 1350 : 1080;
+
+  const stream = canvas.captureStream(24);
+  const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+    ? 'video/webm;codecs=vp9'
+    : 'video/webm';
+  const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 4_000_000 });
+  const chunks: BlobPart[] = [];
+  recorder.ondataavailable = (ev) => {
+    if (ev.data.size > 0) chunks.push(ev.data);
+  };
+
+  const done = new Promise<Blob>((resolve) => {
+    recorder.onstop = () => resolve(new Blob(chunks, { type: 'video/webm' }));
+  });
+
+  recorder.start();
+  const perSlideMs = 2400;
+  const fps = 24;
+  const framesPerSlide = Math.round((perSlideMs / 1000) * fps);
+  const totalFrames = framesPerSlide * LATEST_RELEASE_SLIDES.length;
+  let frame = 0;
+
+  for (let s = 0; s < LATEST_RELEASE_SLIDES.length; s += 1) {
+    for (let f = 0; f < framesPerSlide; f += 1) {
+      const phase = (f / framesPerSlide) * Math.PI * 2;
+      renderCarouselSlideToCanvas(canvas, s, format, theme, phase);
+      frame += 1;
+      onProgress?.(Math.round((frame / totalFrames) * 100));
+      await new Promise((r) => window.setTimeout(r, Math.round(1000 / fps)));
+    }
+  }
+
+  recorder.stop();
+  const blob = await done;
+  stream.getTracks().forEach((tr) => tr.stop());
+  triggerBlobDownload(blob, `EchoFlow-v${LATEST_RELEASE_VERSION}-Release-Reel-${format}.webm`);
 }
