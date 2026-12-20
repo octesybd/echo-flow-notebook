@@ -50,6 +50,21 @@ if (process.platform === "win32") {
   app.setAppUserModelId("com.octesy.echoflow");
 }
 
+function isNewerVersion(remote, local) {
+  const parse = (v) =>
+    String(v || "0.0.0")
+      .replace(/^v/i, "")
+      .split(".")
+      .map((n) => parseInt(n, 10) || 0);
+  const a = parse(remote);
+  const b = parse(local);
+  for (let i = 0; i < Math.max(a.length, b.length); i += 1) {
+    if ((a[i] || 0) > (b[i] || 0)) return true;
+    if ((a[i] || 0) < (b[i] || 0)) return false;
+  }
+  return false;
+}
+
 function showMainWindow() {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   if (mainWindow.isMinimized()) mainWindow.restore();
@@ -486,7 +501,7 @@ function registerIpcHandlers() {
 
   // Local Markdown Mirror Vault Folder
   ipcMain.handle("echoflow:pick-mirror-folder", async () => {
-    const res = await dialog.showOpenDialog(mainWindow, {
+    const res = await dialog.showOpenDialog(mainWindow || undefined, {
       title: "Select Local Markdown Mirror Folder",
       properties: ["openDirectory", "createDirectory"],
     });
@@ -543,11 +558,22 @@ function registerIpcHandlers() {
     },
   );
 
-  // In-app updater IPC
+  // In-app updater IPC (electron-updater via GitHub Releases)
   if (autoUpdater) {
     autoUpdater.autoDownload = true;
-    autoUpdater.on("update-downloaded", () => {
+    autoUpdater.autoInstallOnAppQuit = true;
+    autoUpdater.on("update-downloaded", (info) => {
       updateDownloaded = true;
+      if (Notification.isSupported()) {
+        try {
+          new Notification({
+            title: `EchoFlow v${info?.version || ""} is ready`,
+            body: "Open Settings → About and click Install & Restart, or quit EchoFlow to update automatically.",
+          }).show();
+        } catch {
+          // Ignore notification failure
+        }
+      }
     });
     autoUpdater.on("error", () => {
       // Prevent unhandled updater error dialogs when offline
@@ -563,7 +589,7 @@ function registerIpcHandlers() {
       const rawLatest = result?.updateInfo?.version || app.getVersion();
       const latest = String(rawLatest).replace(/^v/i, "");
       const current = String(app.getVersion()).replace(/^v/i, "");
-      const updateAvailable = latest !== current;
+      const updateAvailable = isNewerVersion(latest, current);
       return {
         supported: true,
         updateAvailable,
@@ -583,7 +609,7 @@ function registerIpcHandlers() {
       isQuitting = true;
       closeAllPopups();
       stopServer();
-      autoUpdater.quitAndInstall();
+      autoUpdater.quitAndInstall(false, true);
     }
   });
 }
@@ -604,7 +630,7 @@ async function createWindow() {
     const bundlePath = resolveBundledServerEntry();
     if (!bundlePath) {
       throw new Error(
-        "Missing compiled server.bundle.cjs. Run npm run desktop:exe or build:server first.",
+        "Missing compiled server.bundle.cjs. Run npm run desktop:exe or npm run desktop:server first.",
       );
     }
 

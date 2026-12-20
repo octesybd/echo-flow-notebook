@@ -23,6 +23,7 @@
     "@types/qrcode": "^1.5.6",
     "@vitejs/plugin-react": "^6.1.1",
     "dotenv": "^17.2.3",
+    "electron-updater": "^6.8.11",
     "express": "^4.21.2",
     "jspdf": "^4.2.1",
     "jsqr": "^1.4.0",
@@ -65,8 +66,14 @@
     "files": [
       "dist/**/*",
       "electron/**/*",
-      "public/pwa-512x512.png",
-      "!node_modules/**/*"
+      "public/pwa-512x512.png"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "octesybd",
+        "repo": "echo-flow-notebook"
+      }
     ],
     "win": {
       "target": [
