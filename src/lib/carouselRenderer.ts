@@ -15,8 +15,8 @@ export interface CarouselSlideMeta {
   highlights: string[];
 }
 
-export const LATEST_RELEASE_VERSION = '3.0.0';
-export const LATEST_RELEASE_CODENAME = 'Spatial Canvas, Block Studio & Personal OS';
+export const LATEST_RELEASE_VERSION = '3.1.0';
+export const LATEST_RELEASE_CODENAME = 'Sales Video Studio, Live Auto-Updater & Fast Desktop Builds';
 
 /**
  * Always reflects the latest EchoFlow version.

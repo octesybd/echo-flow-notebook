@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   Check,
   ChevronLeft,
@@ -18,7 +18,7 @@ import {
   Sun,
   Wifi,
   X,
-} from "lucide-react";
+} from 'lucide-react';
 import {
   LATEST_RELEASE_CODENAME,
   LATEST_RELEASE_SLIDES,
@@ -30,7 +30,8 @@ import {
   recordReleaseReelWebm,
   type CarouselFormat,
   type CarouselTheme,
-} from "../lib/carouselRenderer";
+} from '../lib/carouselRenderer';
+import { PromoVideoStudio } from './PromoVideoStudio';
 
 interface ReleaseCarouselModalProps {
   initialTheme?: CarouselTheme;
@@ -44,11 +45,11 @@ interface ReleaseCarouselModalProps {
 
 function CoverScene({ accent }: { accent: string }) {
   const folios = [
-    { color: "#E06C75", rotate: -20, x: -58, y: 18, delay: 0.1 },
-    { color: "#9B7BF7", rotate: -10, x: -29, y: 8, delay: 0.2 },
-    { color: "#5EA37A", rotate: 10, x: 29, y: 8, delay: 0.3 },
-    { color: "#4F86E8", rotate: 20, x: 58, y: 18, delay: 0.4 },
-    { color: "#E5A235", rotate: 0, x: 0, y: -12, delay: 0.5 },
+    { color: '#E06C75', rotate: -20, x: -58, y: 18, delay: 0.1 },
+    { color: '#9B7BF7', rotate: -10, x: -29, y: 8, delay: 0.2 },
+    { color: '#5EA37A', rotate: 10, x: 29, y: 8, delay: 0.3 },
+    { color: '#4F86E8', rotate: 20, x: 58, y: 18, delay: 0.4 },
+    { color: '#E5A235', rotate: 0, x: 0, y: -12, delay: 0.5 },
   ];
   return (
     <div className="relative h-64 sm:h-72 w-full flex items-center justify-center overflow-hidden">
@@ -56,20 +57,20 @@ function CoverScene({ accent }: { accent: string }) {
       <motion.div
         animate={{ rotate: 360, scale: [1, 1.15, 1] }}
         transition={{
-          rotate: { duration: 18, repeat: Infinity, ease: "linear" },
-          scale: { duration: 4.5, repeat: Infinity, ease: "easeInOut" },
+          rotate: { duration: 18, repeat: Infinity, ease: 'linear' },
+          scale: { duration: 4.5, repeat: Infinity, ease: 'easeInOut' },
         }}
         className="pointer-events-none absolute h-72 w-72 rounded-full blur-3xl opacity-45"
         style={{
           background:
-            "conic-gradient(from 0deg, #E5A235, #4F86E8, #5EA37A, #9B7BF7, #E5A235)",
+            'conic-gradient(from 0deg, #E5A235, #4F86E8, #5EA37A, #9B7BF7, #E5A235)',
         }}
       />
       {/* Counter-rotating orbital rings */}
       <motion.svg
         viewBox="0 0 220 220"
         animate={{ rotate: 360 }}
-        transition={{ duration: 14, repeat: Infinity, ease: "linear" }}
+        transition={{ duration: 14, repeat: Infinity, ease: 'linear' }}
         className="pointer-events-none absolute h-60 w-60 opacity-75"
       >
         <circle
@@ -86,7 +87,7 @@ function CoverScene({ accent }: { accent: string }) {
       <motion.svg
         viewBox="0 0 220 220"
         animate={{ rotate: -360 }}
-        transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
+        transition={{ duration: 20, repeat: Infinity, ease: 'linear' }}
         className="pointer-events-none absolute h-48 w-48 opacity-55"
       >
         <circle
@@ -115,27 +116,12 @@ function CoverScene({ accent }: { accent: string }) {
           }}
           transition={{
             opacity: { delay: card.delay, duration: 0.45 },
-            x: {
-              delay: card.delay,
-              type: "spring",
-              stiffness: 180,
-              damping: 16,
-            },
-            rotate: {
-              delay: card.delay,
-              type: "spring",
-              stiffness: 180,
-              damping: 16,
-            },
+            x: { delay: card.delay, type: 'spring', stiffness: 180, damping: 16 },
+            rotate: { delay: card.delay, type: 'spring', stiffness: 180, damping: 16 },
             scale: { delay: card.delay, duration: 0.5 },
             y:
               i === 4
-                ? {
-                    duration: 2.8,
-                    repeat: Infinity,
-                    ease: "easeInOut",
-                    delay: 0.8,
-                  }
+                ? { duration: 2.8, repeat: Infinity, ease: 'easeInOut', delay: 0.8 }
                 : { delay: card.delay, duration: 0.55 },
           }}
           className="absolute h-28 w-20 rounded-2xl border border-white/25 shadow-2xl overflow-hidden"
@@ -144,13 +130,13 @@ function CoverScene({ accent }: { accent: string }) {
           {i === 4 && (
             <>
               <motion.span
-                initial={{ x: "-140%" }}
-                animate={{ x: "220%" }}
+                initial={{ x: '-140%' }}
+                animate={{ x: '220%' }}
                 transition={{
                   duration: 1.2,
                   repeat: Infinity,
                   repeatDelay: 2,
-                  ease: "easeInOut",
+                  ease: 'easeInOut',
                 }}
                 className="absolute inset-y-0 w-7 bg-gradient-to-r from-transparent via-white/45 to-transparent skew-x-[-18deg]"
               />
@@ -161,7 +147,7 @@ function CoverScene({ accent }: { accent: string }) {
                     initial={{ scaleX: 0 }}
                     animate={{ scaleX: 1 }}
                     transition={{ delay: 0.85 + li * 0.12, duration: 0.35 }}
-                    style={{ width: w, transformOrigin: "left" }}
+                    style={{ width: w, transformOrigin: 'left' }}
                     className="h-1.5 rounded-full bg-black/50"
                   />
                 ))}
@@ -175,34 +161,21 @@ function CoverScene({ accent }: { accent: string }) {
 }
 
 function EchoCanvasScene({ isDark }: { isDark: boolean }) {
-  const cardBg = isDark
-    ? "bg-[#151B26]/95 border-white/15"
-    : "bg-white border-black/10";
+  const cardBg = isDark ? 'bg-[#151B26]/95 border-white/15' : 'bg-white border-black/10';
   return (
     <div
       className="relative h-64 sm:h-72 w-full rounded-2xl overflow-hidden border border-black/10 dark:border-white/10"
       style={{
         backgroundImage: isDark
-          ? "radial-gradient(rgba(255,255,255,0.14) 1px, transparent 1px)"
-          : "radial-gradient(rgba(17,24,39,0.16) 1px, transparent 1px)",
-        backgroundSize: "20px 20px",
+          ? 'radial-gradient(rgba(255,255,255,0.14) 1px, transparent 1px)'
+          : 'radial-gradient(rgba(17,24,39,0.16) 1px, transparent 1px)',
+        backgroundSize: '20px 20px',
       }}
     >
       {/* Animated arrow connectors & live ink stroke */}
-      <svg
-        viewBox="0 0 420 260"
-        className="absolute inset-0 w-full h-full pointer-events-none"
-      >
+      <svg viewBox="0 0 420 260" className="absolute inset-0 w-full h-full pointer-events-none">
         <defs>
-          <marker
-            id="reel-arrow"
-            viewBox="0 0 10 10"
-            refX="8"
-            refY="5"
-            markerWidth="6"
-            markerHeight="6"
-            orient="auto-start-reverse"
-          >
+          <marker id="reel-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
             <path d="M 0 0 L 10 5 L 0 10 z" fill="#E5A235" />
           </marker>
         </defs>
@@ -214,7 +187,7 @@ function EchoCanvasScene({ isDark }: { isDark: boolean }) {
           markerEnd="url(#reel-arrow)"
           initial={{ pathLength: 0, opacity: 0 }}
           animate={{ pathLength: 1, opacity: 1 }}
-          transition={{ delay: 0.65, duration: 0.9, ease: "easeOut" }}
+          transition={{ delay: 0.65, duration: 0.9, ease: 'easeOut' }}
         />
         <motion.path
           d="M 96 126 Q 108 164 152 178"
@@ -224,7 +197,7 @@ function EchoCanvasScene({ isDark }: { isDark: boolean }) {
           markerEnd="url(#reel-arrow)"
           initial={{ pathLength: 0, opacity: 0 }}
           animate={{ pathLength: 1, opacity: 1 }}
-          transition={{ delay: 1.0, duration: 0.85, ease: "easeOut" }}
+          transition={{ delay: 1.0, duration: 0.85, ease: 'easeOut' }}
         />
         {/* Freehand glowing ink curve */}
         <motion.path
@@ -235,7 +208,7 @@ function EchoCanvasScene({ isDark }: { isDark: boolean }) {
           strokeLinecap="round"
           initial={{ pathLength: 0 }}
           animate={{ pathLength: 1 }}
-          transition={{ delay: 1.4, duration: 1.3, ease: "easeInOut" }}
+          transition={{ delay: 1.4, duration: 1.3, ease: 'easeInOut' }}
         />
       </svg>
 
@@ -245,16 +218,14 @@ function EchoCanvasScene({ isDark }: { isDark: boolean }) {
         animate={{ opacity: 1, x: 0, y: [0, -4, 0], rotate: -1 }}
         transition={{
           opacity: { delay: 0.15, duration: 0.4 },
-          x: { delay: 0.15, type: "spring", stiffness: 180 },
-          y: { delay: 0.6, duration: 3.4, repeat: Infinity, ease: "easeInOut" },
+          x: { delay: 0.15, type: 'spring', stiffness: 180 },
+          y: { delay: 0.6, duration: 3.4, repeat: Infinity, ease: 'easeInOut' },
         }}
         className={`absolute left-5 top-7 w-32 rounded-xl border p-2.5 shadow-xl ${cardBg}`}
       >
         <div className="h-1 w-full rounded-full bg-amber-500 mb-2" />
         <div className="text-[11px] font-bold">Core Vision</div>
-        <div className="text-[9.5px] opacity-65 mt-0.5 leading-snug">
-          Spatial notes linked visually
-        </div>
+        <div className="text-[9.5px] opacity-65 mt-0.5 leading-snug">Spatial notes linked visually</div>
       </motion.div>
 
       <motion.div
@@ -262,22 +233,20 @@ function EchoCanvasScene({ isDark }: { isDark: boolean }) {
         animate={{ opacity: 1, x: 0, y: [0, 5, 0], rotate: 1.5 }}
         transition={{
           opacity: { delay: 0.35, duration: 0.4 },
-          x: { delay: 0.35, type: "spring", stiffness: 180 },
-          y: { delay: 0.9, duration: 3.8, repeat: Infinity, ease: "easeInOut" },
+          x: { delay: 0.35, type: 'spring', stiffness: 180 },
+          y: { delay: 0.9, duration: 3.8, repeat: Infinity, ease: 'easeInOut' },
         }}
         className={`absolute right-5 top-12 w-36 rounded-xl border p-2.5 shadow-xl ${cardBg}`}
       >
         <div className="h-1 w-full rounded-full bg-sky-500 mb-2" />
         <div className="text-[11px] font-bold">Live Note Card</div>
-        <div className="text-[9.5px] opacity-65 mt-0.5 leading-snug">
-          Opens straight inside Editor ↗
-        </div>
+        <div className="text-[9.5px] opacity-65 mt-0.5 leading-snug">Opens straight inside Editor ↗</div>
       </motion.div>
 
       <motion.div
         initial={{ opacity: 0, y: 40 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.55, type: "spring", stiffness: 190 }}
+        transition={{ delay: 0.55, type: 'spring', stiffness: 190 }}
         className={`absolute left-16 bottom-8 w-36 rounded-xl border p-2.5 shadow-xl flex items-center gap-2 ${cardBg}`}
       >
         <motion.span
@@ -294,13 +263,9 @@ function EchoCanvasScene({ isDark }: { isDark: boolean }) {
 }
 
 function BlockStudioScene({ isDark }: { isDark: boolean }) {
-  const [dbMode, setDbMode] = useState<"table" | "board" | "gallery">("table");
+  const [dbMode, setDbMode] = useState<'table' | 'board' | 'gallery'>('table');
   useEffect(() => {
-    const order: Array<"table" | "board" | "gallery"> = [
-      "table",
-      "board",
-      "gallery",
-    ];
+    const order: Array<'table' | 'board' | 'gallery'> = ['table', 'board', 'gallery'];
     let idx = 0;
     const t = window.setInterval(() => {
       idx = (idx + 1) % order.length;
@@ -309,9 +274,7 @@ function BlockStudioScene({ isDark }: { isDark: boolean }) {
     return () => window.clearInterval(t);
   }, []);
 
-  const surface = isDark
-    ? "bg-[#151B26] border-white/12"
-    : "bg-white border-black/10";
+  const surface = isDark ? 'bg-[#151B26] border-white/12' : 'bg-white border-black/10';
 
   return (
     <div className="relative h-64 sm:h-72 w-full flex flex-col justify-center gap-2.5 px-1">
@@ -331,19 +294,19 @@ function BlockStudioScene({ isDark }: { isDark: boolean }) {
           />
         </span>
         <div className="flex items-center gap-1 p-0.5 rounded-lg bg-black/5 dark:bg-white/5">
-          {(["table", "board", "gallery"] as const).map((m) => (
+          {(['table', 'board', 'gallery'] as const).map((m) => (
             <button
               key={m}
               type="button"
               onClick={() => setDbMode(m)}
               className={`relative px-2 py-0.5 rounded text-[10px] font-semibold capitalize cursor-pointer ${
-                dbMode === m ? "text-white" : "opacity-55"
+                dbMode === m ? 'text-white' : 'opacity-55'
               }`}
             >
               {dbMode === m && (
                 <motion.span
                   layoutId="reel-db-pill"
-                  transition={{ type: "spring", stiffness: 380, damping: 28 }}
+                  transition={{ type: 'spring', stiffness: 380, damping: 28 }}
                   className="absolute inset-0 rounded bg-violet-500"
                 />
               )}
@@ -354,11 +317,9 @@ function BlockStudioScene({ isDark }: { isDark: boolean }) {
       </motion.div>
 
       {/* Morphing Inline Database Preview */}
-      <div
-        className={`rounded-2xl border p-3.5 h-44 shadow-xl overflow-hidden ${surface}`}
-      >
+      <div className={`rounded-2xl border p-3.5 h-44 shadow-xl overflow-hidden ${surface}`}>
         <AnimatePresence mode="wait">
-          {dbMode === "table" && (
+          {dbMode === 'table' && (
             <motion.div
               key="table"
               initial={{ opacity: 0, y: 10 }}
@@ -368,9 +329,9 @@ function BlockStudioScene({ isDark }: { isDark: boolean }) {
               className="space-y-2"
             >
               {[
-                ["Launch Brief", "In Progress", "#E5A235"],
-                ["QA Offline Sync", "Done", "#5EA37A"],
-                ["Canvas Gestures", "To Do", "#4F86E8"],
+                ['Launch Brief', 'In Progress', '#E5A235'],
+                ['QA Offline Sync', 'Done', '#5EA37A'],
+                ['Canvas Gestures', 'To Do', '#4F86E8'],
               ].map(([title, st, c], idx) => (
                 <motion.div
                   key={title}
@@ -380,17 +341,14 @@ function BlockStudioScene({ isDark }: { isDark: boolean }) {
                   className="flex items-center justify-between px-3 py-2 rounded-lg bg-black/[0.03] dark:bg-white/[0.04] text-xs"
                 >
                   <span className="font-medium">{title}</span>
-                  <span
-                    className="text-[10px] font-semibold"
-                    style={{ color: c }}
-                  >
+                  <span className="text-[10px] font-semibold" style={{ color: c }}>
                     ● {st}
                   </span>
                 </motion.div>
               ))}
             </motion.div>
           )}
-          {dbMode === "board" && (
+          {dbMode === 'board' && (
             <motion.div
               key="board"
               initial={{ opacity: 0, y: 10 }}
@@ -400,17 +358,12 @@ function BlockStudioScene({ isDark }: { isDark: boolean }) {
               className="grid grid-cols-3 gap-2 h-full"
             >
               {[
-                ["To Do", "#4F86E8", "Canvas Gestures"],
-                ["Doing", "#E5A235", "Launch Brief"],
-                ["Done", "#5EA37A", "QA Sync"],
+                ['To Do', '#4F86E8', 'Canvas Gestures'],
+                ['Doing', '#E5A235', 'Launch Brief'],
+                ['Done', '#5EA37A', 'QA Sync'],
               ].map(([col, c, item]) => (
-                <div
-                  key={col}
-                  className="rounded-xl bg-black/[0.03] dark:bg-white/[0.04] p-2 space-y-2"
-                >
-                  <div className="text-[10px] font-bold" style={{ color: c }}>
-                    {col}
-                  </div>
+                <div key={col} className="rounded-xl bg-black/[0.03] dark:bg-white/[0.04] p-2 space-y-2">
+                  <div className="text-[10px] font-bold" style={{ color: c }}>{col}</div>
                   <div className="rounded-lg border border-black/10 dark:border-white/10 bg-white/80 dark:bg-black/25 p-2 text-[10px] font-medium">
                     {item}
                   </div>
@@ -418,7 +371,7 @@ function BlockStudioScene({ isDark }: { isDark: boolean }) {
               ))}
             </motion.div>
           )}
-          {dbMode === "gallery" && (
+          {dbMode === 'gallery' && (
             <motion.div
               key="gallery"
               initial={{ opacity: 0, y: 10 }}
@@ -427,7 +380,7 @@ function BlockStudioScene({ isDark }: { isDark: boolean }) {
               transition={{ duration: 0.24 }}
               className="grid grid-cols-3 gap-2.5 h-full"
             >
-              {["#4F86E8", "#9B7BF7", "#5EA37A"].map((c, idx) => (
+              {['#4F86E8', '#9B7BF7', '#5EA37A'].map((c, idx) => (
                 <motion.div
                   key={c}
                   initial={{ scale: 0.88 }}
@@ -436,10 +389,7 @@ function BlockStudioScene({ isDark }: { isDark: boolean }) {
                   className="rounded-xl border border-black/10 dark:border-white/10 p-2.5 flex flex-col justify-between"
                   style={{ backgroundColor: `${c}1F` }}
                 >
-                  <div
-                    className="h-2 w-10 rounded-full"
-                    style={{ backgroundColor: c }}
-                  />
+                  <div className="h-2 w-10 rounded-full" style={{ backgroundColor: c }} />
                   <div className="text-[10.5px] font-bold">Page {idx + 1}</div>
                 </motion.div>
               ))}
@@ -452,25 +402,14 @@ function BlockStudioScene({ isDark }: { isDark: boolean }) {
 }
 
 function SmartViewsReviewScene({ isDark }: { isDark: boolean }) {
-  const surface = isDark
-    ? "bg-[#151B26] border-white/12"
-    : "bg-white border-black/10";
+  const surface = isDark ? 'bg-[#151B26] border-white/12' : 'bg-white border-black/10';
   return (
     <div className="relative h-64 sm:h-72 w-full grid grid-cols-12 items-center gap-3">
       {/* Sweeping Review Ring */}
-      <div
-        className={`col-span-5 h-52 rounded-2xl border p-4 flex flex-col items-center justify-center shadow-lg ${surface}`}
-      >
+      <div className={`col-span-5 h-52 rounded-2xl border p-4 flex flex-col items-center justify-center shadow-lg ${surface}`}>
         <div className="relative h-28 w-28 flex items-center justify-center">
           <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90">
-            <circle
-              cx="60"
-              cy="60"
-              r="48"
-              fill="none"
-              stroke="rgba(128,128,128,0.18)"
-              strokeWidth="10"
-            />
+            <circle cx="60" cy="60" r="48" fill="none" stroke="rgba(128,128,128,0.18)" strokeWidth="10" />
             <motion.circle
               cx="60"
               cy="60"
@@ -494,36 +433,26 @@ function SmartViewsReviewScene({ isDark }: { isDark: boolean }) {
             94%
           </motion.span>
         </div>
-        <span className="mt-2 text-[10.5px] font-semibold opacity-70">
-          Weekly Review
-        </span>
+        <span className="mt-2 text-[10.5px] font-semibold opacity-70">Weekly Review</span>
       </div>
 
       {/* Snapping AND/OR Query Rules */}
       <div className="col-span-7 space-y-2">
         {[
-          { text: "folder = Studio", color: "#E5A235", delay: 0.15 },
-          { text: "AND updated ≤ 7 days", color: "#4F86E8", delay: 0.4 },
-          { text: "AND tag = @desk", color: "#9B7BF7", delay: 0.65 },
-          { text: "✓ Saved to Journal Note", color: "#5EA37A", delay: 1.1 },
+          { text: 'folder = Studio', color: '#E5A235', delay: 0.15 },
+          { text: 'AND updated ≤ 7 days', color: '#4F86E8', delay: 0.4 },
+          { text: 'AND tag = @desk', color: '#9B7BF7', delay: 0.65 },
+          { text: '✓ Saved to Journal Note', color: '#5EA37A', delay: 1.1 },
         ].map((item) => (
           <motion.div
             key={item.text}
             initial={{ opacity: 0, x: 24 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{
-              delay: item.delay,
-              type: "spring",
-              stiffness: 220,
-              damping: 20,
-            }}
+            transition={{ delay: item.delay, type: 'spring', stiffness: 220, damping: 20 }}
             className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold flex items-center justify-between shadow-sm ${surface}`}
           >
             <span className="truncate">{item.text}</span>
-            <span
-              className="h-2.5 w-2.5 rounded-full shrink-0"
-              style={{ backgroundColor: item.color }}
-            />
+            <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
           </motion.div>
         ))}
       </div>
@@ -534,13 +463,9 @@ function SmartViewsReviewScene({ isDark }: { isDark: boolean }) {
 function HabitsMosaicScene({ isDark }: { isDark: boolean }) {
   const cols = 16;
   const rows = 7;
-  const surface = isDark
-    ? "bg-[#151B26] border-white/12"
-    : "bg-white border-black/10";
+  const surface = isDark ? 'bg-[#151B26] border-white/12' : 'bg-white border-black/10';
   return (
-    <div
-      className={`relative h-64 sm:h-72 w-full rounded-2xl border p-4 flex flex-col justify-between shadow-xl ${surface}`}
-    >
+    <div className={`relative h-64 sm:h-72 w-full rounded-2xl border p-4 flex flex-col justify-between shadow-xl ${surface}`}>
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-[11px] font-semibold">
           <span className="text-rose-400">Daily</span>
@@ -567,16 +492,16 @@ function HabitsMosaicScene({ isDark }: { isDark: boolean }) {
               const isFreeze = c === 10 && r === 2;
               const strength = ((c * 3 + r * 5) % 4) + 1;
               const bg = isFreeze
-                ? "#38BDF8"
+                ? '#38BDF8'
                 : strength === 4
-                  ? "#E06C75"
+                  ? '#E06C75'
                   : strength === 3
-                    ? "rgba(224,108,117,0.68)"
+                    ? 'rgba(224,108,117,0.68)'
                     : strength === 2
-                      ? "rgba(224,108,117,0.34)"
+                      ? 'rgba(224,108,117,0.34)'
                       : isDark
-                        ? "rgba(255,255,255,0.08)"
-                        : "rgba(17,24,39,0.08)";
+                        ? 'rgba(255,255,255,0.08)'
+                        : 'rgba(17,24,39,0.08)';
               return (
                 <motion.span
                   key={r}
@@ -610,19 +535,15 @@ function FormulasRecallScene({ isDark }: { isDark: boolean }) {
     const t = window.setInterval(() => setRevealed((v) => !v), 2100);
     return () => window.clearInterval(t);
   }, []);
-  const surface = isDark
-    ? "bg-[#151B26] border-white/12"
-    : "bg-white border-black/10";
+  const surface = isDark ? 'bg-[#151B26] border-white/12' : 'bg-white border-black/10';
   return (
     <div className="relative h-64 sm:h-72 w-full flex flex-col justify-between gap-2.5">
       {/* Live Formula Bar */}
-      <div
-        className={`rounded-2xl border p-3.5 shadow-lg space-y-2 ${surface}`}
-      >
+      <div className={`rounded-2xl border p-3.5 shadow-lg space-y-2 ${surface}`}>
         <div className="flex items-center justify-between text-[11px] font-mono">
           <span className="text-teal-400 font-bold">fx =SUM(B2:B4)</span>
           <motion.span
-            key={revealed ? "sum" : "raw"}
+            key={revealed ? 'sum' : 'raw'}
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             className="text-sm font-extrabold text-amber-400 tabular-nums"
@@ -631,22 +552,16 @@ function FormulasRecallScene({ isDark }: { isDark: boolean }) {
           </motion.span>
         </div>
         <div className="grid grid-cols-3 gap-1.5 text-[10px] opacity-75">
-          <div className="rounded-lg bg-black/[0.04] dark:bg-white/[0.05] px-2 py-1.5">
-            Hosting · $240
-          </div>
-          <div className="rounded-lg bg-black/[0.04] dark:bg-white/[0.05] px-2 py-1.5">
-            Design · $480
-          </div>
-          <div className="rounded-lg bg-black/[0.04] dark:bg-white/[0.05] px-2 py-1.5">
-            Studio · $760
-          </div>
+          <div className="rounded-lg bg-black/[0.04] dark:bg-white/[0.05] px-2 py-1.5">Hosting · $240</div>
+          <div className="rounded-lg bg-black/[0.04] dark:bg-white/[0.05] px-2 py-1.5">Design · $480</div>
+          <div className="rounded-lg bg-black/[0.04] dark:bg-white/[0.05] px-2 py-1.5">Studio · $760</div>
         </div>
       </div>
 
       {/* Flipping Cloze Card */}
       <motion.div
         animate={{ rotateX: revealed ? 6 : 0, scale: revealed ? 1.02 : 1 }}
-        transition={{ duration: 0.45, type: "spring" }}
+        transition={{ duration: 0.45, type: 'spring' }}
         onClick={() => setRevealed((v) => !v)}
         className={`rounded-2xl border p-3.5 text-center shadow-lg cursor-pointer ${surface}`}
       >
@@ -654,59 +569,39 @@ function FormulasRecallScene({ isDark }: { isDark: boolean }) {
           Cloze Deletion · Tap to Peek
         </div>
         <div className="text-xs sm:text-sm font-medium">
-          Spaced repetition uses{" "}
+          Spaced repetition uses{' '}
           <span
             className={`px-2 py-0.5 rounded font-bold transition-colors ${
-              revealed
-                ? "bg-teal-500/20 text-teal-400"
-                : "bg-black/15 dark:bg-white/15 text-transparent"
+              revealed ? 'bg-teal-500/20 text-teal-400' : 'bg-black/15 dark:bg-white/15 text-transparent'
             }`}
           >
             SM-2 intervals
-          </span>{" "}
+          </span>{' '}
           to lock memory.
         </div>
       </motion.div>
 
       {/* Rising 30-Day Review Load Bars */}
-      <div
-        className={`rounded-xl border px-3 py-2 flex items-end justify-between gap-1 h-16 ${surface}`}
-      >
-        {[28, 52, 85, 62, 44, 72, 35, 90, 48, 66, 30, 58, 76, 42, 60].map(
-          (pct, i) => (
-            <motion.span
-              key={i}
-              initial={{ height: 4 }}
-              animate={{ height: `${pct}%` }}
-              transition={{ delay: i * 0.05, duration: 0.5, type: "spring" }}
-              className="flex-1 rounded-t bg-teal-400/80"
-            />
-          ),
-        )}
+      <div className={`rounded-xl border px-3 py-2 flex items-end justify-between gap-1 h-16 ${surface}`}>
+        {[28, 52, 85, 62, 44, 72, 35, 90, 48, 66, 30, 58, 76, 42, 60].map((pct, i) => (
+          <motion.span
+            key={i}
+            initial={{ height: 4 }}
+            animate={{ height: `${pct}%` }}
+            transition={{ delay: i * 0.05, duration: 0.5, type: 'spring' }}
+            className="flex-1 rounded-t bg-teal-400/80"
+          />
+        ))}
       </div>
     </div>
   );
 }
 
 function BinauralLanThemesScene({ isDark }: { isDark: boolean }) {
-  const themes = [
-    "#E5A235",
-    "#7AA2F7",
-    "#5E81AC",
-    "#C07A3D",
-    "#73B37E",
-    "#9B7BF7",
-    "#E06C75",
-    "#3CA6A6",
-    "#4F86E8",
-  ];
-  const surface = isDark
-    ? "bg-[#151B26] border-white/12"
-    : "bg-white border-black/10";
+  const themes = ['#E5A235', '#7AA2F7', '#5E81AC', '#C07A3D', '#73B37E', '#9B7BF7', '#E06C75', '#3CA6A6', '#4F86E8'];
+  const surface = isDark ? 'bg-[#151B26] border-white/12' : 'bg-white border-black/10';
   return (
-    <div
-      className={`relative h-64 sm:h-72 w-full rounded-2xl border p-4 flex flex-col justify-between overflow-hidden shadow-xl ${surface}`}
-    >
+    <div className={`relative h-64 sm:h-72 w-full rounded-2xl border p-4 flex flex-col justify-between overflow-hidden shadow-xl ${surface}`}>
       <div className="flex items-center justify-between gap-3 my-auto">
         {/* Breathing Binaural Chronograph */}
         <div className="relative h-28 w-28 flex items-center justify-center shrink-0">
@@ -714,20 +609,13 @@ function BinauralLanThemesScene({ isDark }: { isDark: boolean }) {
             <motion.span
               key={ring}
               animate={{ scale: [0.85, 1.38], opacity: [0.45, 0] }}
-              transition={{
-                duration: 2.2,
-                delay: ring * 1.1,
-                repeat: Infinity,
-                ease: "easeOut",
-              }}
+              transition={{ duration: 2.2, delay: ring * 1.1, repeat: Infinity, ease: 'easeOut' }}
               className="absolute h-20 w-20 rounded-full border-2 border-amber-400/60"
             />
           ))}
           <div className="relative z-10 h-20 w-20 rounded-full border-2 border-amber-400 flex flex-col items-center justify-center bg-black/20">
             <span className="text-sm font-extrabold tabular-nums">25:00</span>
-            <span className="text-[9px] text-amber-400 font-semibold">
-              10Hz Alpha
-            </span>
+            <span className="text-[9px] text-amber-400 font-semibold">10Hz Alpha</span>
           </div>
         </div>
 
@@ -735,19 +623,12 @@ function BinauralLanThemesScene({ isDark }: { isDark: boolean }) {
         <div className="flex-1 space-y-2.5 min-w-0">
           <div className="flex items-center gap-2 text-xs font-semibold">
             <Wifi className="h-4 w-4 text-emerald-400 shrink-0" />
-            <span className="truncate">
-              LAN Room ·{" "}
-              <span className="font-mono text-amber-400">E7K4M9</span>
-            </span>
+            <span className="truncate">LAN Room · <span className="font-mono text-amber-400">E7K4M9</span></span>
           </div>
           <div className="relative h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
             <motion.div
-              animate={{ x: ["-100%", "200%"] }}
-              transition={{
-                duration: 1.8,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }}
+              animate={{ x: ['-100%', '200%'] }}
+              transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
               className="h-full w-1/2 rounded-full bg-gradient-to-r from-transparent via-emerald-400 to-transparent"
             />
           </div>
@@ -768,35 +649,20 @@ function BinauralLanThemesScene({ isDark }: { isDark: boolean }) {
               animate={{ scale: 1, y: [0, -4, 0] }}
               transition={{
                 scale: { delay: i * 0.06, duration: 0.35 },
-                y: {
-                  delay: 0.6 + i * 0.1,
-                  duration: 2.2,
-                  repeat: Infinity,
-                  ease: "easeInOut",
-                },
+                y: { delay: 0.6 + i * 0.1, duration: 2.2, repeat: Infinity, ease: 'easeInOut' },
               }}
               style={{ backgroundColor: hex }}
               className="h-5 w-5 rounded-full ring-2 ring-white/25 shadow-md"
             />
           ))}
         </div>
-        <span className="text-[10.5px] opacity-65">
-          9 Studio Themes · Newsreader &amp; Literata · Custom Startup Sounds
-        </span>
+        <span className="text-[10.5px] opacity-65">9 Studio Themes · Newsreader &amp; Literata · Custom Startup Sounds</span>
       </div>
     </div>
   );
 }
 
-function SlideAnimatedStage({
-  index,
-  isDark,
-  accent,
-}: {
-  index: number;
-  isDark: boolean;
-  accent: string;
-}) {
+function SlideAnimatedStage({ index, isDark, accent }: { index: number; isDark: boolean; accent: string }) {
   switch (index) {
     case 0:
       return <CoverScene accent={accent} />;
@@ -820,28 +686,27 @@ function SlideAnimatedStage({
 /* ------------------------------------------------------------------ */
 
 export function ReleaseCarouselModal({
-  initialTheme = "dark",
+  initialTheme = 'dark',
   onClose,
   onNotify,
 }: ReleaseCarouselModalProps) {
+  const [studioTab, setStudioTab] = useState<'video' | 'reel'>('video');
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
   const [progress, setProgress] = useState(0); // 0..1 inside active slide
-  const [format, setFormat] = useState<CarouselFormat>("portrait");
+  const [format, setFormat] = useState<CarouselFormat>('portrait');
   const [slideTheme, setSlideTheme] = useState<CarouselTheme>(initialTheme);
-  const [exporting, setExporting] = useState<
-    "png" | "zip" | "pdf" | "video" | null
-  >(null);
+  const [exporting, setExporting] = useState<'png' | 'zip' | 'pdf' | 'video' | null>(null);
   const [videoPct, setVideoPct] = useState(0);
   const [copiedCaption, setCopiedCaption] = useState(false);
 
   const slides = LATEST_RELEASE_SLIDES;
   const activeSlide = slides[activeIndex] ?? slides[0];
-  const isDarkSlide = slideTheme === "dark";
+  const isDarkSlide = slideTheme === 'dark';
 
   // Auto-playing story reel engine
   useEffect(() => {
-    if (!isPlaying) return;
+    if (studioTab !== 'reel' || !isPlaying) return;
     const duration = activeSlide.durationMs || 6500;
     const startTime = performance.now() - progress * duration;
     let rafId = 0;
@@ -861,26 +726,30 @@ export function ReleaseCarouselModal({
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeIndex, isPlaying, activeSlide.durationMs, slides.length]);
+  }, [studioTab, activeIndex, isPlaying, activeSlide.durationMs, slides.length]);
 
   // Keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-      else if (e.key === "ArrowRight") {
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (studioTab !== 'reel') return;
+      if (e.key === 'ArrowRight') {
         setProgress(0);
         setActiveIndex((i) => (i + 1) % slides.length);
-      } else if (e.key === "ArrowLeft") {
+      } else if (e.key === 'ArrowLeft') {
         setProgress(0);
         setActiveIndex((i) => (i - 1 + slides.length) % slides.length);
-      } else if (e.key === " ") {
+      } else if (e.key === ' ') {
         e.preventDefault();
         setIsPlaying((p) => !p);
       }
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose, slides.length]);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose, studioTab, slides.length]);
 
   const jumpTo = (idx: number) => {
     setProgress(0);
@@ -888,57 +757,49 @@ export function ReleaseCarouselModal({
   };
 
   const handleDownloadPng = async () => {
-    setExporting("png");
+    setExporting('png');
     try {
       await downloadSingleCarouselSlide(activeIndex, format, slideTheme);
-      onNotify(
-        `Saved Slide 0${activeIndex + 1} (v${LATEST_RELEASE_VERSION}) PNG.`,
-      );
+      onNotify(`Saved Slide 0${activeIndex + 1} (v${LATEST_RELEASE_VERSION}) PNG.`);
     } catch {
-      onNotify("Could not export slide PNG.");
+      onNotify('Could not export slide PNG.');
     } finally {
       setExporting(null);
     }
   };
 
   const handleDownloadZip = async () => {
-    setExporting("zip");
+    setExporting('zip');
     try {
       await downloadAllCarouselSlidesZip(format, slideTheme);
-      onNotify(
-        `Downloaded all ${slides.length} v${LATEST_RELEASE_VERSION} slides + caption (ZIP).`,
-      );
+      onNotify(`Downloaded all ${slides.length} v${LATEST_RELEASE_VERSION} slides + caption (ZIP).`);
     } catch {
-      onNotify("Could not export ZIP bundle.");
+      onNotify('Could not export ZIP bundle.');
     } finally {
       setExporting(null);
     }
   };
 
   const handleDownloadPdf = async () => {
-    setExporting("pdf");
+    setExporting('pdf');
     try {
       await downloadCarouselPdf(format, slideTheme);
-      onNotify(
-        `Downloaded ${slides.length}-page v${LATEST_RELEASE_VERSION} PDF carousel.`,
-      );
+      onNotify(`Downloaded ${slides.length}-page v${LATEST_RELEASE_VERSION} PDF carousel.`);
     } catch {
-      onNotify("Could not export PDF carousel.");
+      onNotify('Could not export PDF carousel.');
     } finally {
       setExporting(null);
     }
   };
 
   const handleExportVideo = async () => {
-    setExporting("video");
+    setExporting('video');
     setVideoPct(0);
     try {
       await recordReleaseReelWebm(format, slideTheme, setVideoPct);
-      onNotify(
-        `Saved animated v${LATEST_RELEASE_VERSION} Release Reel (.webm).`,
-      );
+      onNotify(`Saved animated v${LATEST_RELEASE_VERSION} Release Reel (.webm).`);
     } catch {
-      onNotify("Video recording unavailable in this browser.");
+      onNotify('Video recording unavailable in this browser.');
     } finally {
       setExporting(null);
       setVideoPct(0);
@@ -952,7 +813,7 @@ export function ReleaseCarouselModal({
       onNotify(`v${LATEST_RELEASE_VERSION} launch caption copied.`);
       window.setTimeout(() => setCopiedCaption(false), 1800);
     } catch {
-      onNotify("Clipboard unavailable in this browser context.");
+      onNotify('Clipboard unavailable in this browser context.');
     }
   };
 
@@ -975,48 +836,59 @@ export function ReleaseCarouselModal({
         {/* Header */}
         <div className="px-4 sm:px-5 py-3 border-b border-black/8 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <img
-              src="/icon.svg"
-              alt="EchoFlow"
-              className="h-8 w-8 rounded-lg shrink-0"
-            />
+            <img src="/icon.svg" alt="EchoFlow" className="h-8 w-8 rounded-lg shrink-0" />
             <div className="min-w-0">
-              <h2
-                className="text-sm sm:text-base font-bold tracking-tight truncate"
-                style={{ fontFamily: "var(--font-display)" }}
-              >
+              <h2 className="text-sm sm:text-base font-bold tracking-tight truncate" style={{ fontFamily: 'var(--font-display)' }}>
                 EchoFlow v{LATEST_RELEASE_VERSION} — Interactive Release Reel
               </h2>
-              <p className="text-[11px] opacity-65 truncate">
-                {LATEST_RELEASE_CODENAME}
-              </p>
+              <p className="text-[11px] opacity-65 truncate">{LATEST_RELEASE_CODENAME}</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() =>
-                setFormat((f) => (f === "portrait" ? "square" : "portrait"))
-              }
-              className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-black/10 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer whitespace-nowrap"
-            >
-              {format === "portrait" ? "4:5 Export" : "1:1 Export"}
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                setSlideTheme((t) => (t === "dark" ? "light" : "dark"))
-              }
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-black/10 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer whitespace-nowrap"
-            >
-              {isDarkSlide ? (
-                <Moon className="h-3.5 w-3.5" />
-              ) : (
-                <Sun className="h-3.5 w-3.5" />
-              )}
-              {isDarkSlide ? "Dark" : "Light"}
-            </button>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex items-center gap-0.5 p-0.5 rounded-lg bg-black/5 dark:bg-white/6">
+              <button
+                type="button"
+                onClick={() => setStudioTab('video')}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer whitespace-nowrap ${
+                  studioTab === 'video'
+                    ? 'bg-(--echo-accent) text-(--echo-accent-fg)'
+                    : 'opacity-70 hover:opacity-100'
+                }`}
+              >
+                Sales Video (1:52)
+              </button>
+              <button
+                type="button"
+                onClick={() => setStudioTab('reel')}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer whitespace-nowrap ${
+                  studioTab === 'reel'
+                    ? 'bg-(--echo-accent) text-(--echo-accent-fg)'
+                    : 'opacity-70 hover:opacity-100'
+                }`}
+              >
+                7-Slide Reel
+              </button>
+            </div>
+            {studioTab === 'reel' && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setFormat((f) => (f === 'portrait' ? 'square' : 'portrait'))}
+                  className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-black/10 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer whitespace-nowrap"
+                >
+                  {format === 'portrait' ? '4:5 Export' : '1:1 Export'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSlideTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-black/10 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer whitespace-nowrap"
+                >
+                  {isDarkSlide ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
+                  {isDarkSlide ? 'Dark' : 'Light'}
+                </button>
+              </>
+            )}
             <button
               type="button"
               onClick={onClose}
@@ -1029,14 +901,17 @@ export function ReleaseCarouselModal({
         </div>
 
         {/* Body */}
+        {studioTab === 'video' ? (
+          <PromoVideoStudio onNotify={onNotify} />
+        ) : (
         <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 overflow-y-auto">
           {/* Cinematic Animated Reel Stage */}
           <div className="lg:col-span-7 p-4 sm:p-5 flex flex-col gap-3 border-b lg:border-b-0 lg:border-r border-black/8 dark:border-white/10">
             <div
               className={`relative rounded-2xl border overflow-hidden p-5 sm:p-6 flex flex-col justify-between min-h-[430px] shadow-2xl transition-colors duration-500 ${
                 isDarkSlide
-                  ? "bg-[#090B0F] text-[#F5F7FA] border-white/12"
-                  : "bg-[#F8F6F1] text-[#14161A] border-black/12"
+                  ? 'bg-[#090B0F] text-[#F5F7FA] border-white/12'
+                  : 'bg-[#F8F6F1] text-[#14161A] border-black/12'
               }`}
             >
               {/* Soft reactive radial aurora behind scene */}
@@ -1053,11 +928,7 @@ export function ReleaseCarouselModal({
               <div className="relative z-10 flex items-center gap-1.5 mb-4">
                 {slides.map((s) => {
                   const fill =
-                    s.index < activeIndex
-                      ? 100
-                      : s.index === activeIndex
-                        ? Math.round(progress * 100)
-                        : 0;
+                    s.index < activeIndex ? 100 : s.index === activeIndex ? Math.round(progress * 100) : 0;
                   return (
                     <button
                       key={s.slug}
@@ -1068,10 +939,7 @@ export function ReleaseCarouselModal({
                     >
                       <div
                         className="h-full rounded-full transition-[width] duration-75"
-                        style={{
-                          width: `${fill}%`,
-                          backgroundColor: activeSlide.accentHex,
-                        }}
+                        style={{ width: `${fill}%`, backgroundColor: activeSlide.accentHex }}
                       />
                     </button>
                   );
@@ -1097,7 +965,7 @@ export function ReleaseCarouselModal({
                     </div>
                     <h3
                       className="text-xl sm:text-2xl font-extrabold tracking-tight mt-1 leading-tight"
-                      style={{ fontFamily: "var(--font-display)" }}
+                      style={{ fontFamily: 'var(--font-display)' }}
                     >
                       {activeSlide.title}
                     </h3>
@@ -1122,7 +990,7 @@ export function ReleaseCarouselModal({
                           className="text-[10.5px] font-semibold px-2.5 py-1 rounded-lg"
                           style={{
                             backgroundColor: `${activeSlide.accentHex}22`,
-                            color: isDarkSlide ? "#F5F7FA" : "#14161A",
+                            color: isDarkSlide ? '#F5F7FA' : '#14161A',
                           }}
                         >
                           {h}
@@ -1142,9 +1010,7 @@ export function ReleaseCarouselModal({
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() =>
-                    jumpTo((activeIndex - 1 + slides.length) % slides.length)
-                  }
+                  onClick={() => jumpTo((activeIndex - 1 + slides.length) % slides.length)}
                   aria-label="Previous slide"
                   className="p-2 rounded-xl border border-black/10 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
                 >
@@ -1154,17 +1020,10 @@ export function ReleaseCarouselModal({
                   type="button"
                   onClick={() => setIsPlaying((p) => !p)}
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors"
-                  style={{
-                    backgroundColor: activeSlide.accentHex,
-                    color: "#111318",
-                  }}
+                  style={{ backgroundColor: activeSlide.accentHex, color: '#111318' }}
                 >
-                  {isPlaying ? (
-                    <Pause className="h-3.5 w-3.5" />
-                  ) : (
-                    <Play className="h-3.5 w-3.5" />
-                  )}
-                  {isPlaying ? "Pause Reel" : "Play Reel"}
+                  {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                  {isPlaying ? 'Pause Reel' : 'Play Reel'}
                 </button>
                 <button
                   type="button"
@@ -1204,27 +1063,18 @@ export function ReleaseCarouselModal({
                       type="button"
                       onClick={() => jumpTo(s.index)}
                       className={`w-full flex items-center gap-3 px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
-                        selected
-                          ? "bg-amber-500/12"
-                          : "hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
+                        selected ? 'bg-amber-500/12' : 'hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
                       }`}
                     >
                       <span
                         className="h-2 w-2 rounded-full shrink-0"
-                        style={{
-                          backgroundColor: s.accentHex,
-                          opacity: selected ? 1 : 0.4,
-                        }}
+                        style={{ backgroundColor: s.accentHex, opacity: selected ? 1 : 0.4 }}
                       />
                       <div className="min-w-0 flex-1">
-                        <div
-                          className={`text-xs truncate ${selected ? "font-bold" : "font-medium"}`}
-                        >
+                        <div className={`text-xs truncate ${selected ? 'font-bold' : 'font-medium'}`}>
                           {s.title}
                         </div>
-                        <div className="text-[10.5px] opacity-55 truncate">
-                          {s.tag}
-                        </div>
+                        <div className="text-[10.5px] opacity-55 truncate">{s.tag}</div>
                       </div>
                       <span className="font-mono text-[10.5px] opacity-50 tabular-nums">
                         0{s.index + 1}
@@ -1244,7 +1094,7 @@ export function ReleaseCarouselModal({
                 className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-[var(--echo-accent)] text-[var(--echo-accent-fg)] hover:opacity-90 disabled:opacity-50 cursor-pointer whitespace-nowrap"
               >
                 <Film className="h-4 w-4" />
-                {exporting === "video"
+                {exporting === 'video'
                   ? `Recording Animated Reel… ${videoPct}%`
                   : `Export Animated Video (.webm)`}
               </button>
@@ -1257,7 +1107,7 @@ export function ReleaseCarouselModal({
                   className="inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-xl text-[11px] font-semibold border border-black/12 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8 disabled:opacity-50 cursor-pointer whitespace-nowrap"
                 >
                   <FileArchive className="h-3.5 w-3.5" />
-                  {exporting === "zip" ? "Saving…" : "ZIP"}
+                  {exporting === 'zip' ? 'Saving…' : 'ZIP'}
                 </button>
                 <button
                   type="button"
@@ -1266,7 +1116,7 @@ export function ReleaseCarouselModal({
                   className="inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-xl text-[11px] font-semibold border border-black/12 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8 disabled:opacity-50 cursor-pointer whitespace-nowrap"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  {exporting === "png" ? "Saving…" : "PNG"}
+                  {exporting === 'png' ? 'Saving…' : 'PNG'}
                 </button>
                 <button
                   type="button"
@@ -1275,7 +1125,7 @@ export function ReleaseCarouselModal({
                   className="inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-xl text-[11px] font-semibold border border-black/12 dark:border-white/12 hover:bg-black/5 dark:hover:bg-white/8 disabled:opacity-50 cursor-pointer whitespace-nowrap"
                 >
                   <FileText className="h-3.5 w-3.5" />
-                  {exporting === "pdf" ? "Saving…" : "PDF"}
+                  {exporting === 'pdf' ? 'Saving…' : 'PDF'}
                 </button>
               </div>
 
@@ -1284,18 +1134,13 @@ export function ReleaseCarouselModal({
                 onClick={() => void handleCopyCaption()}
                 className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium opacity-75 hover:opacity-100 hover:bg-black/[0.04] dark:hover:bg-white/[0.05] cursor-pointer whitespace-nowrap"
               >
-                {copiedCaption ? (
-                  <Check className="h-3.5 w-3.5 text-emerald-500" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" />
-                )}
-                {copiedCaption
-                  ? `Copied v${LATEST_RELEASE_VERSION} Caption`
-                  : `Copy v${LATEST_RELEASE_VERSION} Post Caption`}
+                {copiedCaption ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
+                {copiedCaption ? `Copied v${LATEST_RELEASE_VERSION} Caption` : `Copy v${LATEST_RELEASE_VERSION} Post Caption`}
               </button>
             </div>
           </div>
         </div>
+        )}
       </motion.div>
     </motion.div>
   );
