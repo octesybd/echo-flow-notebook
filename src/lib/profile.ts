@@ -57,6 +57,8 @@ export interface LocalProfile {
   decoyPinSalt?: string;
   autoLockMinutes?: number;
   githubRepo?: string;
+  autoCheckUpdates?: boolean;
+  autoDownloadUpdates?: boolean;
   launchAtStartup?: boolean;
   mirrorFolderPath?: string;
   customAlertToneUrl?: string;
@@ -244,7 +246,9 @@ export const DEFAULT_LOCAL_PROFILE: LocalProfile = {
   notificationTone: "chime",
   defaultReminderLeadMinutes: 10,
   autoLockMinutes: 0,
-  githubRepo: "",
+  githubRepo: "octesybd/echo-flow-notebook",
+  autoCheckUpdates: true,
+  autoDownloadUpdates: true,
   launchAtStartup: false,
   mirrorFolderPath: "",
   customAlertToneUrl: "",
@@ -462,9 +466,17 @@ export function loadLocalProfile(): LocalProfile {
           ? parsed.autoLockMinutes
           : 0,
       githubRepo:
-        typeof parsed.githubRepo === "string"
-          ? parsed.githubRepo.slice(0, 120)
-          : "",
+        typeof parsed.githubRepo === "string" && parsed.githubRepo.trim()
+          ? parsed.githubRepo.trim().slice(0, 120)
+          : DEFAULT_LOCAL_PROFILE.githubRepo,
+      autoCheckUpdates:
+        typeof parsed.autoCheckUpdates === "boolean"
+          ? parsed.autoCheckUpdates
+          : true,
+      autoDownloadUpdates:
+        typeof parsed.autoDownloadUpdates === "boolean"
+          ? parsed.autoDownloadUpdates
+          : true,
       launchAtStartup:
         typeof parsed.launchAtStartup === "boolean"
           ? parsed.launchAtStartup

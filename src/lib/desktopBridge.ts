@@ -24,13 +24,37 @@ export interface DesktopMirrorFile {
   content: string;
 }
 
+export const DEFAULT_GITHUB_REPO = "octesybd/echo-flow-notebook";
+
 export interface DesktopUpdateResult {
   supported: boolean;
   updateAvailable?: boolean;
+  downloading?: boolean;
   downloaded?: boolean;
+  percent?: number;
   version?: string;
   url?: string;
   error?: string;
+  isPortable?: boolean;
+}
+
+export interface DesktopUpdateEvent {
+  status:
+    | "checking"
+    | "available"
+    | "downloading"
+    | "downloaded"
+    | "latest"
+    | "error";
+  version?: string;
+  percent?: number;
+  url?: string;
+  error?: string;
+}
+
+export interface DesktopUpdaterPrefs {
+  autoCheckUpdates: boolean;
+  autoDownloadUpdates: boolean;
 }
 
 export interface EchoDesktopBridge {
@@ -49,7 +73,10 @@ export interface EchoDesktopBridge {
   ) => Promise<{ ok: boolean; count?: number; error?: string }>;
   onQuickCapture?: (cb: () => void) => () => void;
   checkForUpdates?: () => Promise<DesktopUpdateResult>;
+  downloadUpdate?: () => Promise<DesktopUpdateResult>;
   installUpdate?: () => Promise<void>;
+  setUpdaterPrefs?: (prefs: DesktopUpdaterPrefs) => Promise<void>;
+  onUpdateEvent?: (cb: (event: DesktopUpdateEvent) => void) => () => void;
 }
 
 declare global {
@@ -165,6 +192,69 @@ export async function checkDesktopUpdates(): Promise<DesktopUpdateResult> {
     return {
       supported: false,
       error: err instanceof Error ? err.message : "Update check failed",
+    };
+  }
+  return { supported: false };
+}
+
+export function parseSemverParts(version: string): [number, number, number] {
+  const cleaned = String(version || "")
+    .trim()
+    .replace(/^v/i, "")
+    .split("-")[0];
+  const parts = cleaned.split(".").map((n) => parseInt(n, 10));
+  if (parts.length === 0 || parts.some((n) => !Number.isFinite(n))) {
+    return [0, 0, 0];
+  }
+  while (parts.length < 3) parts.push(0);
+  return [parts[0], parts[1], parts[2]];
+}
+
+export function isNewerVersion(
+  remoteVersion: string,
+  currentVersion: string,
+): boolean {
+  const r = parseSemverParts(remoteVersion);
+  const c = parseSemverParts(currentVersion);
+  for (let i = 0; i < 3; i += 1) {
+    if (r[i] > c[i]) return true;
+    if (r[i] < c[i]) return false;
+  }
+  return false;
+}
+
+export function subscribeDesktopUpdateEvents(
+  cb: (event: DesktopUpdateEvent) => void,
+): () => void {
+  try {
+    if (window.echoDesktop?.onUpdateEvent) {
+      return window.echoDesktop.onUpdateEvent(cb);
+    }
+  } catch {
+    // Ignore outside Electron
+  }
+  return () => {};
+}
+
+export async function syncDesktopUpdaterPrefs(
+  prefs: DesktopUpdaterPrefs,
+): Promise<void> {
+  try {
+    await window.echoDesktop?.setUpdaterPrefs?.(prefs);
+  } catch {
+    // Ignore outside Electron
+  }
+}
+
+export async function downloadDesktopUpdate(): Promise<DesktopUpdateResult> {
+  try {
+    if (window.echoDesktop?.downloadUpdate) {
+      return await window.echoDesktop.downloadUpdate();
+    }
+  } catch (err) {
+    return {
+      supported: false,
+      error: err instanceof Error ? err.message : "Update download failed",
     };
   }
   return { supported: false };

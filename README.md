@@ -6,7 +6,7 @@
 
   <!-- Animated Typing Tagline -->
   <a href="#">
-    <img src="https://readme-typing-svg.demolab.com?font=Plus+Jakarta+Sans&weight=700&size=20&duration=2800&pause=900&color=E5A235&center=true&vCenter=true&width=840&lines=Offline-First+Notes%2C+Canvas%2C+Blocks+%26+Habits+Studio;v3.0.0+%E2%80%A2+EchoCanvas+%2B+Block+Studio+%2B+Smart+Views;Flexible+Habits+%E2%80%A2+53-Week+Mosaic+%E2%80%A2+Weekly+Review;Delta+%26+LAN+Sync+%E2%80%A2+Duress+PIN+%E2%80%A2+9+Studio+Themes;8+Views+%E2%80%A2+Binaural+Focus+%E2%80%A2+AES-GCM-256+%E2%80%A2+100%25+Free" alt="EchoFlow Features Typing Animation" />
+    <img src="https://readme-typing-svg.demolab.com?font=Plus+Jakarta+Sans&weight=700&size=20&duration=2800&pause=900&color=E5A235&center=true&vCenter=true&width=840&lines=Offline-First+Notes%2C+Canvas%2C+Blocks+%26+Habits+Studio;v3.0.0+%E2%80%A2+EchoCanvas+%2B+Block+Studio+%2B+Smart+Views;Interactive+Release+Reel+%E2%80%A2+Live+GitHub+Auto-Updates;Flexible+Habits+%E2%80%A2+53-Week+Mosaic+%E2%80%A2+Weekly+Review;Delta+%26+LAN+Sync+%E2%80%A2+Duress+PIN+%E2%80%A2+9+Studio+Themes" alt="EchoFlow Features Typing Animation" />
   </a>
 
   <br />
@@ -75,12 +75,13 @@
 
 Designed to replace cluttered subscription apps, EchoFlow unifies:
 
-- **6 interactive workspace views** (Real Paper Stacked Decks, Grid, List, Kanban To-Do Board, Monthly Calendar + Habits + Hourly Time-Blocking Agenda, and `[[Wiki-Link]]` Knowledge Graph),
-- **Global Quick-Capture Command Palette (`Ctrl+K`)** to jump anywhere, parse natural-language tasks, clip links, or launch a 25-minute focus sprint in two taps,
-- a dedicated **Reminder & To-Do Studio** with **Today Momentum Ring**, **chronological Time-Stream**, and **floating always-on-top Windows desktop popups** that fire even when closed to the System Tray,
-- **SM-2 Spaced-Repetition Active Recall** turning `#flashcard` notes and toggles into scheduled daily review queues with offline retention stats,
-- **Cross-Device Peer Sync without Cloud Accounts** via encrypted `.echovault` snapshots and scannable single/multi-part QR codes,
-- **MS Word-style rich text formatting & shortcuts**, **paper canvas textures** (`Minimal`, `Dot Grid`, `Ruled Paper`, `Warm Linen`), **LaTeX**, **Mermaid**, **freehand sketchpad**, **offline voice memos**, **illuminated 6-channel Focus Soundstage**, and **AES-GCM-256** encryption.
+- **Offline-first & private by default** — zero mandatory accounts or cloud fees; notes, habits, Vault PIN, and media live safely on your device (`Saved on device · Backup` right in the sidebar),
+- **8+ creative & productivity views** (Real Paper Stacked Decks, Grid, List, Kanban To-Do Board, Monthly Calendar + Habits + Hourly Time-Blocking Agenda, `[[Wiki-Link]]` Knowledge Graph, **EchoCanvas** infinite spatial whiteboard, and **Block Studio** modular databases),
+- **Global Quick-Capture Command Palette (`Ctrl+K`)** to jump anywhere, parse natural-language tasks, clip links, open the **v3.0.0 Interactive Release Reel**, or launch a 25-minute focus sprint,
+- **Smart Query Views & Automated Weekly/Monthly Review Studio** with side-by-side reflection lenses (Notes, Tasks, Habits, Focus Ledger, Recall Retention) and one-click _Save as Journal Note_,
+- **SM-2 Spaced-Repetition Active Recall** supporting `Q:/A:`, toggles, **Cloze Deletions (`{{c1::text}}`)**, and **Image Occlusion** cards with a 30-day review load forecast,
+- **In-Place GitHub Auto-Updates** with a live _Update Available_ banner, download progress bar, **Auto-check** / **Auto-download** toggles, and zero data loss on upgrade,
+- **Cross-Device Peer Sync without Cloud Accounts** via **Local LAN/Hotspot Peer Sync**, encrypted `.echovault` snapshots, and scannable single/multi-part QR codes.
 
 ---
 
@@ -88,13 +89,15 @@ Designed to replace cluttered subscription apps, EchoFlow unifies:
 
 | Capability                                                       | 💻 Windows Desktop (`.exe`) | <img src="./public/android-animated.svg" width="18" height="18" align="absmiddle" /> Android Mobile &amp; Tablet (`.apk`) | 🌐 Web / Installable PWA |
 | :--------------------------------------------------------------- | :-------------------------: | :-----------------------------------------------------------------------------------------------------------------------: | :----------------------: |
-| **Offline-First IndexedDB Vault & AES-GCM-256**                  |             ✅              |                                                            ✅                                                             |            ✅            |
-| **All 6 Workspace Views + Time-Block Agenda & Habits**           |             ✅              |                                                            ✅                                                             |            ✅            |
-| **Quick-Capture Palette (`Ctrl+K`) & SM-2 Recall**               |             ✅              |                                                            ✅                                                             |            ✅            |
-| **Encrypted QR &amp; `.echovault` Cross-Device Transfer**        |             ✅              |                                                   ✅ _(Camera Scanner)_                                                   |            ✅            |
-| **Natural-Language Reminders, Momentum Ring &amp; Audio**        |             ✅              |                                                            ✅                                                             |            ✅            |
-| **Floating Always-On-Top Tray Popups**                           |             ✅              |                                                             —                                                             |            —             |
-| **Global Quick Capture (`Ctrl+Shift+Space`) &amp; `.md` Mirror** |             ✅              |                                                             —                                                             |            —             |
+| **Offline-First IndexedDB Vault &amp; AES-GCM-256 + Duress PIN** |             ✅              |                                                            ✅                                                             |            ✅            |
+| **EchoCanvas, Block Studio, Smart Views &amp; Weekly Review**    |             ✅              |                                                            ✅                                                             |            ✅            |
+| **Flexible Habits, Streak Freeze &amp; 53-Week Annual Mosaic**   |             ✅              |                                                            ✅                                                             |            ✅            |
+| **Cloze / Image Occlusion SRS Recall &amp; Binaural Focus**      |             ✅              |                                                            ✅                                                             |            ✅            |
+| **Interactive Release Reel (`.webm` Video / PNG / ZIP / PDF)**   |             ✅              |                                                            ✅                                                             |            ✅            |
+| **Encrypted QR, `.echovault` &amp; LAN Peer Sync**               |             ✅              |                                                   ✅ _(Camera Scanner)_                                                   |            ✅            |
+| **Live GitHub Auto-Updater + Toggles**                           |    ✅ _(Installer only)_    |                                                   🔔 _(Update banner)_                                                    |   🔔 _(Update banner)_   |
+| **Floating Always-On-Top Tray Popups &amp; `.md` Mirror**        |             ✅              |                                                             —                                                             |            —             |
+| **Global Quick Capture (`Ctrl+Shift+N`)**                        |             ✅              |                                                             —                                                             |            —             |
 | **Android System Share Target &amp; Spotlight Bottom Dock**      |              —              |                                                            ✅                                                             |      ✅ _(Mobile)_       |
 | **100% Free Forever (Zero Paywalls)**                            |             ✅              |                                                            ✅                                                             |            ✅            |
 
@@ -113,6 +116,9 @@ Designed to replace cluttered subscription apps, EchoFlow unifies:
     <li><b>Rich Editor, Formulas, Ink &amp; Reader Upgrades</b> — Live zero-eval table formulas (<code>=SUM</code>, <code>=AVG</code>, <code>=COUNT</code>, <code>=MIN</code>, <code>=MAX</code> + currency), incoming Backlinks &amp; Unlinked Mentions footer, collapsible heading folding &amp; drag-to-reorder outline, dual-layer auto-inverting Sketchpad with arrow/text tools, and Read-it-Later highlights with flashcard export.</li>
     <li><b>Reminders, Kanban &amp; Spaced Repetition Upgrades</b> — Nested subtasks with progress bars, dependency blockers, energy/context tag filters (<code>@desk</code>, <code>@errands</code>, <code>@quick-5m</code>), custom Kanban columns with WIP limits, recurring time-blocks with duration controls, Cloze deletions (<code>{{c1::text}}</code>), Image Occlusion cards, Cram Mode, and a 30-day review load forecast.</li>
     <li><b>Binaural Focus, Vault Security, LAN Sync &amp; 9 Studio Themes</b> — Alpha/Theta/Beta binaural beats, saved custom mixer presets, sleep timer fade-out, session intention, distraction counter, Focus Time Ledger by folder, differential delta sync with 3-way conflict resolver, Local LAN/Hotspot Peer Sync rooms, Duress/Decoy PIN, auto-lock timer, 9 studio themes (including <i>Tokyo Ink</i>, <i>Nordic Paper</i>, <i>Warm Sepia</i>, <i>Forest Moss</i> &amp; <i>OLED Pitch</i>), <i>Newsreader</i> &amp; <i>Literata</i> fonts, custom CSS injection, and selectable Startup Loader Sounds.</li>
+    <li><b>v3.0.0 Interactive Release Reel</b> — Auto-playing 7-scene animated launch showcase (like a short motion-graphic video) with Play/Pause, keyboard controls, progress bars, Dark/Light preview, <code>4:5</code>/<code>1:1</code> framing, and real <b><code>.webm</code> video export</b> alongside PNG, ZIP, and PDF downloads.</li>
+    <li><b>Live GitHub Auto-Updater &amp; Controls</b> — Checks <code>octesybd/echo-flow-notebook</code> on launch, every 30 minutes, and on focus using accurate semver comparison; shows a non-blocking <b>Update Available</b> banner with live download progress bar and sidebar badge; adds persisted <b>Auto-check for updates</b> &amp; <b>Auto-download updates in background</b> toggles in Settings → About; and installs in-place without deleting notes, habits, or Vault PIN.</li>
+    <li><b>Honest Local-First Sidebar &amp; Fast Desktop Packaging</b> — Replaced the prominent cloud sign-in CTA with a clean <b>Saved on device · Offline · No account needed + Backup</b> card. Desktop builds now enable <code>asar: true</code> with lean runtime dependencies (<code>electron-updater</code> only) for fast NSIS installation and rapid Portable <code>.exe</code> startup, with auto-update and auto-launch safely skipped on portable builds.</li>
   </ul>
 </details>
 
@@ -226,43 +232,41 @@ Designed to replace cluttered subscription apps, EchoFlow unifies:
 <table>
   <tr>
     <td valign="top" width="50%">
-      <h3>⚡ Quick Capture, Reminders &amp; Time-Blocking</h3>
+      <h3>🎨 EchoCanvas, Block Studio &amp; Rich Editor</h3>
       <ul>
-        <li><b>Quick-Capture Command Palette (<code>Ctrl+K</code>)</b> — Instant search, view switching, quick task parsing, Web Clipper, QR Sync, and 25m focus sprint launch</li>
-        <li><b>Time-Blocking Daily Agenda</b> — Drag or tap unscheduled Kanban tasks onto hourly schedule blocks (<code>06:00–22:00</code>) in Calendar view</li>
-        <li><b>Habit &amp; Routine Streaks</b> — Daily habit checkboxes rolled straight into Monthly Calendar cells and the 16-Week Completion Heatmap</li>
-        <li><b>Today Momentum Ring &amp; Time-Stream</b> — Visual daily task completion gauge + chronological Overdue &amp; Today timeline with one-tap snooze chips</li>
-        <li><b>Always-On-Top Windows Popups</b> — Floating desktop alerts fire on schedule even when EchoFlow is closed to System Tray</li>
+        <li><b>EchoCanvas (Infinite Spatial Whiteboard)</b> — Pan/zoom dot-grid board with sticky notes, tasks, live note cards, arrow connectors, freehand ink &amp; PNG export</li>
+        <li><b>Block Studio</b> — Nested subpages, <code>/</code> slash commands, drag-and-drop blocks, and inline <i>Table / Board / Gallery</i> databases</li>
+        <li><b>Real-Time Table Formulas &amp; Backlinks</b> — Zero-eval <code>=SUM</code>, <code>=AVG</code>, <code>=COUNT</code>, <code>=MIN</code>, <code>=MAX</code> formulas, incoming backlinks, collapsible heading folding &amp; multi-note tabs</li>
+        <li><b>Paper Folios, Sketchpad &amp; Smart Clipper</b> — 9 studio themes, 4 paper textures, auto-inverting ink &amp; shape tools, Android Share Target, LaTeX, Mermaid &amp; PDF embeds</li>
       </ul>
     </td>
     <td valign="top" width="50%">
-      <h3>✍️ Paper Folios, Multi-Tabs &amp; Rich Canvas</h3>
+      <h3>⚡ Habits, Smart Views, Review &amp; Reminders</h3>
       <ul>
-        <li><b>Real Paper Folio Decks &amp; Textures</b> — Distinct Studio/Engineering/Journal cover textures plus selectable Minimal, Dot Grid, Ruled, and Warm Linen writing canvases</li>
-        <li><b>Multi-Note Tabs &amp; Find/Replace</b> — Work across up to 5 open tabs simultaneously with case-sensitive Find &amp; Replace (<code>Ctrl+F</code> / <code>Ctrl+H</code>)</li>
-        <li><b>Smart Markdown Clipper &amp; Share Target</b> — Receive shared URLs/snippets from Android's Share sheet, strip tracking params, and save to <code>#inbox</code> or <code>#reading</code></li>
-        <li><b>MS Word Shortcuts &amp; Color Highlights</b> — Full formatting shortcuts, 4 highlight markers, 5 ink colors, PDF embeds, LaTeX math, Mermaid diagrams &amp; tables</li>
-        <li><b>Android &amp; Tablet Ergonomics</b> — Glowing Spotlight bottom dock, fluid spring indicators, and touch-friendly sheets</li>
+        <li><b>Flexible Habits &amp; 53-Week Annual Mosaic</b> — Daily, <i>X×/week</i>, and weekday schedules, Streak Freeze rest tokens, per-cell micro-logs &amp; GitHub-style annual mosaic</li>
+        <li><b>Smart Query Views &amp; Automated Review Studio</b> — Dynamic <code>AND/OR</code> saved folders plus Weekly/Monthly digests separated into clean reflection lenses with <i>Save as Journal Note</i></li>
+        <li><b>Subtasks, Custom Kanban &amp; Time-Blocking</b> — Nested subtasks with progress bars, WIP limits, energy/context filters (<code>@desk</code>, <code>@quick-5m</code>), and recurring hourly time-blocks</li>
+        <li><b>Always-On-Top Windows Popups</b> — Floating desktop reminder alerts fire reliably even when minimized to System Tray</li>
       </ul>
     </td>
   </tr>
   <tr>
     <td valign="top" width="50%">
-      <h3>🧠 Active Recall, Knowledge &amp; Soundstage</h3>
+      <h3>🧠 Active Recall &amp; Binaural Focus</h3>
       <ul>
-        <li><b>SM-2 Spaced-Repetition Recall</b> — Turns <code>#flashcard</code> notes &amp; toggles into scheduled daily review queues with Again/Hard/Good/Easy intervals &amp; retention %</li>
-        <li><b>Atmospheric Focus Soundstage</b> — Live breathing timer halo &amp; acoustic waveforms paired with 6 illuminated vertical studio console faders</li>
-        <li><b><code>[[Wiki-Links]]</code> &amp; Knowledge Graph</b> — Connect notes organically and explore live node clusters &amp; backlinks</li>
-        <li><b>Task-Linked Pomodoro</b> — Attach focus sprints to any task to record completed Pomodoros &amp; deep-work minutes</li>
+        <li><b>SM-2 Spaced Repetition + Cloze &amp; Occlusion</b> — Daily queues from <code>#flashcard</code> notes, <code>{{c1::text}}</code> cloze deletions, Image Occlusion masking, Cram Mode &amp; 30-day load forecast</li>
+        <li><b>Binaural Beats &amp; Soundstage Console</b> — Alpha/Theta/Beta waves, 6-channel ambient mixer, custom presets, sleep timer fade-out &amp; distraction counter</li>
+        <li><b>Focus Time Ledger</b> — Tracks deep-work minutes by folder and feeds directly into your Weekly &amp; Monthly Review</li>
+        <li><b>Interactive Release Reel</b> — Open from Settings or <code>Ctrl+K</code> to watch the animated latest-version launch reel or export as <code>.webm</code>, PNG, ZIP, or PDF</li>
       </ul>
     </td>
     <td valign="top" width="50%">
-      <h3>🔒 Offline Vault &amp; Cross-Device Sync</h3>
+      <h3>🔒 Local-First Vault, Sync &amp; Auto-Updates</h3>
       <ul>
-        <li><b>Peer-to-Peer QR &amp; <code>.echovault</code> Transfer</b> — Sync vaults offline between phone, tablet, and desktop via encrypted QR streams &amp; live camera scanning</li>
-        <li><b>100% Offline-First Local Vault</b> — Notes, habits, SRS review progress, Kanban columns, and media persist in IndexedDB &amp; local storage</li>
-        <li><b>Master Vault PIN &amp; AES-GCM-256</b> — SHA-256 PIN lock screen, idle auto-lock, and per-note encryption</li>
-        <li><b>Import &amp; Export Anywhere</b> — Markdown, Obsidian/Notion folders, PDF, ePub 3.0, HTML, Plain Text, and ZIP bundles</li>
+        <li><b>No Account Needed</b> — Notes, habits, SRS decks, Kanban columns, and media persist locally in IndexedDB with one-click <b>Backup</b> in the sidebar</li>
+        <li><b>LAN Peer Sync, QR &amp; <code>.echovault</code></b> — Differential delta sync over local Wi-Fi/hotspot, 3-way conflict resolution, and AES-GCM-256 QR transfer</li>
+        <li><b>Master Vault PIN &amp; Duress PIN</b> — SHA-256 lock screen, idle auto-lock, decoy vault PIN, and per-note AES-GCM-256 encryption</li>
+        <li><b>In-Place GitHub Auto-Updater</b> — Live <i>Update Available</i> banner, progress bar, Auto-check &amp; Auto-download toggles, and seamless in-place upgrades</li>
       </ul>
     </td>
   </tr>
@@ -281,9 +285,8 @@ Designed to replace cluttered subscription apps, EchoFlow unifies:
 | **`Ctrl + S`**              | Save current note, reminder, or draft immediately                    |
 | **`Ctrl + N`**              | Create a new note                                                    |
 | **`Ctrl + F` / `Ctrl + H`** | Open Find &amp; Replace inside the Note Editor                       |
-| **`Ctrl + Shift + Space`**  | Global system-wide Quick Capture hotkey _(Desktop app)_              |
-| **`Ctrl + Shift + N`**      | Toggle floating Quick Scratchpad                                     |
-| **`Esc`**                   | Save &amp; close active Reminder/To-Do modal or sheet                |
+| **`Ctrl + Shift + N`**      | Global system-wide Quick Capture hotkey _(Desktop app)_              |
+| **`Esc`**                   | Save &amp; close active modal, sheet, or Release Reel                |
 
 ### MS Word Formatting (Reminder/To-Do Editor &amp; Notebook Editor)
 
@@ -310,9 +313,36 @@ Designed to replace cluttered subscription apps, EchoFlow unifies:
 ### Windows Desktop App
 
 1. Go to the **[Latest Release](../../releases/latest)**.
-2. Download **`EchoFlow-Setup-3.0.0.exe`** _(standard Windows installer — preserves existing local notes across upgrades)_ or **`EchoFlow-Portable-3.0.0.exe`** _(standalone portable executable)_.
-3. When you click the window `×` button, EchoFlow stays alive quietly in the **Windows System Tray** so scheduled reminder popups keep firing. Right-click the tray icon → **Quit EchoFlow** to exit completely.
+2. Download **`EchoFlow-Setup-3.0.0.exe`** _(recommended — supports automatic in-place updates)_ or **`EchoFlow-Portable-3.0.0.exe`** _(standalone portable executable; auto-update &amp; auto-launch disabled automatically)_.
+3. When you click the window `×` button, EchoFlow stays alive quietly in the **Windows System Tray** so scheduled reminder popups keep firing. Right-click the tray icon → **Check for Updates** or **Quit EchoFlow**.
 4. _(If Windows SmartScreen prompts on first launch, click **More info → Run anyway**.)_
+
+### Automatic Updates (In-Place, Zero Data Loss)
+
+- Installed copies check GitHub Releases automatically on launch, every 30 minutes, and when the window regains focus.
+- Toggle **Auto-check for updates** or **Auto-download updates in background** anytime in **Settings → About → Updates & Auto-Updater**.
+- Updates install directly **over your existing copy** — your notes, habits, Vault PIN, themes, and settings are never deleted.
+
+<details>
+  <summary><b>🛠️ Building &amp; Publishing a New Desktop Release (Maintainers)</b></summary>
+  <br />
+  <ol>
+    <li>Bump <code>"version"</code> in <code>package.json</code> (e.g., <code>3.0.0</code> → <code>3.1.0</code>).</li>
+    <li>Build cleanly with <code>asar: true</code> and lean runtime dependencies:
+      <pre><code>npm run clean &amp;&amp; npm run desktop:exe</code></pre>
+      <sub>On PowerShell, delete <code>dist</code>, <code>release</code>, and <code>electron\server.bundle.cjs</code> first, then run <code>npm run desktop:exe</code>.</sub>
+    </li>
+    <li>On GitHub → <b>Releases → Draft a new release</b>, tag it to match <code>package.json</code> (e.g., <code>v3.1.0</code>), and upload <b>all three required files</b> from <code>release/</code>:
+      <ul>
+        <li><code>EchoFlow-Setup-3.1.0.exe</code></li>
+        <li><code>EchoFlow-Setup-3.1.0.exe.blockmap</code></li>
+        <li><code>latest.yml</code> <i>(required for <code>electron-updater</code> auto-detection)</i></li>
+      </ul>
+      <sub>Optionally attach <code>EchoFlow-Portable-3.1.0.exe</code> for portable users.</sub>
+    </li>
+    <li>Click <b>Publish release</b>. Installed users will see the live <b>Update Available</b> banner automatically.</li>
+  </ol>
+</details>
 
 <h3 id="-android-edition">
   <img src="./public/android-animated.svg" alt="EchoFlow Android Icon" width="26" height="26" align="absmiddle" />
@@ -335,10 +365,11 @@ Every single menu, view, reminder alert, encryption vault, and update in **EchoF
 ## 🧱 Tech Stack
 
 - **Frontend:** React 19, TypeScript, Vite 8, Tailwind CSS v4, Motion, Lucide Icons
-- **Windows Desktop &amp; Local Server:** Electron (`electron/main.cjs` with IPC floating popups, global hotkeys &amp; System Tray), Express (`server.ts`)
-- **Cross-Device Sync &amp; Study:** SM-2 Spaced Repetition, `qrcode`, `jsqr` (camera QR scanner), `.echovault` encrypted snapshots, PWA `share_target`
-- **Audio &amp; Visualization:** Web Audio API (synthesized startup chime, 7 notification alert tones, custom audio &amp; 6-channel ambient mixer), Mermaid, KaTeX
-- **Storage &amp; Security:** Per-user IndexedDB, Local Profile &amp; Habit Storage, Web Crypto API (`AES-GCM-256` &amp; `SHA-256` Vault PIN)
+- **Windows Desktop &amp; Auto-Updater:** Electron (`asar: true`, `electron/main.cjs` with IPC floating popups, global hotkey &amp; System Tray), `electron-updater` (GitHub Releases + live progress events + persisted toggles), embedded Express (`server.ts`)
+- **Cross-Device Sync &amp; Study:** Local LAN Peer Sync (`/api/lan/*`), delta conflict resolver, SM-2 Spaced Repetition (Cloze &amp; Image Occlusion), `qrcode`, `jsqr`, `.echovault` encrypted snapshots, PWA `share_target`
+- **Release Reel &amp; Media:** `motion/react` animated scenes, Canvas `MediaRecorder` `.webm` video exporter, PNG/ZIP/PDF carousel output
+- **Audio &amp; Visualization:** Web Audio API (binaural beats, startup chimes, 7 alert tones, custom audio &amp; 6-channel ambient mixer), Mermaid, KaTeX
+- **Storage &amp; Security:** Per-user IndexedDB, Local Profile &amp; Habit Storage, Web Crypto API (`AES-GCM-256`, `SHA-256` Vault PIN &amp; Duress PIN)
 - **Markdown &amp; Export:** `react-markdown`, `remark-gfm`, `remark-math`, `rehype-katex`, `jspdf`, `jszip`
 - **PWA:** `vite-plugin-pwa` (offline asset caching, Web Share Target &amp; installability)
 

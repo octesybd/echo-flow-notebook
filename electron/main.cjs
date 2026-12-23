@@ -32,9 +32,19 @@ let serverInstance = null;
 let tray = null;
 let isQuitting = false;
 let trayHintShown = false;
+
+// Updater state
+let updaterInitialized = false;
+let checkInFlight = null;
+let isDownloadingUpdate = false;
 let updateDownloaded = false;
 let latestKnownUpdateVersion = "";
-let updaterInitialized = false;
+let lastDownloadPercent = 0;
+let updaterPrefs = {
+  autoCheckUpdates: true,
+  autoDownloadUpdates: true,
+};
+
 let ipcRegistered = false;
 let currentPreloadPath = "";
 let currentPopupPreloadPath = "";
@@ -48,7 +58,7 @@ if (!gotLock) {
   app.exit(0);
 }
 
-// Allow Web Audio chimes and keep reminder timers running reliably in tray/background
+// Keep reminder timers and Web Audio chimes reliable while minimized to tray
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 app.commandLine.appendSwitch("disable-renderer-backgrounding");
 app.commandLine.appendSwitch("disable-background-timer-throttling");
@@ -61,6 +71,40 @@ function isAutoUpdateSupported() {
   return Boolean(
     autoUpdater && app.isPackaged && !process.env.PORTABLE_EXECUTABLE_DIR,
   );
+}
+
+function getUpdaterPrefsPath() {
+  return path.join(app.getPath("userData"), "updater-prefs.json");
+}
+
+function loadUpdaterPrefs() {
+  try {
+    const file = getUpdaterPrefsPath();
+    if (!fs.existsSync(file)) return;
+    const raw = JSON.parse(fs.readFileSync(file, "utf-8"));
+    if (raw && typeof raw === "object") {
+      updaterPrefs = {
+        autoCheckUpdates: raw.autoCheckUpdates !== false,
+        autoDownloadUpdates: raw.autoDownloadUpdates !== false,
+      };
+    }
+  } catch {
+    // Keep defaults if prefs file is unreadable
+  }
+}
+
+function saveUpdaterPrefs() {
+  try {
+    const dir = app.getPath("userData");
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(
+      getUpdaterPrefsPath(),
+      JSON.stringify(updaterPrefs, null, 2),
+      "utf-8",
+    );
+  } catch {
+    // Ignore prefs write errors
+  }
 }
 
 function parseSemver(version) {
@@ -105,6 +149,12 @@ function showMainWindow() {
   if (mainWindow.isMinimized()) mainWindow.restore();
   mainWindow.show();
   mainWindow.focus();
+}
+
+function emitUpdateEvent(payload) {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send("echo:update-event", payload);
+  }
 }
 
 app.on("second-instance", () => {
@@ -209,7 +259,15 @@ function ensurePreloadScripts() {
     "    return () => ipcRenderer.removeListener('echo:quick-capture', listener);",
     "  },",
     "  checkForUpdates: () => ipcRenderer.invoke('echo:check-for-updates'),",
+    "  downloadUpdate: () => ipcRenderer.invoke('echo:download-update'),",
     "  installUpdate: () => ipcRenderer.invoke('echo:install-update'),",
+    "  setUpdaterPrefs: (prefs) => ipcRenderer.invoke('echo:set-updater-prefs', prefs),",
+    "  onUpdateEvent: (cb) => {",
+    "    if (typeof cb !== 'function') return () => {};",
+    "    const listener = (_event, payload) => cb(payload);",
+    "    ipcRenderer.on('echo:update-event', listener);",
+    "    return () => ipcRenderer.removeListener('echo:update-event', listener);",
+    "  },",
     "});",
     "",
   ].join("\n");
@@ -390,31 +448,46 @@ function setupAutoUpdater() {
   if (!isAutoUpdateSupported() || updaterInitialized) return;
   updaterInitialized = true;
 
-  autoUpdater.autoDownload = true;
+  autoUpdater.autoDownload = updaterPrefs.autoDownloadUpdates;
   autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.allowDowngrade = false;
 
-  autoUpdater.on("update-available", (info) => {
-    const version = info && info.version ? String(info.version) : "";
-    if (!isNewerVersion(version, app.getVersion())) return;
-    latestKnownUpdateVersion = version;
-    if (Notification.isSupported()) {
-      new Notification({
-        title: `EchoFlow v${version} Available`,
-        body: "Downloading update in the background. You can install it from Settings → About.",
-        icon: currentIconPath,
-      }).show();
-    }
+  autoUpdater.on("checking-for-update", () => {
+    emitUpdateEvent({ status: "checking" });
   });
 
-  autoUpdater.on("update-downloaded", (info) => {
-    const version = info && info.version ? String(info.version) : "";
-    if (!isNewerVersion(version, app.getVersion())) return;
-    updateDownloaded = true;
+  autoUpdater.on("update-available", (info) => {
+    const version =
+      info && info.version ? String(info.version).replace(/^v/i, "") : "";
+    if (!isNewerVersion(version, app.getVersion())) {
+      emitUpdateEvent({
+        status: "latest",
+        version: app.getVersion(),
+        url: GITHUB_RELEASES_URL,
+      });
+      return;
+    }
+
     latestKnownUpdateVersion = version;
+    if (updaterPrefs.autoDownloadUpdates) {
+      isDownloadingUpdate = true;
+    }
+
+    emitUpdateEvent({
+      status: updaterPrefs.autoDownloadUpdates ? "downloading" : "available",
+      version,
+      percent: updaterPrefs.autoDownloadUpdates
+        ? lastDownloadPercent
+        : undefined,
+      url: GITHUB_RELEASES_URL,
+    });
+
     if (Notification.isSupported()) {
       const note = new Notification({
-        title: `EchoFlow v${version} Ready`,
-        body: "Restart EchoFlow from Settings → About (or quit the app) to finish installing.",
+        title: `EchoFlow v${version} Available`,
+        body: updaterPrefs.autoDownloadUpdates
+          ? "Downloading update in the background. Your notes stay safe."
+          : "Open EchoFlow to download and install this update.",
         icon: currentIconPath,
       });
       note.on("click", showMainWindow);
@@ -422,15 +495,157 @@ function setupAutoUpdater() {
     }
   });
 
-  autoUpdater.on("error", () => {
-    // Fail quietly when offline or rate-limited
+  autoUpdater.on("update-not-available", () => {
+    isDownloadingUpdate = false;
+    emitUpdateEvent({
+      status: "latest",
+      version: app.getVersion(),
+      url: GITHUB_RELEASES_URL,
+    });
   });
 
-  setTimeout(() => {
-    if (isAutoUpdateSupported() && !isQuitting) {
-      autoUpdater.checkForUpdates().catch(() => {});
+  autoUpdater.on("download-progress", (progress) => {
+    isDownloadingUpdate = true;
+    const pct = Math.max(
+      0,
+      Math.min(100, Math.round((progress && progress.percent) || 0)),
+    );
+    lastDownloadPercent = pct;
+    emitUpdateEvent({
+      status: "downloading",
+      version: latestKnownUpdateVersion,
+      percent: pct,
+      url: GITHUB_RELEASES_URL,
+    });
+  });
+
+  autoUpdater.on("update-downloaded", (info) => {
+    const version =
+      info && info.version
+        ? String(info.version).replace(/^v/i, "")
+        : latestKnownUpdateVersion;
+    if (!isNewerVersion(version, app.getVersion())) return;
+
+    isDownloadingUpdate = false;
+    updateDownloaded = true;
+    latestKnownUpdateVersion = version;
+    lastDownloadPercent = 100;
+
+    emitUpdateEvent({
+      status: "downloaded",
+      version,
+      percent: 100,
+      url: GITHUB_RELEASES_URL,
+    });
+
+    if (Notification.isSupported()) {
+      const note = new Notification({
+        title: `EchoFlow v${version} Ready to Install`,
+        body: "Click Restart & Update inside EchoFlow — your notes and PIN are kept.",
+        icon: currentIconPath,
+      });
+      note.on("click", showMainWindow);
+      note.show();
     }
-  }, 5000);
+  });
+
+  autoUpdater.on("error", (err) => {
+    isDownloadingUpdate = false;
+    emitUpdateEvent({
+      status: "error",
+      error:
+        err instanceof Error ? err.message : "Could not check for updates.",
+      url: GITHUB_RELEASES_URL,
+    });
+  });
+}
+
+async function runUpdateCheck({ manual = false } = {}) {
+  if (isPortableBuild) {
+    return {
+      supported: false,
+      isPortable: true,
+      error: "Auto-update is disabled in the portable build.",
+      url: GITHUB_RELEASES_URL,
+    };
+  }
+  if (!isAutoUpdateSupported()) {
+    return {
+      supported: false,
+      error: "Auto-update is only available in the installed desktop app.",
+      url: GITHUB_RELEASES_URL,
+    };
+  }
+
+  setupAutoUpdater();
+
+  if (updateDownloaded && latestKnownUpdateVersion) {
+    return {
+      supported: true,
+      updateAvailable: true,
+      downloaded: true,
+      percent: 100,
+      version: latestKnownUpdateVersion,
+      url: GITHUB_RELEASES_URL,
+    };
+  }
+
+  if (isDownloadingUpdate && latestKnownUpdateVersion) {
+    return {
+      supported: true,
+      updateAvailable: true,
+      downloading: true,
+      percent: lastDownloadPercent,
+      version: latestKnownUpdateVersion,
+      url: GITHUB_RELEASES_URL,
+    };
+  }
+
+  if (checkInFlight) return checkInFlight;
+
+  checkInFlight = (async () => {
+    try {
+      autoUpdater.autoDownload = updaterPrefs.autoDownloadUpdates;
+      const result = await autoUpdater.checkForUpdates();
+      const remoteVersion =
+        result && result.updateInfo && result.updateInfo.version
+          ? String(result.updateInfo.version).replace(/^v/i, "")
+          : "";
+      const hasUpdate = isNewerVersion(remoteVersion, app.getVersion());
+
+      if (hasUpdate) {
+        latestKnownUpdateVersion = remoteVersion;
+      }
+
+      if (manual && !hasUpdate && Notification.isSupported()) {
+        new Notification({
+          title: "EchoFlow is Up to Date",
+          body: `You are running the latest version (v${app.getVersion()}).`,
+          icon: currentIconPath,
+        }).show();
+      }
+
+      return {
+        supported: true,
+        updateAvailable: hasUpdate,
+        downloading: hasUpdate && isDownloadingUpdate,
+        downloaded: hasUpdate && updateDownloaded,
+        percent: hasUpdate ? lastDownloadPercent : undefined,
+        version: remoteVersion || app.getVersion(),
+        url: GITHUB_RELEASES_URL,
+      };
+    } catch (err) {
+      return {
+        supported: false,
+        error: err instanceof Error ? err.message : "Update check failed.",
+        url: GITHUB_RELEASES_URL,
+      };
+    } finally {
+      checkInFlight = null;
+    }
+  })();
+
+  return checkInFlight;
 }
 
 function registerIpcHandlers() {
@@ -555,54 +770,71 @@ function registerIpcHandlers() {
     },
   );
 
-  ipcMain.handle("echo:check-for-updates", async () => {
-    if (isPortableBuild) {
-      return {
-        supported: false,
-        error: "Auto-update is disabled in the portable build.",
-        url: GITHUB_RELEASES_URL,
-      };
+  ipcMain.handle("echo:set-updater-prefs", (_event, prefs) => {
+    if (!prefs || typeof prefs !== "object") return;
+    updaterPrefs = {
+      autoCheckUpdates: prefs.autoCheckUpdates !== false,
+      autoDownloadUpdates: prefs.autoDownloadUpdates !== false,
+    };
+    saveUpdaterPrefs();
+    if (autoUpdater) {
+      autoUpdater.autoDownload = updaterPrefs.autoDownloadUpdates;
     }
+  });
+
+  ipcMain.handle("echo:check-for-updates", async () => {
+    return runUpdateCheck({ manual: false });
+  });
+
+  ipcMain.handle("echo:download-update", async () => {
     if (!isAutoUpdateSupported()) {
       return {
         supported: false,
-        error: "Auto-update is only available in the installed desktop app.",
+        isPortable: isPortableBuild,
+        error: "Auto-download is only available in the installed desktop app.",
         url: GITHUB_RELEASES_URL,
       };
     }
-
-    try {
-      setupAutoUpdater();
-      if (updateDownloaded && latestKnownUpdateVersion) {
-        return {
-          supported: true,
-          updateAvailable: true,
-          downloaded: true,
-          version: latestKnownUpdateVersion,
-          url: GITHUB_RELEASES_URL,
-        };
-      }
-
-      const result = await autoUpdater.checkForUpdates();
-      const remoteVersion =
-        result && result.updateInfo && result.updateInfo.version
-          ? String(result.updateInfo.version)
-          : "";
-      const hasUpdate = isNewerVersion(remoteVersion, app.getVersion());
-
+    if (updateDownloaded) {
       return {
         supported: true,
-        updateAvailable: hasUpdate,
-        downloaded: hasUpdate && updateDownloaded,
-        version: remoteVersion || app.getVersion(),
+        updateAvailable: true,
+        downloaded: true,
+        percent: 100,
+        version: latestKnownUpdateVersion,
+        url: GITHUB_RELEASES_URL,
+      };
+    }
+    try {
+      setupAutoUpdater();
+      if (!isDownloadingUpdate) {
+        isDownloadingUpdate = true;
+        lastDownloadPercent = 0;
+        emitUpdateEvent({
+          status: "downloading",
+          version: latestKnownUpdateVersion,
+          percent: 0,
+          url: GITHUB_RELEASES_URL,
+        });
+        await autoUpdater.downloadUpdate();
+      }
+      return {
+        supported: true,
+        updateAvailable: true,
+        downloading: true,
+        percent: lastDownloadPercent,
+        version: latestKnownUpdateVersion,
         url: GITHUB_RELEASES_URL,
       };
     } catch (err) {
-      return {
-        supported: false,
-        error: err instanceof Error ? err.message : "Update check failed.",
+      isDownloadingUpdate = false;
+      const message = err instanceof Error ? err.message : "Download failed.";
+      emitUpdateEvent({
+        status: "error",
+        error: message,
         url: GITHUB_RELEASES_URL,
-      };
+      });
+      return { supported: false, error: message, url: GITHUB_RELEASES_URL };
     }
   });
 
@@ -614,6 +846,7 @@ function registerIpcHandlers() {
     stopServer();
     setImmediate(() => {
       try {
+        // Installs in-place over the existing copy without deleting user data
         autoUpdater.quitAndInstall(false, true);
       } catch {
         // Ignore quitAndInstall errors
@@ -633,7 +866,7 @@ function createTray() {
     tray = new Tray(icon);
     tray.setToolTip("EchoFlow");
 
-    const menu = Menu.buildFromTemplate([
+    const template = [
       { label: "Open EchoFlow", click: () => showMainWindow() },
       {
         label: "Quick Capture (Ctrl+Shift+N)",
@@ -644,6 +877,19 @@ function createTray() {
           }
         },
       },
+    ];
+
+    if (isAutoUpdateSupported()) {
+      template.push({
+        label: "Check for Updates",
+        click: () => {
+          showMainWindow();
+          void runUpdateCheck({ manual: true });
+        },
+      });
+    }
+
+    template.push(
       { type: "separator" },
       {
         label: "Quit EchoFlow",
@@ -652,9 +898,9 @@ function createTray() {
           app.quit();
         },
       },
-    ]);
+    );
 
-    tray.setContextMenu(menu);
+    tray.setContextMenu(Menu.buildFromTemplate(template));
     tray.on("click", () => showMainWindow());
     tray.on("double-click", () => showMainWindow());
   } catch {
@@ -752,6 +998,7 @@ app.whenReady().then(async () => {
   if (!gotLock) return;
 
   try {
+    loadUpdaterPrefs();
     currentIconPath = resolveIconPath();
     ensurePreloadScripts();
     registerIpcHandlers();
@@ -773,6 +1020,11 @@ app.whenReady().then(async () => {
 
     if (autoUpdater && app.isPackaged && !process.env.PORTABLE_EXECUTABLE_DIR) {
       setupAutoUpdater();
+      setTimeout(() => {
+        if (updaterPrefs.autoCheckUpdates && !isQuitting) {
+          void runUpdateCheck({ manual: false });
+        }
+      }, 4500);
     }
   } catch (err) {
     showFatalAndExit("EchoFlow Failed to Start", err);
