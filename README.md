@@ -43,7 +43,7 @@
         </a>
       </td>
       <td align="left">
-        <b>EchoFlow v3.1.0 — Auto-Updater, Sales Video Studio &amp; Fast Desktop Builds</b><br />
+        <b>EchoFlow v3.1.0 — Auto-Updater, Sales Video Studio &amp; Fast Desktop Builds - Upcoming</b><br />
         <sub>
           Adds the <b>1:52 Animated Sales Video Studio</b> (<code>16:9</code> / <code>9:16</code>, Bangla + English subtitles, <code>.webm</code> &amp; <code>.SRT</code> export, ambient score &amp; live teleprompter), <b>v3.1.0 Interactive Release Reel</b>, <b>Live GitHub Auto-Updater</b> with <i>Auto-check</i> &amp; <i>Auto-download</i> toggles, honest local-first <b>Saved on device · Backup</b> sidebar card, and fast <code>asar: true</code> Windows installer &amp; portable builds. <i>(Android native app: <b>Upcoming</b>.)</i>
         </sub>
