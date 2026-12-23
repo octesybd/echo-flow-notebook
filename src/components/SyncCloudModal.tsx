@@ -164,7 +164,7 @@ export function SyncCloudModal({
               }`}
             >
               <Cloud className="h-3.5 w-3.5" />
-              Cloud Sync & Backup
+              Vault Backup & Sync
             </button>
             <button
               type="button"

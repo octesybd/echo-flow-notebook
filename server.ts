@@ -6,7 +6,7 @@ import http from "http";
 import os from "os";
 import path from "path";
 import { fileURLToPath } from "url";
-import { GoogleGenAI, ThinkingLevel } from "@google/genai";
+import { GoogleGenAI } from "@google/genai";
 
 const serverDir =
   typeof __dirname !== "undefined"
@@ -24,14 +24,30 @@ const isEmbeddedRuntime = Boolean(
   process.env.ECHOFLOW_EMBEDDED || isElectronRuntime,
 );
 
-// Shared Gemini SDK client (server-side only)
-function getGeminiClient(): GoogleGenAI | null {
+// Shared Gemini SDK clients (server-side only; Interactions API)
+function hasConfiguredGeminiKey(): boolean {
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey || apiKey === "MY_GEMINI_API_KEY") {
-    return null;
-  }
+  return Boolean(apiKey && apiKey.trim() && apiKey !== "MY_GEMINI_API_KEY");
+}
+
+function getGeminiClient(): GoogleGenAI | null {
+  if (!hasConfiguredGeminiKey()) return null;
   return new GoogleGenAI({
-    apiKey,
+    apiKey: process.env.GEMINI_API_KEY,
+    httpOptions: {
+      headers: {
+        "User-Agent": "aistudio-build",
+      },
+    },
+  });
+}
+
+// Dedicated v1beta client for audio transcription (gemini-3.5-transcribe)
+function getAudioGeminiClient(): GoogleGenAI | null {
+  if (!hasConfiguredGeminiKey()) return null;
+  return new GoogleGenAI({
+    apiKey: process.env.GEMINI_API_KEY,
+    apiVersion: "v1beta",
     httpOptions: {
       headers: {
         "User-Agent": "aistudio-build",
@@ -248,7 +264,7 @@ function formatGeminiError(err: unknown): { status: number; message: string } {
     return {
       status: 403,
       message:
-        "API access denied or key invalid. Please check or select a valid API key in Settings > Secrets.",
+        "API access denied or key invalid. Check GEMINI_API_KEY in the host workspace Secrets panel (outside EchoFlow) or your server .env file.",
     };
   }
   if (
@@ -259,7 +275,7 @@ function formatGeminiError(err: unknown): { status: number; message: string } {
     return {
       status: 429,
       message:
-        "Quota reached or billing required for gemini-4-carbon. Select a billing-enabled API key in Settings > Secrets to use high-thinking mode.",
+        "API quota reached. Wait a moment or update GEMINI_API_KEY in the host workspace Secrets panel (outside EchoFlow) or your server .env file.",
     };
   }
   if (lower.includes("not_found") || lower.includes("404")) {
@@ -289,11 +305,9 @@ export async function startEchoFlowServer(
   app.post("/api/auth/signup", async (req, res) => {
     const ip = req.ip || "unknown";
     if (!checkAuthRateLimit(ip)) {
-      res
-        .status(429)
-        .json({
-          error: "Too many attempts. Please wait a few minutes and try again.",
-        });
+      res.status(429).json({
+        error: "Too many attempts. Please wait a few minutes and try again.",
+      });
       return;
     }
 
@@ -324,11 +338,9 @@ export async function startEchoFlowServer(
 
     const users = readUsers();
     if (users.some((u) => u.email === emailRaw)) {
-      res
-        .status(409)
-        .json({
-          error: "An account with this email already exists. Try signing in.",
-        });
+      res.status(409).json({
+        error: "An account with this email already exists. Try signing in.",
+      });
       return;
     }
 
@@ -355,11 +367,9 @@ export async function startEchoFlowServer(
   app.post("/api/auth/login", async (req, res) => {
     const ip = req.ip || "unknown";
     if (!checkAuthRateLimit(ip)) {
-      res
-        .status(429)
-        .json({
-          error: "Too many attempts. Please wait a few minutes and try again.",
-        });
+      res.status(429).json({
+        error: "Too many attempts. Please wait a few minutes and try again.",
+      });
       return;
     }
 
@@ -474,7 +484,16 @@ export async function startEchoFlowServer(
     });
   });
 
-  // Deep Thinking Mode via gemini-4-carbon with ThinkingLevel.HIGH (no maxOutputTokens)
+  // Non-sensitive AI availability probe for EchoChatbot / Deep Think UI
+  app.get("/api/ai/status", (_req, res) => {
+    res.json({
+      configured: hasConfiguredGeminiKey(),
+      model: "gemini-helium",
+      transcribeModel: "gemini-3.5-transcribe",
+    });
+  });
+
+  // Deep Thinking Mode via Interactions API (gemini-helium, thinking_level: 'high')
   app.post("/api/ai/think", async (req, res) => {
     try {
       const prompt =
@@ -491,12 +510,9 @@ export async function startEchoFlowServer(
           : "";
 
       if (!prompt) {
-        res
-          .status(400)
-          .json({
-            error:
-              "Please provide a question or instruction for deep thinking.",
-          });
+        res.status(400).json({
+          error: "Please provide a question or instruction for deep thinking.",
+        });
         return;
       }
 
@@ -504,7 +520,7 @@ export async function startEchoFlowServer(
       if (!ai) {
         res.status(503).json({
           error:
-            "Gemini API key is not configured. Open Settings > Secrets to attach an API key for deep thinking.",
+            "Gemini API key is not configured on the server yet. Set GEMINI_API_KEY in your host Secrets panel (outside EchoFlow) or server .env file — or switch to Local Ollama in the top bar for 100% offline chat.",
         });
         return;
       }
@@ -526,23 +542,22 @@ export async function startEchoFlowServer(
           ? `${contextBlocks.join("\n\n---\n\n")}\n\n---\n\nUSER REQUEST:\n${prompt}`
           : prompt;
 
-      const response = await ai.models.generateContent({
-        model: "gemini-4-carbon",
-        contents: fullPrompt,
-        config: {
-          systemInstruction:
-            "You are a rigorous analytical writing partner inside EchoFlow (Powered by Octesy). Reason deeply and thoroughly about the user’s notes and complex questions. Respond in clean, well-structured Markdown with clear headings, actionable insights, and zero filler.",
-          thinkingConfig: {
-            thinkingLevel: ThinkingLevel.HIGH,
-          },
+      const interaction = await ai.interactions.create({
+        model: "gemini-helium",
+        input: fullPrompt,
+        system_instruction:
+          "You are a rigorous analytical writing partner inside EchoFlow (Powered by Octesy). Reason deeply and thoroughly about the user’s notes and complex questions. Respond in clean, well-structured Markdown with clear headings, actionable insights, and zero filler.",
+        generation_config: {
+          thinking_level: "high",
         },
+        store: false,
       });
 
-      const text = response.text ?? "";
+      const text = interaction.output_text ?? "";
       res.json({
         text,
-        model: "gemini-4-carbon",
-        thinkingLevel: "HIGH",
+        model: "gemini-helium",
+        thinkingLevel: "high",
       });
     } catch (err) {
       const formatted = formatGeminiError(err);
@@ -550,7 +565,107 @@ export async function startEchoFlowServer(
     }
   });
 
-  // Audio transcription via gemini-3.5-transcribe
+  // Streaming EchoChatbot endpoint via Interactions API (SSE)
+  app.post("/api/ai/chat", async (req, res) => {
+    const rawMessages: unknown[] = Array.isArray(req.body?.messages)
+      ? req.body.messages
+      : [];
+    const context =
+      typeof req.body?.context === "string"
+        ? req.body.context.slice(0, 24000)
+        : "";
+    const lang = typeof req.body?.lang === "string" ? req.body.lang : "en";
+
+    const messages = rawMessages
+      .filter(
+        (m: unknown): m is { role: "user" | "assistant"; content: string } =>
+          Boolean(m) &&
+          typeof m === "object" &&
+          ((m as { role?: string }).role === "user" ||
+            (m as { role?: string }).role === "assistant") &&
+          typeof (m as { content?: unknown }).content === "string" &&
+          (m as { content: string }).content.trim().length > 0,
+      )
+      .slice(-16);
+
+    if (messages.length === 0) {
+      res.status(400).json({ error: "Please send a message to EchoChatbot." });
+      return;
+    }
+
+    const ai = getGeminiClient();
+    if (!ai) {
+      res.status(503).json({
+        error:
+          "Gemini API key is not configured on the server yet. Set GEMINI_API_KEY in your host Secrets panel (outside EchoFlow) or server .env file — or switch to Local Ollama for 100% offline chat.",
+      });
+      return;
+    }
+
+    const langLine =
+      lang === "bn"
+        ? "Respond primarily in natural Bangla (keeping technical terms in English when clearer)."
+        : lang === "bilingual"
+          ? "Give crisp English bullets followed by a concise Bangla summary."
+          : "Respond clearly in English.";
+
+    const systemInstruction = [
+      "You are EchoChatbot, a calm, note-aware personal knowledge assistant inside EchoFlow (Powered by Octesy).",
+      "Cite referenced note titles naturally as [[Note Title]] when you draw from the provided workspace context.",
+      "Never invent facts about notes that were not provided. Format answers cleanly in Markdown.",
+      langLine,
+      context
+        ? `\n\nWORKSPACE CONTEXT (unencrypted notes only):\n${context}`
+        : "",
+    ].join(" ");
+
+    const transcript = messages
+      .map(
+        (m) =>
+          `${m.role === "user" ? "User" : "Assistant"}: ${m.content.slice(0, 4000)}`,
+      )
+      .join("\n\n");
+
+    res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+    res.setHeader("Cache-Control", "no-cache, no-transform");
+    res.setHeader("Connection", "keep-alive");
+    res.flushHeaders?.();
+
+    const writeEvent = (payload: Record<string, unknown>) => {
+      if (!res.writableEnded) {
+        res.write(`data: ${JSON.stringify(payload)}\n\n`);
+      }
+    };
+
+    try {
+      const stream = await ai.interactions.create({
+        model: "gemini-helium",
+        input: transcript,
+        system_instruction: systemInstruction,
+        stream: true,
+        store: false,
+      });
+
+      for await (const event of stream) {
+        if (res.writableEnded) break;
+        if (
+          event.event_type === "step.delta" &&
+          event.delta.type === "text" &&
+          event.delta.text
+        ) {
+          writeEvent({ delta: event.delta.text });
+        }
+      }
+      writeEvent({ done: true });
+    } catch (err) {
+      const formatted = formatGeminiError(err);
+      writeEvent({ error: formatted.message, done: true });
+    } finally {
+      if (!res.writableEnded) res.end();
+    }
+  });
+
+  // Audio transcription via Interactions API (gemini-3.5-transcribe on v1beta)
   app.post("/api/ai/transcribe", async (req, res) => {
     try {
       const audioBase64 =
@@ -565,33 +680,32 @@ export async function startEchoFlowServer(
         return;
       }
 
-      const ai = getGeminiClient();
-      if (!ai) {
+      const audioAi = getAudioGeminiClient();
+      if (!audioAi) {
         res.status(503).json({
           error:
-            "Gemini API key is not configured. You can still use live browser dictation or add a key in Settings > Secrets.",
+            "Gemini API key is not configured on the server yet. Set GEMINI_API_KEY in your host Secrets panel (outside EchoFlow) or server .env file for studio audio transcription, or use live browser dictation.",
         });
         return;
       }
 
-      const response = await ai.models.generateContent({
+      const interaction = await audioAi.interactions.create({
         model: "gemini-3.5-transcribe",
-        contents: {
-          parts: [
-            {
-              inlineData: {
-                mimeType,
-                data: audioBase64,
-              },
-            },
-            {
-              text: "Transcribe this audio accurately with natural punctuation and clean paragraph breaks. Return only the transcription text.",
-            },
-          ],
-        },
+        input: [
+          {
+            type: "audio",
+            mime_type: mimeType,
+            data: audioBase64,
+          },
+          {
+            type: "text",
+            text: "Transcribe this audio accurately with natural punctuation and clean paragraph breaks. Return only the transcription text.",
+          },
+        ],
+        store: false,
       });
 
-      res.json({ text: (response.text ?? "").trim() });
+      res.json({ text: (interaction.output_text ?? "").trim() });
     } catch (err) {
       const formatted = formatGeminiError(err);
       res.status(formatted.status).json({ error: formatted.message });

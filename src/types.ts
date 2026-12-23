@@ -92,6 +92,7 @@ export type BlockType =
   | "table"
   | "database"
   | "embed"
+  | "canvasEmbed"
   | "subpage"
   | "ai";
 
@@ -113,6 +114,7 @@ export interface ModularBlock {
   level?: 1 | 2 | 3;
   calloutTone?: "amber" | "emerald" | "cobalt" | "rose";
   embedNoteId?: string;
+  embedCanvasId?: string;
   subpageId?: string;
   dbRows?: DatabaseRow[];
   dbView?: "table" | "board" | "gallery";
@@ -133,7 +135,9 @@ export interface SmartViewRule {
     | "status"
     | "contextTag"
     | "updatedWithinDays"
-    | "textContains";
+    | "dateRange"
+    | "textContains"
+    | "textRegex";
   value: string;
 }
 
@@ -143,6 +147,7 @@ export interface SmartView {
   colorHex: string;
   matchMode: "all" | "any";
   rules: SmartViewRule[];
+  pinnedChip?: boolean;
   createdAt: number;
 }
 
@@ -252,6 +257,7 @@ export interface CustomMixPreset {
 export interface FocusLogEntry {
   id: string;
   taskId?: string | null;
+  noteId?: string | null;
   taskTitle?: string;
   folder: string;
   intention?: string;

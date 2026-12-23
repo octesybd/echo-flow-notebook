@@ -364,7 +364,8 @@ export function CommandPalette({
       },
       {
         id: "think",
-        label: "Open Deep Think",
+        label: "Open EchoChatbot & Deep Think",
+        hint: "Ctrl+J",
         group: "Actions",
         icon: Brain,
         run: onOpenThink,
@@ -374,7 +375,7 @@ export function CommandPalette({
             {
               id: "release-carousel",
               label: `Open EchoFlow v${LATEST_RELEASE_VERSION} Interactive Release Reel`,
-              hint: "Video, ZIP & PDF",
+              hint: "2:00 Video, ZIP & PDF",
               group: "Actions" as const,
               icon: Sparkles,
               run: onOpenReleaseCarousel,

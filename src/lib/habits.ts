@@ -8,6 +8,7 @@ export interface HabitItem {
   frequency?: HabitFrequency;
   weeklyTarget?: number; // e.g., 4x per week
   weekdays?: number[]; // 0=Sun .. 6=Sat
+  reminderTime?: string; // optional HH:MM daily reminder respecting quiet hours
 }
 
 export interface HabitStore {
@@ -275,6 +276,45 @@ export function addCustomHabit(
   };
   saveHabitStore(nextStore);
   return nextStore;
+}
+
+export function setHabitReminderTime(
+  store: HabitStore,
+  habitId: string,
+  reminderTime: string,
+): HabitStore {
+  const clean = /^([01]\d|2[0-3]):[0-5]\d$/.test(reminderTime.trim())
+    ? reminderTime.trim()
+    : "";
+  const nextStore: HabitStore = {
+    ...store,
+    habits: store.habits.map((h) =>
+      h.id === habitId ? { ...h, reminderTime: clean || undefined } : h,
+    ),
+  };
+  saveHabitStore(nextStore);
+  return nextStore;
+}
+
+/** Returns true when current local time falls inside [startHHMM, endHHMM). Handles overnight spans like 22:00–07:00. */
+export function isWithinQuietHours(
+  enabled: boolean | undefined,
+  startHHMM = "22:00",
+  endHHMM = "07:00",
+  now = new Date(),
+): boolean {
+  if (!enabled) return false;
+  const toMins = (hhmm: string) => {
+    const [h, m] = hhmm.split(":").map((n) => parseInt(n, 10));
+    if (!Number.isFinite(h) || !Number.isFinite(m)) return -1;
+    return h * 60 + m;
+  };
+  const start = toMins(startHHMM);
+  const end = toMins(endHHMM);
+  if (start < 0 || end < 0 || start === end) return false;
+  const cur = now.getHours() * 60 + now.getMinutes();
+  if (start < end) return cur >= start && cur < end;
+  return cur >= start || cur < end;
 }
 
 export function deleteCustomHabit(

@@ -95,11 +95,14 @@ import {
   formatHabitDayKey,
   loadHabitStore,
   setHabitNote,
+  setHabitReminderTime,
+  isWithinQuietHours,
   toggleHabitCompletion,
   toggleHabitFreezeDay,
   type HabitFrequency,
   type HabitStore,
 } from "./lib/habits";
+import type { StarterVaultPack } from "./lib/starterPacks";
 import { parseNaturalReminderInput } from "./lib/naturalDate";
 import {
   consumeIncomingWebShare,
@@ -147,6 +150,8 @@ import {
   evaluateSmartView,
 } from "./components/SmartViewsModal";
 import { WeeklyReviewModal } from "./components/WeeklyReviewModal";
+import { DailyBriefView } from "./components/DailyBriefView";
+import { VoiceCaptureModal } from "./components/VoiceCaptureModal";
 import {
   DEFAULT_GITHUB_REPO,
   checkDesktopUpdates,
@@ -176,11 +181,12 @@ import {
   saveLocalProfile,
   type LocalProfile,
 } from "./lib/profile";
+import { LATEST_RELEASE_VERSION } from "./lib/carouselRenderer";
 
-const APP_VERSION =
-  typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "1.0.0";
+const APP_VERSION = LATEST_RELEASE_VERSION;
 
 type NavFilter =
+  | "brief"
   | "all"
   | "drafts"
   | "pinned"
@@ -340,15 +346,29 @@ export default function App() {
   }>({ open: false, initial: null });
   const [showSupportModal, setShowSupportModal] = useState(false);
   const [showReleaseCarousel, setShowReleaseCarousel] = useState(false);
+  const [showVoiceModal, setShowVoiceModal] = useState(false);
+  const [showChangelogInBanner, setShowChangelogInBanner] = useState(false);
+  const [toolsExpanded, setToolsExpanded] = useState<boolean>(() => {
+    try {
+      const saved = window.localStorage.getItem(
+        "echoflow_sidebar_tools_open_v1",
+      );
+      return saved === null ? true : saved === "1";
+    } catch {
+      return true;
+    }
+  });
   const [liveUpdate, setLiveUpdate] = useState<{
     status: "available" | "downloading" | "downloaded";
     version: string;
     percent?: number;
     url?: string;
+    notes?: string;
     canAutoInstall: boolean;
   } | null>(null);
   const [updateBannerDismissed, setUpdateBannerDismissed] = useState(false);
   const lastUpdateCheckRef = useRef(0);
+  const notifiedHabitKeysRef = useRef<Set<string>>(new Set());
   const [activeReminderPopups, setActiveReminderPopups] = useState<
     ActiveReminderPopup[]
   >([]);
@@ -978,6 +998,20 @@ export default function App() {
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setShowCommandPalette((v) => !v);
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "j") {
+        e.preventDefault();
+        setThinkTarget((prev) =>
+          prev
+            ? null
+            : editingNote
+              ? {
+                  note: editingNote,
+                  content: editingNote.isEncrypted
+                    ? (decryptedMap[editingNote.id] ?? "")
+                    : editingNote.content,
+                }
+              : { note: null, content: "" },
+        );
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "n") {
         e.preventDefault();
         void handleCreateNote(
@@ -991,6 +1025,56 @@ export default function App() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
+
+  // Habit daily reminders (respects Quiet Hours & active Focus timer DND)
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (vaultLocked || timerRunning) return;
+      const now = new Date();
+      if (
+        isWithinQuietHours(
+          localProfile.quietHoursEnabled,
+          localProfile.quietHoursStart,
+          localProfile.quietHoursEnd,
+          now,
+        )
+      ) {
+        return;
+      }
+      const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      const dayKey = formatHabitDayKey(now);
+      const doneIds = new Set(habitStore.completions[dayKey] ?? []);
+      for (const h of habitStore.habits) {
+        if (!h.reminderTime || h.reminderTime !== hhmm || doneIds.has(h.id))
+          continue;
+        const notifyKey = `${dayKey}:${h.id}:${hhmm}`;
+        if (notifiedHabitKeysRef.current.has(notifyKey)) continue;
+        notifiedHabitKeysRef.current.add(notifyKey);
+        notify(`Habit reminder: ${h.label}`);
+        try {
+          if (
+            typeof Notification !== "undefined" &&
+            Notification.permission === "granted"
+          ) {
+            new Notification("EchoFlow Habit Reminder", {
+              body: `Time for: ${h.label}`,
+            });
+          }
+        } catch {
+          // ignore notification API errors
+        }
+      }
+    }, 30_000);
+    return () => window.clearInterval(id);
+  }, [
+    vaultLocked,
+    timerRunning,
+    habitStore,
+    localProfile.quietHoursEnabled,
+    localProfile.quietHoursStart,
+    localProfile.quietHoursEnd,
+    notify,
+  ]);
 
   // Inactivity auto-lock timer when Master Vault PIN is enabled
   useEffect(() => {
@@ -1299,7 +1383,16 @@ export default function App() {
     content = "",
     asDraft = false,
     extraFields?: Partial<
-      Pick<Note, "boardStatus" | "dueAt" | "recurrence" | "tags">
+      Pick<
+        Note,
+        | "boardStatus"
+        | "dueAt"
+        | "recurrence"
+        | "tags"
+        | "color"
+        | "font"
+        | "wordGoal"
+      >
     >,
   ) => {
     const matchedFolder = folders.find((f) => f.name === category);
@@ -1321,16 +1414,18 @@ export default function App() {
       category,
       tags: extraFields?.tags ?? [],
       color:
+        extraFields?.color ??
         colorFilter ??
         matchedFolder?.color ??
         (category === "Ideas"
           ? localProfile.defaultNoteColor
           : paletteByCategory[category]) ??
         localProfile.defaultNoteColor,
-      font: localProfile.defaultEditorFont ?? "sans",
+      font: extraFields?.font ?? localProfile.defaultEditorFont ?? "sans",
       fontSize: localProfile.defaultEditorFontSize ?? 16,
       lineHeight: 1.72,
       paperTexture: localProfile.defaultPaperTexture ?? "minimal",
+      wordGoal: extraFields?.wordGoal,
       pinned: false,
       archived: false,
       isDraft: asDraft,
@@ -2403,6 +2498,7 @@ export default function App() {
     const ledgerEntry: FocusLogEntry = {
       id: `flog-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       taskId: targetTask?.id ?? null,
+      noteId: targetTask?.id ?? editingNoteId ?? null,
       taskTitle: targetTask?.title,
       folder: targetTask?.category || "General",
       intention: sessionIntention.trim() || undefined,
@@ -2757,6 +2853,7 @@ export default function App() {
         const data = (await response.json()) as {
           tag_name?: string;
           html_url?: string;
+          body?: string;
         };
         const remoteVer = (data.tag_name ?? "").replace(/^v/i, "");
         if (remoteVer && isNewerVersion(remoteVer, APP_VERSION) && !cancelled) {
@@ -2767,6 +2864,10 @@ export default function App() {
               version: remoteVer,
               url:
                 data.html_url || `https://github.com/${repo}/releases/latest`,
+              notes:
+                typeof data.body === "string"
+                  ? data.body.trim().slice(0, 700)
+                  : undefined,
               canAutoInstall: false,
             };
           });
@@ -3592,6 +3693,12 @@ export default function App() {
               {(
                 [
                   {
+                    id: "brief" as NavFilter,
+                    label: "Daily Brief",
+                    icon: Sun,
+                    count: 0,
+                  },
+                  {
                     id: "all" as NavFilter,
                     label: "All Notes",
                     icon: Layers,
@@ -4066,144 +4173,186 @@ export default function App() {
               </div>
             </div>
 
-            {/* Studio Tools */}
+            {/* Collapsible Studio Tools */}
             <div className="pt-3 border-t border-black/8 dark:border-white/8 space-y-1">
               <button
                 type="button"
                 onClick={() => {
-                  setShowTemplates(true);
-                  setMobileMenuOpen(false);
+                  setToolsExpanded((v) => {
+                    const next = !v;
+                    try {
+                      window.localStorage.setItem(
+                        "echoflow_sidebar_tools_open_v1",
+                        next ? "1" : "0",
+                      );
+                    } catch {
+                      // ignore
+                    }
+                    return next;
+                  });
                 }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
+                className="w-full flex items-center justify-between px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B7280] dark:text-[#7E8796] hover:text-[#14161A] dark:hover:text-white cursor-pointer"
               >
-                <Sparkles className="h-4 w-4 shrink-0 text-[#E5A235]" />
-                <span className="truncate">Templates</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  handleOpenGlobalFlashcards();
-                  setMobileMenuOpen(false);
-                }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
-              >
-                <GraduationCap className="h-4 w-4 shrink-0 opacity-80" />
-                <span className="truncate">Study Flashcards</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setShowScratchpad((v) => !v);
-                  setMobileMenuOpen(false);
-                }}
-                className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
-              >
-                <span className="flex items-center gap-2.5 truncate">
-                  <StickyNote className="h-4 w-4 shrink-0 opacity-80" />
-                  <span className="truncate">Scratchpad</span>
-                </span>
-                {scratchpad.trim() && (
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#E5A235]" />
+                <span>Tools &amp; Studio</span>
+                {toolsExpanded ? (
+                  <ChevronDown className="h-3.5 w-3.5" />
+                ) : (
+                  <ChevronRight className="h-3.5 w-3.5" />
                 )}
               </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setShowImportModal(true);
-                  setMobileMenuOpen(false);
-                }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
-              >
-                <FolderInput className="h-4 w-4 shrink-0 opacity-80" />
-                <span className="truncate">Import Markdown</span>
-              </button>
+              {toolsExpanded && (
+                <div className="space-y-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowTemplates(true);
+                      setMobileMenuOpen(false);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
+                  >
+                    <Sparkles className="h-4 w-4 shrink-0 text-[#E5A235]" />
+                    <span className="truncate">Templates &amp; Packs</span>
+                  </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setWebClipperData({ open: true, initial: null });
-                  setMobileMenuOpen(false);
-                }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
-              >
-                <ClipboardPaste className="h-4 w-4 shrink-0 opacity-80" />
-                <span className="truncate">Web &amp; Text Clipper</span>
-              </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowVoiceModal(true);
+                      setMobileMenuOpen(false);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
+                  >
+                    <Mic className="h-4 w-4 shrink-0 text-[#E5A235]" />
+                    <span className="truncate">Voice Note Studio</span>
+                  </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setShowVaultTransfer(true);
-                  setMobileMenuOpen(false);
-                }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
-              >
-                <QrCode className="h-4 w-4 shrink-0 opacity-80" />
-                <span className="truncate">QR &amp; .echovault Sync</span>
-              </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleOpenGlobalFlashcards();
+                      setMobileMenuOpen(false);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
+                  >
+                    <GraduationCap className="h-4 w-4 shrink-0 opacity-80" />
+                    <span className="truncate">Study Flashcards</span>
+                  </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setShowSoundscapes(true);
-                  setMobileMenuOpen(false);
-                }}
-                className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
-              >
-                <span className="flex items-center gap-2.5 truncate">
-                  <Headphones
-                    className={`h-4 w-4 shrink-0 ${audioPlaying ? "text-[#E5A235]" : ""}`}
-                  />
-                  <span className="truncate">Focus & Audio</span>
-                </span>
-                {timerRunning && (
-                  <span className="font-mono tabular-nums text-xs text-[#E5A235]">
-                    {formatClock(timerSeconds)}
-                  </span>
-                )}
-              </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowScratchpad((v) => !v);
+                      setMobileMenuOpen(false);
+                    }}
+                    className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2.5 truncate">
+                      <StickyNote className="h-4 w-4 shrink-0 opacity-80" />
+                      <span className="truncate">Scratchpad</span>
+                    </span>
+                    {scratchpad.trim() && (
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#E5A235]" />
+                    )}
+                  </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setThinkTarget({ note: null, content: "" });
-                  setMobileMenuOpen(false);
-                }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
-              >
-                <Brain className="h-4 w-4 shrink-0 text-[#E5A235]" />
-                <span className="truncate">Deep Think</span>
-              </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowImportModal(true);
+                      setMobileMenuOpen(false);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
+                  >
+                    <FolderInput className="h-4 w-4 shrink-0 opacity-80" />
+                    <span className="truncate">Import Markdown</span>
+                  </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setShowSyncModal(true);
-                  setMobileMenuOpen(false);
-                }}
-                className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
-              >
-                <span className="flex items-center gap-2.5 truncate">
-                  {isOnline ? (
-                    <Cloud className="h-4 w-4 shrink-0 text-emerald-500" />
-                  ) : (
-                    <CloudOff className="h-4 w-4 shrink-0 text-amber-500" />
-                  )}
-                  <span className="truncate">
-                    {isOnline ? "Cloud Sync" : "Offline Mode"}
-                  </span>
-                </span>
-                {pendingCount > 0 && (
-                  <span className="text-xs font-mono tabular-nums text-amber-500">
-                    {pendingCount}
-                  </span>
-                )}
-              </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setWebClipperData({ open: true, initial: null });
+                      setMobileMenuOpen(false);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
+                  >
+                    <ClipboardPaste className="h-4 w-4 shrink-0 opacity-80" />
+                    <span className="truncate">Web &amp; Text Clipper</span>
+                  </button>
 
-              <PWAInstallButton onNotify={notify} />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowVaultTransfer(true);
+                      setMobileMenuOpen(false);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
+                  >
+                    <QrCode className="h-4 w-4 shrink-0 opacity-80" />
+                    <span className="truncate">QR &amp; .echovault Sync</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowSoundscapes(true);
+                      setMobileMenuOpen(false);
+                    }}
+                    className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2.5 truncate">
+                      <Headphones
+                        className={`h-4 w-4 shrink-0 ${audioPlaying ? "text-[#E5A235]" : ""}`}
+                      />
+                      <span className="truncate">Focus &amp; Audio</span>
+                    </span>
+                    {timerRunning && (
+                      <span className="font-mono tabular-nums text-xs text-[#E5A235]">
+                        {formatClock(timerSeconds)}
+                      </span>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setThinkTarget({ note: null, content: "" });
+                      setMobileMenuOpen(false);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
+                  >
+                    <Brain className="h-4 w-4 shrink-0 text-[#E5A235]" />
+                    <span className="truncate">EchoChatbot &amp; Think</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowSyncModal(true);
+                      setMobileMenuOpen(false);
+                    }}
+                    className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm text-[#525866] dark:text-[#9BA3B0] hover:bg-black/4 dark:hover:bg-white/5 hover:text-[#14161A] dark:hover:text-white transition-colors cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2.5 truncate">
+                      {isOnline ? (
+                        <Cloud className="h-4 w-4 shrink-0 text-[#6B7280] dark:text-[#8E96A4]" />
+                      ) : (
+                        <CloudOff className="h-4 w-4 shrink-0 text-amber-500" />
+                      )}
+                      <span className="truncate">
+                        {isOnline ? "Vault & Palettes" : "Offline Mode"}
+                      </span>
+                    </span>
+                    {pendingCount > 0 && (
+                      <span className="text-xs font-mono tabular-nums text-amber-500">
+                        {pendingCount}
+                      </span>
+                    )}
+                  </button>
+
+                  <PWAInstallButton onNotify={notify} />
+                </div>
+              )}
             </div>
 
             {/* Quiet Daily Writing Streak & Goal */}
@@ -4429,6 +4578,15 @@ export default function App() {
                           Get v{liveUpdate.version}
                         </a>
                       )}
+                    {liveUpdate.notes && (
+                      <button
+                        type="button"
+                        onClick={() => setShowChangelogInBanner((v) => !v)}
+                        className="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-amber-500/35 hover:bg-amber-500/15 cursor-pointer whitespace-nowrap"
+                      >
+                        {showChangelogInBanner ? "Hide Notes" : "What's new"}
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => setUpdateBannerDismissed(true)}
@@ -4438,6 +4596,11 @@ export default function App() {
                       <X className="h-3.5 w-3.5" />
                     </button>
                   </div>
+                  {showChangelogInBanner && liveUpdate.notes && (
+                    <div className="w-full pt-2 mt-1 border-t border-amber-500/20 text-[11px] whitespace-pre-wrap max-h-32 overflow-y-auto opacity-85">
+                      {liveUpdate.notes}
+                    </div>
+                  )}
                   {liveUpdate.status === "downloading" && (
                     <div className="absolute inset-x-0 bottom-0 h-0.5 bg-amber-500/20">
                       <div
@@ -5266,6 +5429,45 @@ export default function App() {
                     </div>
                   )}
 
+                  {/* Pinned Smart View Quick-Filter Chips */}
+                  {(localProfile.smartViews ?? []).some(
+                    (sv) => sv.pinnedChip,
+                  ) &&
+                    navFilter !== "brief" &&
+                    navFilter !== "habits" && (
+                      <div className="mb-4 flex flex-wrap items-center gap-1.5">
+                        {(localProfile.smartViews ?? [])
+                          .filter((sv) => sv.pinnedChip)
+                          .map((sv) => {
+                            const key: NavFilter = `smart:${sv.id}`;
+                            const active = navFilter === key;
+                            return (
+                              <button
+                                key={sv.id}
+                                type="button"
+                                onClick={() =>
+                                  setNavFilter(active ? "all" : key)
+                                }
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer ${
+                                  active
+                                    ? "border-amber-500/60 bg-amber-500/15 text-amber-600 dark:text-amber-300"
+                                    : "border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/8 opacity-80 hover:opacity-100"
+                                }`}
+                              >
+                                <span
+                                  className="h-2 w-2 rounded-full"
+                                  style={{ backgroundColor: sv.colorHex }}
+                                />
+                                <span>{sv.name}</span>
+                                <span className="opacity-60 tabular-nums">
+                                  {evaluateSmartView(sv, notes).length}
+                                </span>
+                              </button>
+                            );
+                          })}
+                      </div>
+                    )}
+
                   {/* Trash 30-day notice */}
                   {navFilter === "trash" && trashCount > 0 && (
                     <p className="mb-6 text-xs text-[#6B7280] dark:text-[#8E96A4]">
@@ -5448,6 +5650,37 @@ export default function App() {
                       onTestPopup={handleTestReminderPopup}
                       onNotify={notify}
                     />
+                  ) : navFilter === "brief" ? (
+                    <DailyBriefView
+                      displayName={localProfile.displayName}
+                      notes={liveNotes}
+                      decryptedMap={decryptedMap}
+                      habitStore={habitStore}
+                      focusLog={focusLog}
+                      todayWords={todayWords}
+                      dailyWordGoal={dailyWordGoal}
+                      onToggleHabit={handleToggleHabit}
+                      onToggleTaskDone={(task) =>
+                        void commitNote(
+                          {
+                            ...task,
+                            reminderDone: !task.reminderDone,
+                            completedAt: !task.reminderDone
+                              ? Date.now()
+                              : undefined,
+                            updatedAt: Date.now(),
+                            dirty: true,
+                          },
+                          true,
+                        )
+                      }
+                      onOpenNote={(n) => openNoteTab(n.id)}
+                      onOpenFlashcards={handleOpenGlobalFlashcards}
+                      onOpenFocus={() => setShowSoundscapes(true)}
+                      onNewNote={() =>
+                        void handleCreateNote("Ideas", "", "", false)
+                      }
+                    />
                   ) : navFilter === "habits" ? (
                     <HabitTrackerView
                       habitStore={habitStore}
@@ -5456,6 +5689,27 @@ export default function App() {
                       onDeleteHabit={handleDeleteHabit}
                       onToggleFreeze={handleToggleHabitFreeze}
                       onSetHabitNote={handleSetHabitNote}
+                      onSetReminderTime={(habitId, hhmm) => {
+                        const next = setHabitReminderTime(
+                          habitStore,
+                          habitId,
+                          hhmm,
+                        );
+                        setHabitStore(next);
+                        notify(
+                          hhmm
+                            ? `Habit reminder set for ${hhmm} (respects Quiet Hours).`
+                            : "Habit reminder cleared.",
+                        );
+                      }}
+                      quietHoursActive={
+                        timerRunning ||
+                        isWithinQuietHours(
+                          localProfile.quietHoursEnabled,
+                          localProfile.quietHoursStart,
+                          localProfile.quietHoursEnd,
+                        )
+                      }
                       onOpenCalendar={() => {
                         setNavFilter("all");
                         setViewMode("calendar");
@@ -5488,6 +5742,7 @@ export default function App() {
                   ) : viewMode === "blocks" ? (
                     <BlockStudioView
                       notes={liveNotes}
+                      canvases={canvases}
                       isDark={isDark}
                       onUpdateNote={(updated) => void commitNote(updated, true)}
                       onCreatePage={({
@@ -5521,6 +5776,10 @@ export default function App() {
                         return created;
                       }}
                       onOpenNote={(n) => openNoteTab(n.id)}
+                      onOpenCanvas={() => {
+                        setNavFilter("all");
+                        setViewMode("canvas");
+                      }}
                     />
                   ) : viewMode === "graph" ? (
                     <KnowledgeGraph
@@ -5528,6 +5787,20 @@ export default function App() {
                       folders={folders}
                       customPalettes={customPalettes}
                       onSelectNote={(n) => setOverviewNoteId(n.id)}
+                      onInsertWikiLink={(src, targetTitle) => {
+                        if (src.isEncrypted) return;
+                        const updatedContent = `${src.content}${src.content.trim() ? "\n\n" : ""}Related: [[${targetTitle}]]`;
+                        void commitNote(
+                          {
+                            ...src,
+                            content: updatedContent,
+                            updatedAt: Date.now(),
+                            dirty: true,
+                          },
+                          true,
+                        );
+                        notify(`Linked "${src.title}" → [[${targetTitle}]]`);
+                      }}
                     />
                   ) : viewMode === "board" ? (
                     <KanbanBoard
@@ -5829,14 +6102,82 @@ export default function App() {
           )}
         </AnimatePresence>
 
-        {/* Reusable Templates Modal */}
+        {/* Reusable Templates & Starter Vault Packs Modal */}
         <AnimatePresence>
           {showTemplates && (
             <TemplatesModal
               onSelect={(tpl, asDraft) =>
                 void handleCreateFromTemplate(tpl, asDraft)
               }
+              onInstallPack={(pack: StarterVaultPack) => {
+                const now = Date.now();
+                pack.notes.forEach((pn, idx) => {
+                  void handleCreateNote(
+                    pack.folderName,
+                    pn.title,
+                    pn.content,
+                    false,
+                    {
+                      color: pn.color,
+                      font: pn.font,
+                      tags: pn.tags,
+                      wordGoal: pn.wordGoal,
+                    },
+                  );
+                  if (
+                    idx === 0 &&
+                    !folders.some(
+                      (f) =>
+                        f.name.toLowerCase() === pack.folderName.toLowerCase(),
+                    )
+                  ) {
+                    const newFolder: NoteFolder = {
+                      id: `folder-${now}-${Math.random().toString(36).slice(2, 6)}`,
+                      name: pack.folderName,
+                      color: "amber",
+                      customHex: pack.swatch,
+                      createdAt: now,
+                    };
+                    setFolders((prev) => [...prev, newFolder]);
+                    void echoDB.saveFolder(
+                      persistenceUserId ?? LOCAL_VAULT_ID,
+                      newFolder,
+                    );
+                  }
+                });
+                notify(
+                  `Installed "${pack.name}" (${pack.notes.length} notes) into ${pack.folderName}!`,
+                );
+              }}
               onClose={() => setShowTemplates(false)}
+            />
+          )}
+        </AnimatePresence>
+
+        {/* Voice Note → Transcript → Flashcards & Tasks Studio */}
+        <AnimatePresence>
+          {showVoiceModal && (
+            <VoiceCaptureModal
+              onSaveTranscriptNote={(title, markdown, tags) =>
+                void handleCreateNote("Research", title, markdown, false, {
+                  tags,
+                })
+              }
+              onCreateTask={(title, details) =>
+                void handleCreateReminder({
+                  title,
+                  details,
+                  dueAt: Date.now() + 2 * 60 * 60 * 1000,
+                  color: "amber",
+                  recurrence: "none",
+                  category: "Tasks",
+                  notificationTone: localProfile.notificationTone ?? "chime",
+                  notifyBeforeMinutes:
+                    localProfile.defaultReminderLeadMinutes ?? 10,
+                })
+              }
+              onClose={() => setShowVoiceModal(false)}
+              onNotify={notify}
             />
           )}
         </AnimatePresence>
@@ -6266,6 +6607,28 @@ export default function App() {
               onCreateNoteFromResult={(newTitle, md) => {
                 setThinkTarget(null);
                 void handleCreateNote("Research", newTitle, md);
+              }}
+              onCreateTaskFromText={(title, details) =>
+                void handleCreateReminder({
+                  title,
+                  details,
+                  dueAt: Date.now() + 2 * 60 * 60 * 1000,
+                  color: "amber",
+                  recurrence: "none",
+                  category: "Tasks",
+                  notificationTone: localProfile.notificationTone ?? "chime",
+                  notifyBeforeMinutes:
+                    localProfile.defaultReminderLeadMinutes ?? 10,
+                })
+              }
+              onCreateFlashcardNote={(title, md) =>
+                void handleCreateNote("Study", title, md, false, {
+                  tags: ["flashcard"],
+                })
+              }
+              onOpenNoteById={(noteId) => {
+                setThinkTarget(null);
+                openNoteTab(noteId);
               }}
               onClose={() => setThinkTarget(null)}
               onNotify={notify}

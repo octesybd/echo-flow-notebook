@@ -78,6 +78,7 @@ import {
   subscribeDesktopUpdateEvents,
 } from "../lib/desktopBridge";
 import { REMINDER_LEAD_OPTIONS } from "./ReminderPopup";
+import { LicenseKeyCard } from "./LicenseKeyCard";
 import {
   exportEncryptedVault,
   exportVaultJson,
@@ -223,6 +224,7 @@ export function SettingsModal({
     version?: string;
     percent?: number;
     url?: string;
+    notes?: string;
     downloaded?: boolean;
     canAutoInstall?: boolean;
   } | null>(null);
@@ -2727,9 +2729,16 @@ export function SettingsModal({
                           />
                         </div>
                       )}
+                      {updateStatus.notes && (
+                        <div className="rounded-xl border border-black/8 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.03] p-2.5 text-[11px] whitespace-pre-wrap max-h-28 overflow-y-auto opacity-80">
+                          {updateStatus.notes.slice(0, 600)}
+                        </div>
+                      )}
                     </div>
                   )}
                 </section>
+
+                <LicenseKeyCard onNotify={onNotify} />
 
                 {onOpenSupport && (
                   <section className="p-4 rounded-2xl border border-black/8 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">

@@ -41,6 +41,8 @@ interface HabitTrackerViewProps {
   onDeleteHabit: (habitId: string) => void;
   onToggleFreeze?: (dayKey: string, habitId: string) => void;
   onSetHabitNote?: (dayKey: string, habitId: string, text: string) => void;
+  onSetReminderTime?: (habitId: string, hhmm: string) => void;
+  quietHoursActive?: boolean;
   onOpenCalendar?: () => void;
 }
 
@@ -51,6 +53,8 @@ export function HabitTrackerView({
   onDeleteHabit,
   onToggleFreeze,
   onSetHabitNote,
+  onSetReminderTime,
+  quietHoursActive = false,
   onOpenCalendar,
 }: HabitTrackerViewProps) {
   const today = useMemo(() => {
@@ -545,6 +549,31 @@ export function HabitTrackerView({
                           <span className="block text-[10.5px] text-[#6B7280] dark:text-[#8E96A4]">
                             {scheduleLabel}
                           </span>
+                          {onSetReminderTime && (
+                            <span
+                              className="mt-1 inline-flex items-center gap-1 text-[10px] opacity-75"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <input
+                                type="time"
+                                value={h.reminderTime ?? ""}
+                                onChange={(e) =>
+                                  onSetReminderTime(h.id, e.target.value)
+                                }
+                                title={
+                                  quietHoursActive
+                                    ? "Daily reminder time (currently paused by Quiet Hours)"
+                                    : "Daily habit reminder (respects Quiet Hours & Focus DND)"
+                                }
+                                className="bg-transparent border border-black/10 dark:border-white/10 rounded px-1 py-0.5 text-[10px] outline-none"
+                              />
+                              {quietHoursActive && h.reminderTime && (
+                                <span className="text-amber-500 font-medium">
+                                  DND
+                                </span>
+                              )}
+                            </span>
+                          )}
                         </span>
                       </button>
 

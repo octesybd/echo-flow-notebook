@@ -6,13 +6,13 @@
 
   <!-- Animated Typing Tagline -->
   <a href="#">
-    <img src="https://readme-typing-svg.demolab.com?font=Plus+Jakarta+Sans&weight=700&size=20&duration=2800&pause=900&color=E5A235&center=true&vCenter=true&width=840&lines=Offline-First+Notes%2C+Canvas%2C+Blocks+%26+Habits+Studio;v3.1.0+%E2%80%A2+2-Min+Sales+Video+Studio+%2B+Live+Auto-Updater;EchoCanvas+%E2%80%A2+Block+Studio+%E2%80%A2+Smart+Views+%E2%80%A2+Weekly+Review;Flexible+Habits+%E2%80%A2+53-Week+Mosaic+%E2%80%A2+Cloze+%26+Occlusion;Delta+%26+LAN+Sync+%E2%80%A2+Duress+PIN+%E2%80%A2+9+Studio+Themes" alt="EchoFlow Features Typing Animation" />
+    <img src="https://readme-typing-svg.demolab.com?font=Plus+Jakarta+Sans&weight=700&size=20&duration=2800&pause=900&color=E5A235&center=true&vCenter=true&width=840&lines=Offline-First+Notes%2C+Canvas%2C+Blocks+%26+Habits+Studio;v3.5.0+%E2%80%A2+EchoChatbot+%2B+Daily+Brief+%2B+Voice+Note+Studio;Offline+Ed25519+Pro+Keys+%E2%80%A2+Starter+Vault+Packs+%E2%80%A2+Graph+Cleanup;EchoCanvas+%E2%80%A2+Block+Studio+%E2%80%A2+Smart+Views+%E2%80%A2+Weekly+Review;Delta+%26+LAN+Sync+%E2%80%A2+Duress+PIN+%E2%80%A2+Android+(Upcoming)" alt="EchoFlow Features Typing Animation" />
   </a>
 
   <br />
 
   <p>
-    <img src="https://img.shields.io/badge/Version-v3.1.0-E5A235?style=for-the-badge" alt="EchoFlow v3.1.0" />
+    <img src="https://img.shields.io/badge/Version-v3.5.0-E5A235?style=for-the-badge" alt="EchoFlow v3.5.0" />
     <img src="https://img.shields.io/badge/100%25_Free-Forever-5EA37A?style=for-the-badge" alt="100% Free Forever" />
     <img src="https://img.shields.io/badge/Windows-Electron_Desktop-14181F?style=for-the-badge&logo=electron&logoColor=4F86E8" alt="Windows Electron Desktop" />
     <img src="https://img.shields.io/badge/Android-Upcoming-14181F?style=for-the-badge&logo=android&logoColor=3DDC84" alt="Android App Upcoming" />
@@ -25,7 +25,7 @@
 
   <p>
     <a href="../../releases/latest">
-      <img src="https://img.shields.io/badge/Download_for_Windows-.EXE_Installer_v3.1.0-E5A235?style=for-the-badge&logo=windows&logoColor=0B0D10" alt="Download EchoFlow for Windows" />
+      <img src="https://img.shields.io/badge/Download_for_Windows-.EXE_Installer_v3.5.0-E5A235?style=for-the-badge&logo=windows&logoColor=0B0D10" alt="Download EchoFlow for Windows" />
     </a>
     &nbsp;
     <a href="#-android-edition">
@@ -43,9 +43,9 @@
         </a>
       </td>
       <td align="left">
-        <b>EchoFlow v3.1.0 — Auto-Updater, Sales Video Studio &amp; Fast Desktop Builds - Upcoming</b><br />
+        <b>EchoFlow v3.5.0 — EchoChatbot, Daily Brief, Ed25519 Pro Keys &amp; Graph Cleanup</b><br />
         <sub>
-          Adds the <b>1:52 Animated Sales Video Studio</b> (<code>16:9</code> / <code>9:16</code>, Bangla + English subtitles, <code>.webm</code> &amp; <code>.SRT</code> export, ambient score &amp; live teleprompter), <b>v3.1.0 Interactive Release Reel</b>, <b>Live GitHub Auto-Updater</b> with <i>Auto-check</i> &amp; <i>Auto-download</i> toggles, honest local-first <b>Saved on device · Backup</b> sidebar card, and fast <code>asar: true</code> Windows installer &amp; portable builds. <i>(Android native app: <b>Upcoming</b>.)</i>
+          Introduces the dual-mode <b>EchoChatbot &amp; Deep Think</b> drawer (<code>Ctrl+J</code>, streaming Gemini Interactions API + 100% offline Local Ollama + note-aware citations), <b>Daily Brief / Morning Dashboard</b>, <b>Offline Ed25519 License Key Activation</b>, <b>Starter Vault Packs</b> (BCS, MBBS, Freelancers, Indie Founders), <b>Voice Note → Transcript → Flashcards &amp; Tasks</b>, <b>Graph Cleanup &amp; Idea Clustering</b>, <b>Unified Weekly Review deduping</b>, <b>EchoCanvas ↔ Block Studio embeds</b>, <b>Smart Views regex/date-range/chips</b>, <b>Habit reminders with Quiet Hours</b>, collapsible sidebar Tools, in-app update changelog, and Sales Video MP4 helper. <i>(Android native app: <b>Upcoming</b>.)</i>
         </sub>
       </td>
     </tr>
@@ -77,7 +77,8 @@ Designed to replace cluttered subscription apps, EchoFlow unifies:
 
 - **Offline-first & private by default** — zero mandatory accounts or cloud fees; notes, habits, Vault PIN, and media live safely on your device (`Saved on device · Backup` right in the sidebar),
 - **8+ creative & productivity views** (Real Paper Stacked Decks, Grid, List, Kanban To-Do Board, Monthly Calendar + Habits + Hourly Time-Blocking Agenda, `[[Wiki-Link]]` Knowledge Graph, **EchoCanvas** infinite spatial whiteboard, and **Block Studio** modular databases),
-- **Global Quick-Capture Command Palette (`Ctrl+K`)** to jump anywhere, parse natural-language tasks, clip links, open the **v3.1.0 Release Reel & 2-Min Sales Video Studio**, or launch a 25-minute focus sprint,
+- **Global Quick-Capture Command Palette (`Ctrl+K`)** to jump anywhere, parse natural-language tasks, clip links, open the **v3.5.0 8-Slide Release Reel & 2:00 Sales Video Studio** (with word-synced `EN / BN / BN+EN` subtitles), or launch a 25-minute focus sprint,
+- **EchoChatbot & Deep Think (`Ctrl+J`)** dual-mode streaming drawer supporting **Gemini Cloud** and 100% offline **Local Ollama**, note-aware `[[Wiki-Link]]` citations (AES-encrypted notes always excluded), and 16 reasoning templates,
 - **Smart Query Views & Automated Weekly/Monthly Review Studio** with side-by-side reflection lenses (Notes, Tasks, Habits, Focus Ledger, Recall Retention) and one-click _Save as Journal Note_,
 - **SM-2 Spaced-Repetition Active Recall** supporting `Q:/A:`, toggles, **Cloze Deletions (`{{c1::text}}`)**, and **Image Occlusion** cards with a 30-day review load forecast,
 - **In-Place GitHub Auto-Updates** with a live _Update Available_ banner, download progress bar, **Auto-check** / **Auto-download** toggles, and zero data loss on upgrade,
@@ -87,26 +88,48 @@ Designed to replace cluttered subscription apps, EchoFlow unifies:
 
 ## 📱 Platforms & Editions
 
-| Capability                                                       | 💻 Windows Desktop (`.exe`) | <img src="./public/android-animated.svg" width="18" height="18" align="absmiddle" /> Android App _(Upcoming)_ | 🌐 Web / Installable PWA |
-| :--------------------------------------------------------------- | :-------------------------: | :-----------------------------------------------------------------------------------------------------------: | :----------------------: |
-| **Offline-First IndexedDB Vault &amp; AES-GCM-256 + Duress PIN** |             ✅              |                                                 🔜 _Upcoming_                                                 |            ✅            |
-| **EchoCanvas, Block Studio, Smart Views &amp; Weekly Review**    |             ✅              |                                                 🔜 _Upcoming_                                                 |            ✅            |
-| **Flexible Habits, Streak Freeze &amp; 53-Week Annual Mosaic**   |             ✅              |                                                 🔜 _Upcoming_                                                 |            ✅            |
-| **Cloze / Image Occlusion SRS Recall &amp; Binaural Focus**      |             ✅              |                                                 🔜 _Upcoming_                                                 |            ✅            |
-| **Sales Video Studio (1:52) &amp; Interactive Release Reel**     |             ✅              |                                                 🔜 _Upcoming_                                                 |            ✅            |
-| **Encrypted QR, `.echovault` &amp; LAN Peer Sync**               |             ✅              |                                                 🔜 _Upcoming_                                                 |            ✅            |
-| **Live GitHub Auto-Updater + Toggles**                           |    ✅ _(Installer only)_    |                                                 🔜 _Upcoming_                                                 |   🔔 _(Update banner)_   |
-| **Floating Always-On-Top Tray Popups &amp; `.md` Mirror**        |             ✅              |                                                       —                                                       |            —             |
-| **Global Quick Capture (`Ctrl+Shift+N`)**                        |             ✅              |                                                       —                                                       |            —             |
-| **Mobile Web Share Target &amp; Spotlight Bottom Dock**          |              —              |                                                 🔜 _Upcoming_                                                 |  ✅ _(Mobile browser)_   |
-| **100% Free Forever (Zero Paywalls)**                            |             ✅              |                                                 🔜 _Upcoming_                                                 |            ✅            |
+| Capability                                                             | 💻 Windows Desktop (`.exe`) | <img src="./public/android-animated.svg" width="18" height="18" align="absmiddle" /> Android App _(Upcoming)_ | 🌐 Web / Installable PWA |
+| :--------------------------------------------------------------------- | :-------------------------: | :-----------------------------------------------------------------------------------------------------------: | :----------------------: |
+| **Offline-First IndexedDB Vault &amp; AES-GCM-256 + Duress PIN**       |             ✅              |                                                 🔜 _Upcoming_                                                 |            ✅            |
+| **EchoCanvas, Block Studio, Smart Views &amp; Weekly Review**          |             ✅              |                                                 🔜 _Upcoming_                                                 |            ✅            |
+| **Flexible Habits, Streak Freeze &amp; 53-Week Annual Mosaic**         |             ✅              |                                                 🔜 _Upcoming_                                                 |            ✅            |
+| **Cloze / Image Occlusion SRS Recall &amp; Binaural Focus**            |             ✅              |                                                 🔜 _Upcoming_                                                 |            ✅            |
+| **EchoChatbot (`Ctrl+J` Gemini + Local Ollama) &amp; Deep Think**      |             ✅              |                                                 🔜 _Upcoming_                                                 |            ✅            |
+| **Daily Brief, Voice Studio, Starter Vault Packs &amp; Graph Cleanup** |             ✅              |                                                 🔜 _Upcoming_                                                 |            ✅            |
+| **Offline Ed25519 Pro License Keys (Zero Login)**                      |             ✅              |                                                 🔜 _Upcoming_                                                 |            ✅            |
+| **Sales Video Studio (2:00 Word-Synced) &amp; 8-Slide Release Reel**   |             ✅              |                                                 🔜 _Upcoming_                                                 |            ✅            |
+| **Encrypted QR, `.echovault` &amp; LAN Peer Sync**                     |             ✅              |                                                 🔜 _Upcoming_                                                 |            ✅            |
+| **Live GitHub Auto-Updater + Toggles**                                 |    ✅ _(Installer only)_    |                                                 🔜 _Upcoming_                                                 |   🔔 _(Update banner)_   |
+| **Floating Always-On-Top Tray Popups &amp; `.md` Mirror**              |             ✅              |                                                       —                                                       |            —             |
+| **Global Quick Capture (`Ctrl+Shift+N`)**                              |             ✅              |                                                       —                                                       |            —             |
+| **Mobile Web Share Target &amp; Spotlight Bottom Dock**                |              —              |                                                 🔜 _Upcoming_                                                 |  ✅ _(Mobile browser)_   |
+| **100% Free Forever (Zero Paywalls)**                                  |             ✅              |                                                 🔜 _Upcoming_                                                 |            ✅            |
 
 ---
 
 ## 🆕 Release Changelog
 
 <details open>
-  <summary><b>🌟 v3.1.0 (Latest) — 2-Min Sales Video Studio, Live GitHub Auto-Updater, Local-First Sidebar &amp; Fast Desktop Builds</b></summary>
+  <summary><b>🌟 v3.5.0 (Latest) — EchoChatbot, Daily Brief, Ed25519 Pro Keys, Starter Vault Packs &amp; Graph Cleanup</b></summary>
+
+- **EchoChatbot & Deep Think Dual-Mode Drawer (`Ctrl+J`):** Streaming SSE chat via Gemini Interactions API (`gemini-helium`) + **Local Ollama** (`127.0.0.1:11434`) 100% offline mode, local keyword RAG with clickable `[[Note]]` citations (AES-encrypted notes always excluded), 16 Deep Think reasoning templates, Depth/Language (`EN / বাংলা / BN+EN`) toggles, History tab, and one-click **Insert / Task / Flashcards / Save Note** actions.
+- **Offline Ed25519 License Key Activation:** Zero-login commercial license verification (`EFP1.<payload>.<sig>`) inside **Settings → About**, ready for bKash, Nagad, Rocket, Lemon Squeezy, or Gumroad keys — with copyable offline Node.js keygen snippet.
+- **Daily Brief / Morning Dashboard:** Calm daily home uniting due tasks, due flashcards, habit check-ins, focus goal progress, and recent notes.
+- **Template Gallery & Starter Vault Packs:** One-click installable & downloadable `.echovault` bundles for **BCS & University Prep**, **MBBS Clinical Vault**, **Freelancer Client OS**, and **Indie Founder Launch Kit**.
+- **Voice Note → Transcript → Flashcards & Tasks:** Record audio or upload clips wired to `/api/ai/transcribe` (`gemini-3.5-transcribe` on `v1beta`), then convert to flashcards, checklists, or an offline quick split.
+- **Graph Cleanup & Idea Clustering:** Spotlights orphan notes, suggested `[[Wiki-Links]]` with one-click insert, possible duplicate titles, and connected idea clusters.
+- **Unified Weekly Review Deduping:** Links focus sessions to `noteId` / task threads so notes, tasks, and focus time never double-count.
+- **EchoCanvas ↔ Block Studio Embeds:** Live board preview block (`canvasEmbed`) directly inside Block Studio pages.
+- **Smart Views Upgrades:** Date-range filters, safe regex matching (ReDoS-guarded), and pinned quick-filter chips.
+- **Habit Reminders + Quiet Hours:** Optional per-habit daily reminder times that automatically respect Quiet Hours & active Focus timer DND.
+- **v3.5.0 Release Reel (8 Slides) & 2:00 Sales Video Studio:** Rebuilt all 8 carousel slides and 12 video scenes for v3.5.0 with zero-truncation **word-by-word synced subtitles** (`BN + EN`, `EN`, `BN`, `Clean`), live highlighted teleprompter, multi-cue `EN / BN / BN+EN .SRT` exports, and FFmpeg MP4 conversion helper.
+- **Cleaner Sidebar & In-App Update Changelog:** Collapsible Tools & Studio section and expandable _What's new_ notes inside the **Update Available** banner.
+- **Android Companion:** Still **Upcoming**.
+
+</details>
+
+<details>
+  <summary><b>v3.1.0 — 2-Min Sales Video Studio, Live GitHub Auto-Updater, Local-First Sidebar &amp; Fast Desktop Builds</b></summary>
   <br />
   <ul>
     <li><b>1:52 Animated Sales Video Studio</b> — Built-in 10-scene motion-graphic promo studio right inside EchoFlow with <code>16:9</code> (YouTube/Facebook/LinkedIn) &amp; <code>9:16</code> (Reels/TikTok/Shorts) modes, <b>BN + EN</b> / <b>EN Subs</b> / <b>Clean</b> subtitle modes, optional offline Web Audio ambient soundtrack, real <b><code>.webm</code> video export</b>, downloadable <b>English &amp; Bangla <code>.SRT</code></b> files, and a live synced Bangla voiceover teleprompter.</li>
@@ -266,16 +289,18 @@ Designed to replace cluttered subscription apps, EchoFlow unifies:
         <li><b>SM-2 Spaced Repetition + Cloze &amp; Occlusion</b> — Daily queues from <code>#flashcard</code> notes, <code>{{c1::text}}</code> cloze deletions, Image Occlusion masking, Cram Mode &amp; 30-day load forecast</li>
         <li><b>Binaural Beats &amp; Soundstage Console</b> — Alpha/Theta/Beta waves, 6-channel ambient mixer, custom presets, sleep timer fade-out &amp; distraction counter</li>
         <li><b>Focus Time Ledger</b> — Tracks deep-work minutes by folder and feeds directly into your Weekly &amp; Monthly Review</li>
-        <li><b>Sales Video Studio &amp; Release Reel</b> — Open from Settings or <code>Ctrl+K</code> to export the 1:52 animated promo video (<code>.webm</code> + EN/BN <code>.SRT</code>) or 7-slide launch reel (PNG, ZIP, PDF)</li>
+        <li><b>EchoChatbot &amp; Deep Think (<code>Ctrl+J</code>)</b> — Streaming Gemini + offline Local Ollama chat with <code>[[Note]]</code> citations, 16 reasoning templates &amp; <code>EN / বাংলা / BN+EN</code> output</li>
+        <li><b>Daily Brief, Voice Studio &amp; Starter Packs</b> — Calm morning dashboard, Voice Note → Transcript → Flashcards &amp; Tasks, plus BCS, MBBS, Freelancer &amp; Founder <code>.echovault</code> packs</li>
+        <li><b>Sales Video Studio (2:00) &amp; 8-Slide Release Reel</b> — Open from Settings or <code>Ctrl+K</code> to export the 12-scene word-synced promo video (<code>.webm</code> + multi-cue <code>EN / BN / BN+EN .SRT</code> + FFmpeg MP4 helper) or 8-slide launch reel (PNG, ZIP, PDF)</li>
       </ul>
     </td>
     <td valign="top" width="50%">
-      <h3>🔒 Local-First Vault, Sync &amp; Auto-Updates</h3>
+      <h3>🔒 Local-First Vault, Pro Keys &amp; Auto-Updates</h3>
       <ul>
         <li><b>No Account Needed</b> — Notes, habits, SRS decks, Kanban columns, and media persist locally in IndexedDB with one-click <b>Backup</b> in the sidebar</li>
-        <li><b>LAN Peer Sync, QR &amp; <code>.echovault</code></b> — Differential delta sync over local Wi-Fi/hotspot, 3-way conflict resolution, and AES-GCM-256 QR transfer</li>
-        <li><b>Master Vault PIN &amp; Duress PIN</b> — SHA-256 lock screen, idle auto-lock, decoy vault PIN, and per-note AES-GCM-256 encryption</li>
-        <li><b>In-Place GitHub Auto-Updater</b> — Live <i>Update Available</i> banner, progress bar, Auto-check &amp; Auto-download toggles, and seamless in-place upgrades</li>
+        <li><b>Offline Ed25519 Pro Keys</b> — Zero-login commercial license verification for bKash, Nagad, Rocket, Lemon Squeezy, or Gumroad right inside <b>Settings → About</b></li>
+        <li><b>LAN Peer Sync, QR &amp; Graph Cleanup</b> — Differential delta sync over Wi-Fi/hotspot, 3-way conflict resolution, orphan/duplicate finder &amp; suggested backlinks</li>
+        <li><b>In-Place GitHub Auto-Updater + Changelog</b> — Live <i>Update Available</i> banner with expandable release notes, progress bar &amp; Auto-check/Auto-download toggles</li>
       </ul>
     </td>
   </tr>
@@ -291,6 +316,7 @@ Designed to replace cluttered subscription apps, EchoFlow unifies:
 | :-------------------------- | :------------------------------------------------------------------- |
 | **`Ctrl + K`**              | Open Quick-Capture Command Palette _(search, tasks, views, sprints)_ |
 | **`Ctrl + Shift + P`**      | Toggle Command Palette                                               |
+| **`Ctrl + J`**              | Toggle EchoChatbot &amp; Deep Think drawer _(Gemini / Ollama)_       |
 | **`Ctrl + S`**              | Save current note, reminder, or draft immediately                    |
 | **`Ctrl + N`**              | Create a new note                                                    |
 | **`Ctrl + F` / `Ctrl + H`** | Open Find &amp; Replace inside the Note Editor                       |
@@ -322,13 +348,13 @@ Designed to replace cluttered subscription apps, EchoFlow unifies:
 ### Windows Desktop App
 
 1. Go to the **[Latest Release](../../releases/latest)**.
-2. Download **`EchoFlow-Setup-3.1.0.exe`** _(recommended — supports automatic in-place updates)_ or **`EchoFlow-Portable-3.1.0.exe`** _(standalone portable executable; auto-update &amp; auto-launch disabled automatically)_.
+2. Download **`EchoFlow-Setup-3.5.0.exe`** _(recommended — supports automatic in-place updates)_ or **`EchoFlow-Portable-3.5.0.exe`** _(standalone portable executable; auto-update &amp; auto-launch disabled automatically)_.
 3. When you click the window `×` button, EchoFlow stays alive quietly in the **Windows System Tray** so scheduled reminder popups keep firing. Right-click the tray icon → **Check for Updates** or **Quit EchoFlow**.
 4. _(If Windows SmartScreen prompts on first launch, click **More info → Run anyway**.)_
 
 ### Automatic Updates (In-Place, Zero Data Loss)
 
-- Installed copies check GitHub Releases automatically on launch, every 30 minutes, and when the window regains focus.
+- Installed copies check GitHub Releases automatically on launch, every 30 minutes, and when the window regains focus — showing an expandable **What's new** changelog inside the _Update Available_ banner.
 - Toggle **Auto-check for updates** or **Auto-download updates in background** anytime in **Settings → About → Updates & Auto-Updater**.
 - Updates install directly **over your existing copy** — your notes, habits, Vault PIN, themes, and settings are never deleted.
 
@@ -336,18 +362,18 @@ Designed to replace cluttered subscription apps, EchoFlow unifies:
   <summary><b>🛠️ Building &amp; Publishing a New Desktop Release (Maintainers)</b></summary>
   <br />
   <ol>
-    <li>Bump <code>"version"</code> in <code>package.json</code> (e.g., <code>3.1.0</code> → <code>3.2.0</code>).</li>
+    <li>Bump <code>"version"</code> in <code>package.json</code> (e.g., <code>3.5.0</code> → <code>3.6.0</code>).</li>
     <li>Build cleanly with <code>asar: true</code> and lean runtime dependencies:
       <pre><code>npm run clean &amp;&amp; npm run desktop:exe</code></pre>
       <sub>On PowerShell, delete <code>dist</code>, <code>release</code>, and <code>electron\server.bundle.cjs</code> first, then run <code>npm run desktop:exe</code>.</sub>
     </li>
-    <li>On GitHub → <b>Releases → Draft a new release</b>, tag it to match <code>package.json</code> (e.g., <code>v3.2.0</code>), and upload <b>all three required files</b> from <code>release/</code>:
+    <li>On GitHub → <b>Releases → Draft a new release</b>, tag it to match <code>package.json</code> (e.g., <code>v3.6.0</code>), and upload <b>all three required files</b> from <code>release/</code>:
       <ul>
-        <li><code>EchoFlow-Setup-3.2.0.exe</code></li>
-        <li><code>EchoFlow-Setup-3.2.0.exe.blockmap</code></li>
+        <li><code>EchoFlow-Setup-3.6.0.exe</code></li>
+        <li><code>EchoFlow-Setup-3.6.0.exe.blockmap</code></li>
         <li><code>latest.yml</code> <i>(required for <code>electron-updater</code> auto-detection)</i></li>
       </ul>
-      <sub>Optionally attach <code>EchoFlow-Portable-3.2.0.exe</code> for portable users.</sub>
+      <sub>Optionally attach <code>EchoFlow-Portable-3.6.0.exe</code> for portable users.</sub>
     </li>
     <li>Click <b>Publish release</b>. Installed users will see the live <b>Update Available</b> banner automatically.</li>
   </ol>
@@ -374,7 +400,9 @@ Every single menu, view, reminder alert, encryption vault, and update in **EchoF
 - **Frontend:** React 19, TypeScript, Vite 8, Tailwind CSS v4, Motion, Lucide Icons
 - **Windows Desktop &amp; Auto-Updater:** Electron (`asar: true`, `electron/main.cjs` with IPC floating popups, global hotkey &amp; System Tray), `electron-updater` (GitHub Releases + live progress events + persisted toggles), embedded Express (`server.ts`)
 - **Cross-Device Sync &amp; Study:** Local LAN Peer Sync (`/api/lan/*`), delta conflict resolver, SM-2 Spaced Repetition (Cloze &amp; Image Occlusion), `qrcode`, `jsqr`, `.echovault` encrypted snapshots, PWA `share_target`
-- **Sales Video &amp; Release Reel:** 1:52 animated Canvas `MediaRecorder` `.webm` exporter (`16:9` / `9:16`), Web Audio ambient score, EN/BN `.SRT` generator, synced teleprompter, and 7-slide `motion/react` reel (PNG/ZIP/PDF)
+- **AI &amp; Voice:** Gemini Interactions API (`gemini-helium` SSE streaming + `gemini-3.5-transcribe` on `v1beta`), loopback-only Local Ollama (`127.0.0.1:11434`), local keyword RAG with `[[Note]]` citations
+- **Licensing &amp; Vault Security:** Offline Ed25519 Web Crypto license verifier (`EFP1.<payload>.<sig>`), `AES-GCM-256`, `SHA-256` Vault PIN &amp; Duress PIN, ReDoS-safe Smart Views regex guard
+- **Sales Video &amp; Release Reel:** 2:00 12-scene animated Canvas `MediaRecorder` `.webm` exporter (`16:9` / `9:16`), zero-truncation word-synced cue subtitles (`BN + EN`, `EN`, `BN`, `Clean`), Web Audio ambient score, multi-cue `EN / BN / BN+EN .SRT` generator, highlighted teleprompter, FFmpeg MP4 helper &amp; 8-slide `motion/react` reel (PNG/ZIP/PDF)
 - **Audio &amp; Visualization:** Web Audio API (binaural beats, startup chimes, 7 alert tones, custom audio &amp; 6-channel ambient mixer), Mermaid, KaTeX
 - **Storage &amp; Security:** Per-user IndexedDB, Local Profile &amp; Habit Storage, Web Crypto API (`AES-GCM-256`, `SHA-256` Vault PIN &amp; Duress PIN)
 - **Markdown &amp; Export:** `react-markdown`, `remark-gfm`, `remark-math`, `rehype-katex`, `jspdf`, `jszip`

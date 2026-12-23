@@ -1,7 +1,16 @@
-import { LATEST_RELEASE_VERSION } from './carouselRenderer';
+import { LATEST_RELEASE_VERSION } from "./carouselRenderer";
 
-export type PromoVideoAspect = 'landscape' | 'vertical';
-export type PromoSubtitleMode = 'en' | 'both' | 'none';
+export type PromoVideoAspect = "landscape" | "vertical";
+export type PromoSubtitleMode = "both" | "en" | "bn" | "none";
+
+export interface PromoSubtitleCue {
+  /** Offset in seconds from the start of the parent scene */
+  startOffsetSec: number;
+  /** Offset in seconds from the start of the parent scene */
+  endOffsetSec: number;
+  en: string;
+  bn: string;
+}
 
 export interface PromoScene {
   index: number;
@@ -16,6 +25,13 @@ export interface PromoScene {
   bullets: string[];
   subtitleEn: string;
   voiceoverBn: string;
+  cues: PromoSubtitleCue[];
+}
+
+interface RawPromoCue {
+  weight: number;
+  en: string;
+  bn: string;
 }
 
 interface RawPromoScene {
@@ -26,140 +42,300 @@ interface RawPromoScene {
   durationSec: number;
   headline: string;
   bullets: string[];
-  subtitleEn: string;
-  voiceoverBn: string;
+  cues: RawPromoCue[];
 }
 
 const RAW_SCENES: RawPromoScene[] = [
   {
-    id: 'hook',
-    title: 'The Problem',
-    badge: 'TIRED OF CLUTTER?',
-    accentHex: '#E06C75',
+    id: "hook",
+    title: "The Problem",
+    badge: "TIRED OF CLUTTER?",
+    accentHex: "#E06C75",
     durationSec: 9,
-    headline: 'Stop Paying Monthly for Scattered Apps',
-    bullets: ['$10/mo Subscriptions', 'Slow Without Wi-Fi', 'Too Many Tabs'],
-    subtitleEn:
-      'Tired of juggling paid note apps, slow cloud tabs, and apps that break offline?',
-    voiceoverBn:
-      'প্রতি মাসে সাবস্ক্রিপশন ফি, ইন্টারনেট ছাড়া অ্যাপ কাজ না করা, আর ১০টা আলাদা ট্যাব—কাজ করতে গিয়ে কি আপনিও বিরক্ত?',
+    headline: "Stop Paying Monthly for Scattered Apps",
+    bullets: ["$10/mo Subscriptions", "Slow Without Wi-Fi", "Too Many Tabs"],
+    cues: [
+      {
+        weight: 1,
+        en: "Tired of paying monthly for scattered note apps",
+        bn: "প্রতি মাসে আলাদা নোট অ্যাপে সাবস্ক্রিপশন ফি দিতে দিতে,",
+      },
+      {
+        weight: 1,
+        en: "slow cloud tabs, and tools that break offline?",
+        bn: "ইন্টারনেট ছাড়া কাজ আটকে যাওয়া আর ১০টা ট্যাবে আপনি কি বিরক্ত?",
+      },
+    ],
   },
   {
-    id: 'reveal',
-    title: 'Meet EchoFlow',
+    id: "reveal",
+    title: "Meet EchoFlow v3.5",
     badge: `ECHOFLOW v${LATEST_RELEASE_VERSION}`,
-    accentHex: '#E5A235',
+    accentHex: "#E5A235",
+    durationSec: 10,
+    headline: "Your Complete Offline-First Personal OS",
+    bullets: ["Windows & Web PWA", "Android (Upcoming)", "100% Offline-First"],
+    cues: [
+      {
+        weight: 1,
+        en: `Meet EchoFlow v${LATEST_RELEASE_VERSION} — one calm, encrypted workspace`,
+        bn: `পরিচিত হোন EchoFlow v${LATEST_RELEASE_VERSION}-এর সাথে—একটিই শান্ত, এনক্রিপ্টেড ওয়ার্কস্পেস,`,
+      },
+      {
+        weight: 1,
+        en: "built offline-first for Windows and Web, with Android upcoming.",
+        bn: "Windows ও Web-এর জন্য ১০০% অফলাইন-ফার্স্ট, আর Android অ্যাপ আসছে শীঘ্রই।",
+      },
+    ],
+  },
+  {
+    id: "echochatbot",
+    title: "EchoChatbot & Think",
+    badge: "AI STUDIO · CTRL+J",
+    accentHex: "#4F86E8",
     durationSec: 11,
-    headline: 'Your Complete Offline-First Personal OS',
-    bullets: ['Windows · Android · Web', '100% Offline-First', 'Zero Monthly Fees'],
-    subtitleEn:
-      'Meet EchoFlow v3.0 — one calm, encrypted workspace for Windows, Android, and Web.',
-    voiceoverBn:
-      'পরিচিত হোন EchoFlow v3.0-এর সাথে—Windows, Android আর Web-এর জন্য একটিই শান্ত, অফলাইন ও এনক্রিপ্টেড পার্সোনাল ওয়ার্কস্পেস।',
+    headline: "Streaming Chat, Ollama & Deep Think",
+    bullets: [
+      "Gemini + Local Ollama",
+      "[[Note]] Citations",
+      "16 Think Templates",
+    ],
+    cues: [
+      {
+        weight: 1,
+        en: "Press Ctrl+J for EchoChatbot with live streaming replies",
+        bn: "Ctrl+J চাপলেই খুলবে EchoChatbot—লাইভ স্ট্রিমিং রিপ্লাই আর নোট সাইটেশনসহ,",
+      },
+      {
+        weight: 1.05,
+        en: "plus 100% offline Local Ollama and 16 Deep Think presets",
+        bn: "সাথে ১০০% অফলাইন Local Ollama আর ১৬টি Deep Think টেমপ্লেট।",
+      },
+      {
+        weight: 0.75,
+        en: "in English, Bangla, or bilingual — encrypted notes stay private.",
+        bn: "EN, বাংলা বা দুটোতেই—এনক্রিপ্টেড নোট কখনোই বাইরে যায় না।",
+      },
+    ],
   },
   {
-    id: 'echocanvas',
-    title: 'EchoCanvas',
-    badge: 'SPATIAL THINKING',
-    accentHex: '#4F86E8',
-    durationSec: 12,
-    headline: 'Infinite Dot-Grid Spatial Whiteboard',
-    bullets: ['Pan & Zoom', 'Arrow Connectors', 'PNG Export'],
-    subtitleEn:
-      'Map ideas freely on EchoCanvas with sticky notes, live note cards, arrows, and ink.',
-    voiceoverBn:
-      'EchoCanvas-এর ইনফিনিট হোয়াইটবোর্ডে স্টিকি নোট, লাইভ নোট কার্ড, অ্যারো কানেক্টর আর ফ্রিহ্যান্ড ইংক দিয়ে আপনার সব আইডিয়া সাজান।',
+    id: "daily-brief",
+    title: "Daily Brief & Voice",
+    badge: "MORNING DASHBOARD",
+    accentHex: "#F59E0B",
+    durationSec: 10,
+    headline: "Daily Brief & Voice Note Studio",
+    bullets: [
+      "Tasks · Cards · Habits",
+      "Audio Transcription",
+      "Flashcards & Tasks",
+    ],
+    cues: [
+      {
+        weight: 1,
+        en: "Start every morning with Daily Brief: due tasks, flashcards,",
+        bn: "সকাল শুরু করুন Daily Brief দিয়ে—আজকের টাস্ক, ফ্ল্যাশকার্ড,",
+      },
+      {
+        weight: 1,
+        en: "habits, and focus goals together on one calm screen.",
+        bn: "হ্যাবিট চেক-ইন আর ফোকাস গোল এক স্ক্রিনেই।",
+      },
+      {
+        weight: 1,
+        en: "Record voice notes and turn transcripts into tasks or flashcards.",
+        bn: "ভয়েস নোট রেকর্ড করুন—ট্রান্সক্রিপ্ট থেকে মুহূর্তেই ফ্ল্যাশকার্ড ও টাস্ক বানান।",
+      },
+    ],
   },
   {
-    id: 'block-studio',
-    title: 'Block Studio & Formulas',
-    badge: 'MODULAR WORKSPACE',
-    accentHex: '#9B7BF7',
-    durationSec: 12,
-    headline: 'Slash Commands, Databases & Live Formulas',
-    bullets: ['Table · Board · Gallery', '=SUM() / =AVG()', 'Nested Subpages'],
-    subtitleEn:
-      'Build Notion-style pages, inline databases, and live =SUM() budget tables offline.',
-    voiceoverBn:
-      'স্ল্যাশ কমান্ড দিয়ে পেজ বানান, টেবিল-বোর্ড-গ্যালারি ভিউতে কাজ করুন, আর লাইভ ফর্মুলা দিয়ে বাজেট বা হিসাব করুন অফলাইনেই।',
+    id: "starter-packs",
+    title: "Vault Packs & Graph",
+    badge: "STARTER BUNDLES",
+    accentHex: "#9B7BF7",
+    durationSec: 10,
+    headline: "Starter Vault Packs & Graph Cleanup",
+    bullets: [
+      "BCS · MBBS · Founders",
+      "Orphan & Dup Finder",
+      "1-Click Backlinks",
+    ],
+    cues: [
+      {
+        weight: 1,
+        en: "Install ready-made .echovault starter packs for BCS, MBBS,",
+        bn: "BCS, MBBS, ফ্রিল্যান্সার আর ফাউন্ডারদের জন্য রেডিমেড .echovault প্যাক,",
+      },
+      {
+        weight: 1,
+        en: "Freelancers, and Indie Founders in a single click.",
+        bn: "এক ক্লিকেই আপনার ভল্টে ইনস্টল করুন।",
+      },
+      {
+        weight: 1,
+        en: "Graph Cleanup spots orphans, duplicates, clusters, and suggested links.",
+        bn: "Graph Cleanup খুঁজে দেয় অরফান নোট, ডুপ্লিকেট, ক্লাস্টার আর নতুন ব্যাকলিংক।",
+      },
+    ],
   },
   {
-    id: 'smart-review',
-    title: 'Smart Views & Review',
-    badge: 'CLARITY & INSIGHT',
-    accentHex: '#5EA37A',
-    durationSec: 11,
-    headline: 'Smart Query Views & Weekly Review Studio',
-    bullets: ['AND/OR Smart Rules', 'Weekly Digest', '1-Tap Journal'],
-    subtitleEn:
-      'Filter everything automatically and reflect calmly with your Weekly & Monthly Review.',
-    voiceoverBn:
-      'Smart Views আপনার জরুরি কাজ আলাদা করে রাখে, আর Weekly Review এক ক্লিকেই পুরো সপ্তাহের কাজের হিসাব জার্নাল নোটে সেভ করে।',
+    id: "echocanvas",
+    title: "Canvas ↔ Block Studio",
+    badge: "SPATIAL BLOCKS",
+    accentHex: "#3CA6A6",
+    durationSec: 10,
+    headline: "Live Canvas Embeds & Formula Tables",
+    bullets: [
+      "Embedded Whiteboards",
+      "Table · Board · Gallery",
+      "=SUM() / =AVG()",
+    ],
+    cues: [
+      {
+        weight: 1,
+        en: "Map ideas freely on EchoCanvas with sticky notes, arrows, and ink,",
+        bn: "EchoCanvas-এ স্টিকি নোট, অ্যারো আর ইংক দিয়ে আইডিয়া সাজান,",
+      },
+      {
+        weight: 1,
+        en: "then embed live boards inside Block Studio pages with =SUM() tables.",
+        bn: "আর সরাসরি Block Studio পেজে এমবেড করে =SUM() টেবিলসহ কাজ করুন।",
+      },
+    ],
   },
   {
-    id: 'habits',
-    title: 'Habits & Mosaic',
-    badge: 'CONSISTENCY',
-    accentHex: '#E06C75',
-    durationSec: 12,
-    headline: 'Flexible Habits & 53-Week Annual Mosaic',
-    bullets: ['X×/Week Goals', 'Streak Freeze Tokens', 'Annual Mosaic'],
-    subtitleEn:
-      'Track daily or weekly habits, protect streaks with rest tokens, and see your full year.',
-    voiceoverBn:
-      'ডেইলি বা সপ্তাহে কয়েকদিনের হ্যাবিট সেট করুন, রেস্ট-ডে ফ্রিজ টোকেন দিয়ে স্ট্রিক বাঁচান, আর দেখুন পুরো বছরের ৫৩-সপ্তাহের মোজাইক।',
+    id: "smart-review",
+    title: "Smart Views & Review",
+    badge: "CLARITY & INSIGHT",
+    accentHex: "#5EA37A",
+    durationSec: 10,
+    headline: "Smart Views & Deduped Weekly Review",
+    bullets: ["Date Range & Regex", "Pinned Quick Chips", "Zero Double-Count"],
+    cues: [
+      {
+        weight: 1,
+        en: "Filter fast with date-range rules, safe regex, and pinned chips.",
+        bn: "ডেট-রেঞ্জ, সেফ রেজেক্স আর পিন করা চিপ দিয়ে মুহূর্তেই ফিল্টার করুন।",
+      },
+      {
+        weight: 1,
+        en: "Unified Weekly Review links focus time to tasks without double-counting.",
+        bn: "Weekly Review ফোকাস টাইম ও টাস্ক একসাথে মেলায়—কোনো ডাবল-কাউন্ট ছাড়াই।",
+      },
+    ],
   },
   {
-    id: 'recall',
-    title: 'Cloze & Occlusion',
-    badge: 'ACTIVE RECALL',
-    accentHex: '#3CA6A6',
-    durationSec: 12,
-    headline: 'SM-2 Flashcards, Cloze & Image Occlusion',
-    bullets: ['{{c1::Cloze}} Cards', 'Diagram Occlusion', '30d Forecast'],
-    subtitleEn:
-      'Master exams faster with SM-2 spaced repetition, cloze cards, and image occlusion.',
-    voiceoverBn:
-      'পরীক্ষার প্রস্তুতি হবে আরও স্মার্ট—SM-2 স্পেসড রিপিটিশন, ক্লোজ ডিলিশন আর ডায়াগ্রাম ইমেজ অক্লুশন দিয়ে পড়া মনে রাখুন দীর্ঘদিন।',
+    id: "habits",
+    title: "Habits & Quiet Hours",
+    badge: "CONSISTENCY",
+    accentHex: "#E06C75",
+    durationSec: 10,
+    headline: "Quiet Hours Habits & 53-Week Mosaic",
+    bullets: ["Respects Focus DND", "Streak Freeze Tokens", "Annual Mosaic"],
+    cues: [
+      {
+        weight: 1,
+        en: "Track daily or weekly habits and save streaks with freeze tokens.",
+        bn: "ডেইলি বা সাপ্তাহিক হ্যাবিট ট্র্যাক করুন, ফ্রিজ টোকেন দিয়ে স্ট্রিক বাঁচান।",
+      },
+      {
+        weight: 1,
+        en: "Smart habit reminders respect Quiet Hours and active focus sessions.",
+        bn: "রিমাইন্ডারগুলো Quiet Hours ও Focus DND মেনে নীরবে আপনাকে সহযোগিতা করে।",
+      },
+    ],
   },
   {
-    id: 'focus',
-    title: 'Binaural Focus',
-    badge: 'DEEP WORK AUDIO',
-    accentHex: '#6366F1',
-    durationSec: 11,
-    headline: 'Binaural Beats & 6-Channel Soundstage',
-    bullets: ['Alpha · Theta · Beta', '6 Ambient Channels', 'Focus Time Ledger'],
-    subtitleEn:
-      'Drop into deep focus with binaural beats, ambient sound mixing, and a focus ledger.',
-    voiceoverBn:
-      'বাইনোরাল বিটস ও ৬-চ্যানেল অ্যাম্বিয়েন্ট সাউন্ড মিক্সার দিয়ে গভীর মনোযোগে কাজ করুন, আর ফোকাস লেজারে দেখুন কোথায় কত সময় গেল।',
+    id: "recall",
+    title: "Cloze & Occlusion",
+    badge: "ACTIVE RECALL",
+    accentHex: "#3CA6A6",
+    durationSec: 10,
+    headline: "SM-2 Flashcards, Cloze & Image Occlusion",
+    bullets: ["{{c1::Cloze}} Cards", "Diagram Occlusion", "30d Forecast"],
+    cues: [
+      {
+        weight: 1,
+        en: "Ace tough exams using SM-2 spaced repetition and Cloze cards,",
+        bn: "SM-2 স্পেসড রিপিটিশন আর ক্লোজ কার্ড দিয়ে কঠিন পড়াও মনে রাখুন সহজে,",
+      },
+      {
+        weight: 1,
+        en: "plus diagram Image Occlusion, Cram Mode, and a 30-day forecast.",
+        bn: "সাথে ইমেজ অক্লুশন, ক্র্যাম মোড আর ৩০ দিনের রিভিউ ফোরকাস্ট।",
+      },
+    ],
   },
   {
-    id: 'security',
-    title: 'Security & LAN Sync',
-    badge: 'PRIVATE & FAST',
-    accentHex: '#5EA37A',
-    durationSec: 11,
-    headline: 'AES-GCM-256, Duress PIN & LAN Peer Sync',
-    bullets: ['No Cloud Required', 'Wi-Fi / Hotspot Sync', 'In-Place Auto-Update'],
-    subtitleEn:
-      'Your data stays encrypted on your device — sync over local Wi-Fi and update in place.',
-    voiceoverBn:
-      'আপনার ডেটা থাকবে সম্পূর্ণ আপনার ডিভাইসে এনক্রিপ্টেড। ক্লাউড ছাড়াই লোকাল ওয়াই-ফাই দিয়ে সিঙ্ক করুন, আর আপডেট করুন ডেটা না হারিয়েই।',
+    id: "focus",
+    title: "Binaural Focus",
+    badge: "DEEP WORK AUDIO",
+    accentHex: "#6366F1",
+    durationSec: 10,
+    headline: "Binaural Beats & 6-Channel Soundstage",
+    bullets: [
+      "Alpha · Theta · Beta",
+      "6 Ambient Channels",
+      "Focus Time Ledger",
+    ],
+    cues: [
+      {
+        weight: 1,
+        en: "Drop into deep work with Alpha, Theta, or Beta binaural beats",
+        bn: "আলফা, থিটা ও বিটা বাইনোরাল বিটসের সাথে ডুবে যান গভীর মনোযোগে,",
+      },
+      {
+        weight: 1,
+        en: "and a 6-channel ambient mixer linked to your Focus Time Ledger.",
+        bn: "সাথে ৬-চ্যানেল অ্যাম্বিয়েন্ট মিক্সার আর ফোকাস টাইম লেজার।",
+      },
+    ],
   },
   {
-    id: 'cta',
-    title: 'Get EchoFlow',
-    badge: 'LAUNCH OFFER',
-    accentHex: '#E5A235',
-    durationSec: 11,
-    headline: 'Own Your Calm Workspace Today',
-    bullets: ['One-Time Payment', 'bKash · Nagad · Card', 'Powered by Octesy'],
-    subtitleEn:
-      'Try EchoFlow free or grab your desktop edition today — bKash, Nagad & global cards.',
-    voiceoverBn:
-      'আজই EchoFlow ব্যবহার শুরু করুন—বিকাশ, নগদ অথবা গ্লোবাল কার্ডে সহজেই নিয়ে নিন। মাসিক ঝামেলা ছাড়াই শান্ত ও নিরাপদ প্রোডাক্টিভিটি—Powered by Octesy।',
+    id: "security",
+    title: "Security & Updates",
+    badge: "PRIVATE & FAST",
+    accentHex: "#5EA37A",
+    durationSec: 10,
+    headline: "AES-GCM-256, LAN Sync & In-App Changelog",
+    bullets: ["Duress PIN Vault", "Wi-Fi / Hotspot Sync", "In-App Changelog"],
+    cues: [
+      {
+        weight: 1,
+        en: "Your vault stays encrypted on your device with AES-GCM-256 and Duress PIN.",
+        bn: "AES-GCM-256 আর Duress PIN-এ আপনার ডেটা থাকবে পুরোপুরি নিরাপদ।",
+      },
+      {
+        weight: 1,
+        en: "Sync over local Wi-Fi and preview every update changelog before upgrading.",
+        bn: "লোকাল ওয়াই-ফাই দিয়ে সিঙ্ক করুন, আর আপডেটের আগেই দেখে নিন কী নতুন এসেছে।",
+      },
+    ],
+  },
+  {
+    id: "cta",
+    title: `Get EchoFlow v${LATEST_RELEASE_VERSION}`,
+    badge: "OFFLINE PRO KEYS",
+    accentHex: "#E5A235",
+    durationSec: 10,
+    headline: "Own Your Calm Workspace Today",
+    bullets: [
+      "Ed25519 Offline Keys",
+      "bKash · Nagad · Card",
+      "Powered by Octesy",
+    ],
+    cues: [
+      {
+        weight: 1,
+        en: `Start EchoFlow v${LATEST_RELEASE_VERSION} free — unlock offline Ed25519 Pro keys`,
+        bn: `আজই EchoFlow v${LATEST_RELEASE_VERSION} শুরু করুন—কোনো লগইন ছাড়াই Ed25519 Pro কি আনলক করুন`,
+      },
+      {
+        weight: 1,
+        en: "via bKash, Nagad, Rocket, or card. Powered by Octesy.",
+        bn: "বিকাশ, নগদ, রকেট বা গ্লোবাল কার্ডে। EchoFlow — Powered by Octesy।",
+      },
+    ],
   },
 ];
 
@@ -167,21 +343,47 @@ let cursorSec = 0;
 export const PROMO_SCENES: PromoScene[] = RAW_SCENES.map((s, index) => {
   const startSec = cursorSec;
   cursorSec += s.durationSec;
+
+  const totalWeight = s.cues.reduce((sum, c) => sum + c.weight, 0);
+  let localCursor = 0;
+  const cues: PromoSubtitleCue[] = s.cues.map((c, ci) => {
+    const segDur = (c.weight / totalWeight) * s.durationSec;
+    const startOffsetSec = localCursor;
+    const endOffsetSec =
+      ci === s.cues.length - 1 ? s.durationSec : localCursor + segDur;
+    localCursor = endOffsetSec;
+    return {
+      startOffsetSec,
+      endOffsetSec,
+      en: c.en,
+      bn: c.bn,
+    };
+  });
+
   return {
-    ...s,
+    id: s.id,
+    title: s.title,
+    badge: s.badge,
+    accentHex: s.accentHex,
+    durationSec: s.durationSec,
+    headline: s.headline,
+    bullets: s.bullets,
     index,
     startSec,
     endSec: cursorSec,
+    cues,
+    subtitleEn: cues.map((c) => c.en).join(" "),
+    voiceoverBn: cues.map((c) => c.bn).join(" "),
   };
 });
 
-export const PROMO_TOTAL_DURATION_SEC = cursorSec; // 112s (01:52)
+export const PROMO_TOTAL_DURATION_SEC = cursorSec; // 120s (02:00)
 
 export function formatTimecode(seconds: number): string {
   const clamped = Math.max(0, Math.floor(seconds));
   const m = Math.floor(clamped / 60);
   const s = clamped % 60;
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
 function formatSrtTimestamp(seconds: number): string {
@@ -190,31 +392,90 @@ function formatSrtTimestamp(seconds: number): string {
   const m = Math.floor((totalMs % 3600000) / 60000);
   const s = Math.floor((totalMs % 60000) / 1000);
   const ms = totalMs % 1000;
-  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')},${String(ms).padStart(3, '0')}`;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")},${String(ms).padStart(3, "0")}`;
 }
 
-export function buildPromoSrt(lang: 'en' | 'bn'): string {
-  return PROMO_SCENES.map((scene, idx) => {
-    const start = formatSrtTimestamp(scene.startSec);
-    const end = formatSrtTimestamp(scene.endSec - 0.15);
-    const text = lang === 'en' ? scene.subtitleEn : scene.voiceoverBn;
-    return `${idx + 1}\n${start} --> ${end}\n${text}\n`;
-  }).join('\n');
+/**
+ * Generates crisp, cue-synced .SRT subtitles matching every single spoken word on screen.
+ */
+export function buildPromoSrt(lang: "en" | "bn" | "both"): string {
+  const blocks: string[] = [];
+  let index = 1;
+  for (const scene of PROMO_SCENES) {
+    for (const cue of scene.cues) {
+      const start = formatSrtTimestamp(scene.startSec + cue.startOffsetSec);
+      const end = formatSrtTimestamp(
+        scene.startSec +
+          Math.max(cue.startOffsetSec + 0.5, cue.endOffsetSec - 0.08),
+      );
+      const text =
+        lang === "both"
+          ? `${cue.bn}\n${cue.en}`
+          : lang === "bn"
+            ? cue.bn
+            : cue.en;
+      blocks.push(`${index}\n${start} --> ${end}\n${text}\n`);
+      index += 1;
+    }
+  }
+  return blocks.join("\n");
 }
 
 export const FULL_SALES_SCRIPT_TEXT = [
-  `ECHOFLOW v${LATEST_RELEASE_VERSION} — 1:52 SALES VIDEO SCRIPT (BANGLA VOICEOVER + ENGLISH SUBTITLES)`,
-  '='.repeat(78),
-  '',
+  `ECHOFLOW v${LATEST_RELEASE_VERSION} — ${formatTimecode(PROMO_TOTAL_DURATION_SEC)} SALES VIDEO SCRIPT (WORD-SYNCED BANGLA VO + ENGLISH SUBTITLES)`,
+  "=".repeat(90),
+  'Note: Android native app is labeled "Upcoming" everywhere until development begins.',
+  "",
   ...PROMO_SCENES.flatMap((s) => [
-    `[${formatTimecode(s.startSec)} – ${formatTimecode(s.endSec)}] ${s.title.toUpperCase()} (${s.badge})`,
-    `BN VO: ${s.voiceoverBn}`,
-    `EN SUB: ${s.subtitleEn}`,
-    '',
+    `[${formatTimecode(s.startSec)} – ${formatTimecode(s.endSec)}] SCENE ${String(s.index + 1).padStart(2, "0")}: ${s.title.toUpperCase()} (${s.badge})`,
+    ...s.cues.flatMap((c) => [
+      `  (${formatTimecode(s.startSec + c.startOffsetSec)}–${formatTimecode(s.startSec + c.endOffsetSec)})`,
+      `    BN VO : ${c.bn}`,
+      `    EN SUB: ${c.en}`,
+    ]),
+    "",
   ]),
-  'CTA / DESCRIPTION NOTE:',
-  'Comment "ECHO" or visit our link in bio to grab EchoFlow (bKash / Nagad / Global Card).',
-].join('\n');
+  "CTA / DESCRIPTION NOTE:",
+  `Comment "ECHO" or visit our link in bio to grab EchoFlow v${LATEST_RELEASE_VERSION} (Free forever + Offline Ed25519 Pro keys via bKash / Nagad / Rocket / Card).`,
+].join("\n");
+
+export function getSceneAtTime(elapsedSec: number): {
+  scene: PromoScene;
+  localSec: number;
+  localT: number;
+  cue: PromoSubtitleCue;
+  cueIndex: number;
+  cueT: number;
+} {
+  const clamped = Math.max(
+    0,
+    Math.min(PROMO_TOTAL_DURATION_SEC - 0.001, elapsedSec),
+  );
+  const scene =
+    PROMO_SCENES.find((s) => clamped >= s.startSec && clamped < s.endSec) ??
+    PROMO_SCENES[PROMO_SCENES.length - 1];
+  const localSec = clamped - scene.startSec;
+  const cueIdx = Math.max(
+    0,
+    scene.cues.findIndex(
+      (c) => localSec >= c.startOffsetSec && localSec < c.endOffsetSec,
+    ),
+  );
+  const cue = scene.cues[cueIdx] ?? scene.cues[scene.cues.length - 1];
+  const cueDur = Math.max(0.1, cue.endOffsetSec - cue.startOffsetSec);
+  const cueT = Math.max(
+    0,
+    Math.min(1, (localSec - cue.startOffsetSec) / cueDur),
+  );
+  return {
+    scene,
+    localSec,
+    localT: localSec / scene.durationSec,
+    cue,
+    cueIndex: cueIdx,
+    cueT,
+  };
+}
 
 /* ------------------------------------------------------------------ */
 /* Easing & Canvas Drawing Helpers                                    */
@@ -242,7 +503,7 @@ function roundRect(
   y: number,
   w: number,
   h: number,
-  r: number
+  r: number,
 ) {
   const radius = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
@@ -254,15 +515,14 @@ function roundRect(
   ctx.closePath();
 }
 
-function wrapLines(
+function wrapAllLines(
   ctx: CanvasRenderingContext2D,
   text: string,
   maxWidth: number,
-  maxLines = 2
 ): string[] {
-  const words = text.split(/\s+/);
+  const words = text.trim().split(/\s+/).filter(Boolean);
   const lines: string[] = [];
-  let current = '';
+  let current = "";
   for (const word of words) {
     const candidate = current ? `${current} ${word}` : word;
     if (ctx.measureText(candidate).width <= maxWidth) {
@@ -270,11 +530,90 @@ function wrapLines(
     } else {
       if (current) lines.push(current);
       current = word;
-      if (lines.length === maxLines - 1) break;
     }
   }
   if (current) lines.push(current);
-  return lines.slice(0, maxLines);
+  return lines;
+}
+
+/**
+ * Draws full subtitle text with ZERO dropped words and real-time word-by-word highlight.
+ */
+function drawWordSyncedLines(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  centerX: number,
+  centerY: number,
+  maxWidth: number,
+  maxHeight: number,
+  fontFamily: string,
+  preferredSize: number,
+  progressT: number,
+  spokenColor: string,
+  activeColor: string,
+  upcomingColor: string,
+) {
+  let fontSize = preferredSize;
+  let lines: string[] = [];
+  let lineHeight = fontSize * 1.28;
+
+  // Step down slightly only if needed so EVERY word fits cleanly with zero clipping
+  while (fontSize >= 13) {
+    ctx.font = `700 ${fontSize}px ${fontFamily}`;
+    lines = wrapAllLines(ctx, text, maxWidth);
+    lineHeight = fontSize * 1.3;
+    if (lines.length * lineHeight <= maxHeight) break;
+    fontSize -= 1;
+  }
+
+  ctx.font = `700 ${fontSize}px ${fontFamily}`;
+  const allWords = lines.flatMap((l) => l.split(" "));
+  const totalWords = Math.max(1, allWords.length);
+  const activeWordIdx = Math.min(
+    totalWords - 1,
+    Math.floor(clamp01(progressT) * totalWords),
+  );
+
+  const totalH = lines.length * lineHeight;
+  let y = centerY - totalH / 2 + lineHeight / 2;
+  let globalWordIdx = 0;
+
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+
+  for (const line of lines) {
+    const words = line.split(" ");
+    const lineW = ctx.measureText(line).width;
+    let x = centerX - lineW / 2;
+    const spaceW = ctx.measureText(" ").width;
+
+    for (let wi = 0; wi < words.length; wi += 1) {
+      const word = words[wi];
+      const wWidth = ctx.measureText(word).width;
+      const isSpoken = globalWordIdx < activeWordIdx;
+      const isActive = globalWordIdx === activeWordIdx;
+
+      if (isActive) {
+        ctx.fillStyle = "rgba(229, 162, 53, 0.24)";
+        roundRect(
+          ctx,
+          x - 4,
+          y - fontSize * 0.62,
+          wWidth + 8,
+          fontSize * 1.24,
+          6,
+        );
+        ctx.fill();
+        ctx.fillStyle = activeColor;
+      } else {
+        ctx.fillStyle = isSpoken ? spokenColor : upcomingColor;
+      }
+      ctx.fillText(word, x, y);
+      x += wWidth + spaceW;
+      globalWordIdx += 1;
+    }
+    y += lineHeight;
+  }
 }
 
 function drawEchoLogo(
@@ -282,7 +621,7 @@ function drawEchoLogo(
   cx: number,
   cy: number,
   size: number,
-  alpha = 1
+  alpha = 1,
 ) {
   ctx.save();
   ctx.globalAlpha = alpha;
@@ -291,31 +630,27 @@ function drawEchoLogo(
   ctx.scale(s, s);
   ctx.translate(-12, -12);
 
-  // Back blue card
   ctx.save();
   ctx.translate(9, 14);
   ctx.rotate((-10 * Math.PI) / 180);
-  ctx.fillStyle = 'rgba(79, 134, 232, 0.78)';
+  ctx.fillStyle = "rgba(79, 134, 232, 0.78)";
   roundRect(ctx, -7, -7, 14, 14, 3);
   ctx.fill();
   ctx.restore();
 
-  // Middle green card
   ctx.save();
   ctx.translate(13, 12);
   ctx.rotate((6 * Math.PI) / 180);
-  ctx.fillStyle = 'rgba(94, 163, 122, 0.9)';
+  ctx.fillStyle = "rgba(94, 163, 122, 0.9)";
   roundRect(ctx, -7, -7, 14, 14, 3);
   ctx.fill();
   ctx.restore();
 
-  // Front amber card
-  ctx.fillStyle = '#E5A235';
+  ctx.fillStyle = "#E5A235";
   roundRect(ctx, 5, 4, 14, 14, 3);
   ctx.fill();
 
-  // Subtle lines inside front card
-  ctx.fillStyle = 'rgba(15, 17, 21, 0.45)';
+  ctx.fillStyle = "rgba(15, 17, 21, 0.45)";
   roundRect(ctx, 8, 8.2, 8, 1.5, 0.75);
   ctx.fill();
   roundRect(ctx, 8, 11.4, 5.5, 1.5, 0.75);
@@ -324,17 +659,8 @@ function drawEchoLogo(
   ctx.restore();
 }
 
-export function getSceneAtTime(elapsedSec: number): { scene: PromoScene; localSec: number; localT: number } {
-  const clamped = Math.max(0, Math.min(PROMO_TOTAL_DURATION_SEC - 0.001, elapsedSec));
-  const scene =
-    PROMO_SCENES.find((s) => clamped >= s.startSec && clamped < s.endSec) ??
-    PROMO_SCENES[PROMO_SCENES.length - 1];
-  const localSec = clamped - scene.startSec;
-  return { scene, localSec, localT: localSec / scene.durationSec };
-}
-
 /* ------------------------------------------------------------------ */
-/* 10 Bespoke Animated Vector Stage Scenes                            */
+/* 12 Bespoke Animated Vector Stage Scenes                            */
 /* ------------------------------------------------------------------ */
 
 function drawStageBackground(
@@ -342,22 +668,21 @@ function drawStageBackground(
   w: number,
   h: number,
   accent: string,
-  globalSec: number
+  globalSec: number,
 ) {
   const grad = ctx.createLinearGradient(0, 0, w, h);
-  grad.addColorStop(0, '#07090D');
-  grad.addColorStop(0.55, '#0C1018');
-  grad.addColorStop(1, '#090C12');
+  grad.addColorStop(0, "#07090D");
+  grad.addColorStop(0.55, "#0C1018");
+  grad.addColorStop(1, "#090C12");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
-  // Moving ambient aurora orbs
   const ox1 = w * (0.28 + Math.sin(globalSec * 0.45) * 0.12);
   const oy1 = h * (0.22 + Math.cos(globalSec * 0.35) * 0.08);
   const r1 = Math.max(w, h) * 0.42;
   const g1 = ctx.createRadialGradient(ox1, oy1, 0, ox1, oy1, r1);
   g1.addColorStop(0, `${accent}36`);
-  g1.addColorStop(1, 'transparent');
+  g1.addColorStop(1, "transparent");
   ctx.fillStyle = g1;
   ctx.fillRect(0, 0, w, h);
 
@@ -365,13 +690,12 @@ function drawStageBackground(
   const oy2 = h * (0.68 + Math.sin(globalSec * 0.42) * 0.08);
   const r2 = Math.max(w, h) * 0.35;
   const g2 = ctx.createRadialGradient(ox2, oy2, 0, ox2, oy2, r2);
-  g2.addColorStop(0, '#4F86E824');
-  g2.addColorStop(1, 'transparent');
+  g2.addColorStop(0, "#4F86E824");
+  g2.addColorStop(1, "transparent");
   ctx.fillStyle = g2;
   ctx.fillRect(0, 0, w, h);
 
-  // Subtle moving dot grid
-  ctx.fillStyle = 'rgba(255,255,255,0.045)';
+  ctx.fillStyle = "rgba(255,255,255,0.045)";
   const step = Math.round(Math.max(28, Math.min(44, w / 28)));
   const driftX = (globalSec * 8) % step;
   const driftY = (globalSec * 4) % step;
@@ -392,15 +716,13 @@ function drawSceneVisual(
   cx: number,
   cy: number,
   boxW: number,
-  boxH: number
+  boxH: number,
 ) {
   ctx.save();
-
-  // Glass visual frame
   roundRect(ctx, cx - boxW / 2, cy - boxH / 2, boxW, boxH, 24);
-  ctx.fillStyle = 'rgba(15, 19, 28, 0.74)';
+  ctx.fillStyle = "rgba(15, 19, 28, 0.74)";
   ctx.fill();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
@@ -410,19 +732,22 @@ function drawSceneVisual(
 
   const unit = Math.min(boxW, boxH) / 100;
 
-  if (scene.id === 'hook') {
+  if (scene.id === "hook") {
     const chaos = [
-      { label: '$10 / month', x: -34, y: -22, rot: -12, col: '#E06C75' },
-      { label: 'No Wi-Fi!', x: 30, y: -18, rot: 9, col: '#F59E0B' },
-      { label: '14 Open Tabs', x: -28, y: 20, rot: 7, col: '#9B7BF7' },
-      { label: 'Cloud Lag…', x: 26, y: 18, rot: -10, col: '#4F86E8' },
+      { label: "$10 / month", x: -34, y: -22, rot: -12, col: "#E06C75" },
+      { label: "No Wi-Fi!", x: 30, y: -18, rot: 9, col: "#F59E0B" },
+      { label: "14 Open Tabs", x: -28, y: 20, rot: 7, col: "#9B7BF7" },
+      { label: "Cloud Lag…", x: 26, y: 18, rot: -10, col: "#4F86E8" },
     ];
     const collapse = easeOutCubic((localT - 0.52) / 0.32);
 
     chaos.forEach((c, i) => {
-      const pop = easeOutBack((localSec - i * 0.28) / 0.55);
+      const pop = easeOutBack((localSec - i * 0.26) / 0.52);
       const px = cx + c.x * unit * (1 - collapse * 0.92);
-      const py = cy + c.y * unit * (1 - collapse * 0.92) + Math.sin(localSec * 3 + i) * 5 * (1 - collapse);
+      const py =
+        cy +
+        c.y * unit * (1 - collapse * 0.92) +
+        Math.sin(localSec * 3 + i) * 5 * (1 - collapse);
       const scale = pop * (1 - collapse * 0.85);
       if (scale <= 0.02) return;
       ctx.save();
@@ -436,25 +761,23 @@ function drawSceneVisual(
       ctx.strokeStyle = c.col;
       ctx.lineWidth = 1.6;
       ctx.stroke();
-      ctx.fillStyle = '#F5F7FA';
+      ctx.fillStyle = "#F5F7FA";
       ctx.font = `700 ${Math.max(12, 3.8 * unit)}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
       ctx.fillText(c.label, 0, 0);
       ctx.restore();
     });
 
-    // Calm EchoFlow logo emerges in second half
     const calm = easeOutBack((localT - 0.56) / 0.3);
     if (calm > 0.01) {
       drawEchoLogo(ctx, cx, cy, 34 * unit * calm, clamp01(calm));
     }
-  } else if (scene.id === 'reveal') {
-    // Rotating orbital rings
+  } else if (scene.id === "reveal") {
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(localSec * 0.65);
-    ctx.strokeStyle = '#E5A235';
+    ctx.strokeStyle = "#E5A235";
     ctx.lineWidth = 2.6;
     ctx.setLineDash([45 * unit, 140 * unit]);
     ctx.beginPath();
@@ -462,29 +785,20 @@ function drawSceneVisual(
     ctx.stroke();
     ctx.restore();
 
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(-localSec * 0.45);
-    ctx.strokeStyle = '#4F86E8';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([28 * unit, 90 * unit]);
-    ctx.beginPath();
-    ctx.arc(0, 0, 31 * unit, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-
-    // Fanning folio cards
-    const colors = ['#E06C75', '#9B7BF7', '#5EA37A', '#4F86E8', '#E5A235'];
+    const colors = ["#E06C75", "#9B7BF7", "#5EA37A", "#4F86E8", "#E5A235"];
     colors.forEach((col, i) => {
-      const fan = easeOutBack((localSec - i * 0.14) / 0.65);
+      const fan = easeOutBack((localSec - i * 0.12) / 0.6);
       const offset = (i - 2) * 14 * unit * fan;
       const rot = (i - 2) * 8 * fan;
-      const yLift = i === 4 ? -6 * unit + Math.sin(localSec * 2.5) * 3 : Math.abs(i - 2) * 4 * unit;
+      const yLift =
+        i === 4
+          ? -6 * unit + Math.sin(localSec * 2.5) * 3
+          : Math.abs(i - 2) * 4 * unit;
       ctx.save();
       ctx.translate(cx + offset, cy + yLift);
       ctx.rotate((rot * Math.PI) / 180);
       roundRect(ctx, -11 * unit, -16 * unit, 22 * unit, 32 * unit, 3 * unit);
-      ctx.fillStyle = '#161B26';
+      ctx.fillStyle = "#161B26";
       ctx.fill();
       ctx.strokeStyle = col;
       ctx.lineWidth = 2;
@@ -492,251 +806,397 @@ function drawSceneVisual(
       ctx.fillStyle = col;
       roundRect(ctx, -11 * unit, -16 * unit, 22 * unit, 4.5 * unit, 2 * unit);
       ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.22)';
-      roundRect(ctx, -7 * unit, -6 * unit, 14 * unit, 2 * unit, 1 * unit);
-      ctx.fill();
-      roundRect(ctx, -7 * unit, -1 * unit, 10 * unit, 2 * unit, 1 * unit);
-      ctx.fill();
-      roundRect(ctx, -7 * unit, 4 * unit, 12 * unit, 2 * unit, 1 * unit);
-      ctx.fill();
+      if (i === 4) {
+        ctx.fillStyle = "#F5F7FA";
+        ctx.font = `800 ${4.2 * unit}px ui-monospace, monospace`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("v3.5", 0, 2 * unit);
+      }
       ctx.restore();
     });
-  } else if (scene.id === 'echocanvas') {
-    const panX = Math.sin(localSec * 0.6) * 12;
-    const p1 = easeOutBack(localSec / 0.65);
-    const p2 = easeOutBack((localSec - 0.5) / 0.65);
-    const p3 = easeOutBack((localSec - 1.0) / 0.65);
-    const drawArrow = easeOutCubic((localSec - 1.2) / 0.9);
-    const drawInk = easeOutCubic((localSec - 2.0) / 1.4);
 
+    // Platform badge strip clearly marking Android Upcoming
+    roundRect(
+      ctx,
+      cx - 34 * unit,
+      cy + 28 * unit,
+      68 * unit,
+      8.5 * unit,
+      4 * unit,
+    );
+    ctx.fillStyle = "rgba(229, 162, 53, 0.16)";
+    ctx.fill();
+    ctx.strokeStyle = "#E5A235";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.fillStyle = "#FDE68A";
+    ctx.font = `700 ${2.7 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(
+      "Windows · Web PWA · Android (Upcoming)",
+      cx,
+      cy + 32.3 * unit,
+    );
+  } else if (scene.id === "echochatbot") {
+    const engineIdx = localT > 0.45 ? 1 : 0;
+    // Top Engine Switch
+    roundRect(
+      ctx,
+      cx - 35 * unit,
+      cy - 34 * unit,
+      70 * unit,
+      9 * unit,
+      4.5 * unit,
+    );
+    ctx.fillStyle = "rgba(255,255,255,0.06)";
+    ctx.fill();
+    ["Gemini Cloud", "Local Ollama"].forEach((label, i) => {
+      const active = i === engineIdx;
+      roundRect(
+        ctx,
+        cx - 34 * unit + i * 35 * unit,
+        cy - 33 * unit,
+        33 * unit,
+        7 * unit,
+        3.5 * unit,
+      );
+      ctx.fillStyle = active ? "#4F86E8" : "transparent";
+      ctx.fill();
+      ctx.fillStyle = active ? "#0B0E14" : "rgba(255,255,255,0.65)";
+      ctx.font = `700 ${2.8 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, cx - 17.5 * unit + i * 35 * unit, cy - 29.5 * unit);
+    });
+
+    // User bubble
+    roundRect(
+      ctx,
+      cx - 8 * unit,
+      cy - 20 * unit,
+      43 * unit,
+      12 * unit,
+      3 * unit,
+    );
+    ctx.fillStyle = "rgba(229,162,53,0.18)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(229,162,53,0.45)";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.fillStyle = "#FDE68A";
+    ctx.font = `600 ${2.8 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+    ctx.textAlign = "left";
+    ctx.fillText(
+      "Summarize my exam notes (বাংলা)",
+      cx - 5 * unit,
+      cy - 14 * unit,
+    );
+
+    // Streaming AI bubble
+    roundRect(
+      ctx,
+      cx - 35 * unit,
+      cy - 3 * unit,
+      66 * unit,
+      24 * unit,
+      3.2 * unit,
+    );
+    ctx.fillStyle = "#141B29";
+    ctx.fill();
+    ctx.strokeStyle = "#4F86E8";
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.fillStyle = "#F5F7FA";
+    ctx.font = `600 ${2.9 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+    const reply = "3 key takeaways from your vault:";
+    const shown = reply.slice(
+      0,
+      Math.min(reply.length, Math.floor(localSec * 14)),
+    );
+    ctx.fillText(
+      shown + (Math.floor(localSec * 3) % 2 === 0 ? "|" : ""),
+      cx - 31 * unit,
+      cy + 4 * unit,
+    );
+    ctx.fillStyle = "#60A5FA";
+    ctx.font = `700 ${2.7 * unit}px ui-monospace, monospace`;
+    ctx.fillText(
+      "[[BCS Notes]]  [[Macro Economics]]",
+      cx - 31 * unit,
+      cy + 12 * unit,
+    );
+
+    // One-click action chips
+    ["Insert", "Task", "Flashcards", "Save Note"].forEach((act, i) => {
+      const ax = cx - 35 * unit + i * 17.8 * unit;
+      roundRect(ctx, ax, cy + 25 * unit, 16.2 * unit, 8 * unit, 2.2 * unit);
+      ctx.fillStyle = "rgba(79,134,232,0.18)";
+      ctx.fill();
+      ctx.fillStyle = "#BFDBFE";
+      ctx.font = `700 ${2.5 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+      ctx.textAlign = "center";
+      ctx.fillText(act, ax + 8.1 * unit, cy + 29 * unit);
+    });
+  } else if (scene.id === "daily-brief") {
+    const cards = [
+      ["Tasks Due", "4", "#F59E0B"],
+      ["Due Cards", "12", "#3CA6A6"],
+      ["Habits", "3/4", "#5EA37A"],
+    ];
+    cards.forEach(([lbl, val, col], i) => {
+      const p = easeOutBack((localSec - i * 0.16) / 0.5);
+      const bx = cx - 25 * unit + i * 25 * unit;
+      ctx.save();
+      ctx.translate(bx, cy - 16 * unit);
+      ctx.scale(p, p);
+      roundRect(ctx, -11 * unit, -13 * unit, 22 * unit, 26 * unit, 3 * unit);
+      ctx.fillStyle = "#151B26";
+      ctx.fill();
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.fillStyle = col;
+      ctx.font = `800 ${7 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(val, 0, -2.5 * unit);
+      ctx.fillStyle = "rgba(255,255,255,0.68)";
+      ctx.font = `600 ${2.5 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+      ctx.fillText(lbl, 0, 7 * unit);
+      ctx.restore();
+    });
+
+    // Voice waveform bar
+    roundRect(
+      ctx,
+      cx - 36 * unit,
+      cy + 5 * unit,
+      72 * unit,
+      25 * unit,
+      3.5 * unit,
+    );
+    ctx.fillStyle = "#121722";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(245, 158, 11, 0.4)";
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+
+    const barCount = 18;
+    for (let i = 0; i < barCount; i += 1) {
+      const bh = (3 + Math.abs(Math.sin(localSec * 4 + i * 0.6)) * 10) * unit;
+      roundRect(
+        ctx,
+        cx - 31 * unit + i * 3.55 * unit,
+        cy + 14.5 * unit - bh / 2,
+        2 * unit,
+        bh,
+        1 * unit,
+      );
+      ctx.fillStyle = i % 3 === 0 ? "#E5A235" : "#F59E0B";
+      ctx.fill();
+    }
+    ctx.fillStyle = "#FDE68A";
+    ctx.font = `700 ${2.7 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+    ctx.textAlign = "center";
+    ctx.fillText(
+      "Voice Note → Transcript → Flashcards & Tasks",
+      cx,
+      cy + 25.5 * unit,
+    );
+  } else if (scene.id === "starter-packs") {
+    const packs = [
+      ["BCS & Univ", "#E5A235"],
+      ["MBBS Vault", "#E06C75"],
+      ["Freelancer OS", "#4F86E8"],
+      ["Founder Kit", "#5EA37A"],
+    ];
+    packs.forEach(([name, col], i) => {
+      const p = easeOutCubic((localSec - i * 0.14) / 0.45);
+      const py = cy - 26 * unit + i * 14 * unit;
+      ctx.save();
+      ctx.globalAlpha = p;
+      roundRect(ctx, cx - 36 * unit, py, 32 * unit, 10.5 * unit, 2.5 * unit);
+      ctx.fillStyle = "#151A25";
+      ctx.fill();
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.fillStyle = "#F5F7FA";
+      ctx.font = `700 ${2.9 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(`✦ ${name}`, cx - 33 * unit, py + 5.25 * unit);
+      ctx.restore();
+    });
+
+    // Graph cluster + suggested backlink
+    const pts = [
+      { x: cx + 10 * unit, y: cy - 12 * unit, r: 5.5 * unit, c: "#9B7BF7" },
+      { x: cx + 28 * unit, y: cy - 20 * unit, r: 4 * unit, c: "#4F86E8" },
+      { x: cx + 26 * unit, y: cy + 6 * unit, r: 4.5 * unit, c: "#5EA37A" },
+      { x: cx + 8 * unit, y: cy + 16 * unit, r: 5 * unit, c: "#E06C75" },
+    ];
+    ctx.strokeStyle = "rgba(155,123,247,0.65)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    ctx.lineTo(pts[1].x, pts[1].y);
+    ctx.moveTo(pts[0].x, pts[0].y);
+    ctx.lineTo(pts[2].x, pts[2].y);
+    ctx.stroke();
+    ctx.strokeStyle = "#E5A235";
+    ctx.setLineDash([4 * unit, 3 * unit]);
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    ctx.lineTo(pts[3].x, pts[3].y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    pts.forEach((p) => {
+      ctx.fillStyle = p.c;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y + Math.sin(localSec * 2 + p.x) * 2, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.fillStyle = "#E5A235";
+    ctx.font = `700 ${2.7 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+    ctx.textAlign = "center";
+    ctx.fillText("1-Click [[Backlink]]", cx + 19 * unit, cy + 28 * unit);
+  } else if (scene.id === "echocanvas") {
+    const panX = Math.sin(localSec * 0.6) * 8;
     const drawNode = (
       x: number,
       y: number,
       title: string,
       sub: string,
       col: string,
-      scale: number
+      scale: number,
     ) => {
       if (scale <= 0.02) return;
       ctx.save();
       ctx.translate(x + panX, y);
       ctx.scale(scale, scale);
-      roundRect(ctx, -19 * unit, -11 * unit, 38 * unit, 22 * unit, 3 * unit);
-      ctx.fillStyle = '#141925';
+      roundRect(ctx, -18 * unit, -10.5 * unit, 36 * unit, 21 * unit, 3 * unit);
+      ctx.fillStyle = "#141925";
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+      ctx.strokeStyle = "rgba(255,255,255,0.14)";
       ctx.lineWidth = 1.5;
       ctx.stroke();
       ctx.fillStyle = col;
-      roundRect(ctx, -19 * unit, -11 * unit, 38 * unit, 2.8 * unit, 1.4 * unit);
+      roundRect(
+        ctx,
+        -18 * unit,
+        -10.5 * unit,
+        36 * unit,
+        2.6 * unit,
+        1.3 * unit,
+      );
       ctx.fill();
-      ctx.fillStyle = '#F5F7FA';
-      ctx.font = `700 ${3.8 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-      ctx.textAlign = 'left';
-      ctx.fillText(title, -15 * unit, -2 * unit);
-      ctx.fillStyle = 'rgba(245,247,250,0.6)';
-      ctx.font = `500 ${2.9 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-      ctx.fillText(sub, -15 * unit, 4.5 * unit);
+      ctx.fillStyle = "#F5F7FA";
+      ctx.font = `700 ${3.5 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+      ctx.textAlign = "left";
+      ctx.fillText(title, -14 * unit, -2 * unit);
+      ctx.fillStyle = "rgba(245,247,250,0.62)";
+      ctx.font = `500 ${2.7 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+      ctx.fillText(sub, -14 * unit, 4.5 * unit);
       ctx.restore();
     };
 
-    drawNode(cx - 25 * unit, cy - 18 * unit, 'Core Vision', 'Ideas linked visually', '#E5A235', p1);
-    drawNode(cx + 25 * unit, cy - 14 * unit, 'Live Note Card', 'Opens inside Editor', '#4F86E8', p2);
-    drawNode(cx - 12 * unit, cy + 22 * unit, 'Export PNG Board', 'Ready to share', '#5EA37A', p3);
-
-    // Curved arrow connector
-    if (drawArrow > 0.02) {
-      ctx.save();
-      ctx.strokeStyle = '#E5A235';
-      ctx.lineWidth = 2.6;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      const steps = 40;
-      for (let i = 0; i <= Math.floor(steps * drawArrow); i++) {
-        const t = i / steps;
-        const ax = cx - 5 * unit + panX + t * 14 * unit;
-        const ay = cy - 16 * unit - Math.sin(t * Math.PI) * 8 * unit;
-        if (i === 0) ctx.moveTo(ax, ay);
-        else ctx.lineTo(ax, ay);
-      }
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // Freehand blue ink wave
-    if (drawInk > 0.02) {
-      ctx.save();
-      ctx.strokeStyle = '#4F86E8';
-      ctx.lineWidth = 3.2;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      const steps = 50;
-      for (let i = 0; i <= Math.floor(steps * drawInk); i++) {
-        const t = i / steps;
-        const ix = cx + 10 * unit + panX + t * 28 * unit;
-        const iy = cy + 22 * unit + Math.sin(t * Math.PI * 3 + localSec * 1.4) * 5 * unit;
-        if (i === 0) ctx.moveTo(ix, iy);
-        else ctx.lineTo(ix, iy);
-      }
-      ctx.stroke();
-      ctx.restore();
-    }
-  } else if (scene.id === 'block-studio') {
-    const viewIdx = Math.floor(localSec / 3.2) % 3;
-    const views = ['Table', 'Board', 'Gallery'];
-
-    // Slash command bar at top
-    const barW = 66 * unit;
-    roundRect(ctx, cx - barW / 2, cy - 32 * unit, barW, 11 * unit, 2.5 * unit);
-    ctx.fillStyle = '#151924';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(155, 123, 247, 0.55)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    const typed = '/database'.slice(0, Math.min(9, Math.floor(localSec * 5)));
-    ctx.fillStyle = '#C4B5FD';
-    ctx.font = `600 ${4 * unit}px ui-monospace, monospace`;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(typed + (Math.floor(localSec * 2) % 2 === 0 ? '|' : ''), cx - barW / 2 + 4 * unit, cy - 26.5 * unit);
-
-    // View tabs
-    views.forEach((v, i) => {
-      const tx = cx - 26 * unit + i * 26 * unit;
-      const active = i === viewIdx;
-      roundRect(ctx, tx - 11 * unit, cy - 16 * unit, 22 * unit, 7.5 * unit, 2 * unit);
-      ctx.fillStyle = active ? '#9B7BF7' : 'rgba(255,255,255,0.06)';
-      ctx.fill();
-      ctx.fillStyle = active ? '#0B0E14' : 'rgba(255,255,255,0.68)';
-      ctx.font = `700 ${3.2 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.fillText(v, tx, cy - 12.2 * unit);
-    });
-
-    // Morphing database rows/cards + live SUM formula
-    const rows = [
-      ['Q1 Design', '$420'],
-      ['Hosting', '$180'],
-      ['Marketing', '$880'],
-    ];
-    if (viewIdx === 0) {
-      rows.forEach(([label, val], i) => {
-        const ry = cy - 4 * unit + i * 9.5 * unit;
-        roundRect(ctx, cx - 33 * unit, ry, 66 * unit, 7.8 * unit, 1.8 * unit);
-        ctx.fillStyle = 'rgba(255,255,255,0.05)';
-        ctx.fill();
-        ctx.fillStyle = '#F5F7FA';
-        ctx.font = `600 ${3.4 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-        ctx.textAlign = 'left';
-        ctx.fillText(label, cx - 29 * unit, ry + 3.9 * unit);
-        ctx.fillStyle = '#9B7BF7';
-        ctx.textAlign = 'right';
-        ctx.fillText(val, cx + 29 * unit, ry + 3.9 * unit);
-      });
-    } else if (viewIdx === 1) {
-      ['To Do', 'Doing', 'Done'].forEach((col, i) => {
-        const bx = cx - 33 * unit + i * 23 * unit;
-        roundRect(ctx, bx, cy - 4 * unit, 20 * unit, 27 * unit, 2 * unit);
-        ctx.fillStyle = 'rgba(255,255,255,0.05)';
-        ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,0.65)';
-        ctx.font = `700 ${2.8 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.fillText(col, bx + 10 * unit, cy + 1 * unit);
-        roundRect(ctx, bx + 2 * unit, cy + 5 * unit, 16 * unit, 6 * unit, 1.5 * unit);
-        ctx.fillStyle = i === 2 ? '#5EA37A80' : '#9B7BF755';
-        ctx.fill();
-        roundRect(ctx, bx + 2 * unit, cy + 13 * unit, 16 * unit, 6 * unit, 1.5 * unit);
-        ctx.fillStyle = 'rgba(255,255,255,0.08)';
-        ctx.fill();
-      });
-    } else {
-      rows.forEach(([label, val], i) => {
-        const gx = cx - 33 * unit + i * 23 * unit;
-        roundRect(ctx, gx, cy - 4 * unit, 20 * unit, 27 * unit, 2.5 * unit);
-        ctx.fillStyle = 'rgba(155, 123, 247, 0.14)';
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(155, 123, 247, 0.4)';
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-        ctx.fillStyle = '#F5F7FA';
-        ctx.font = `700 ${2.8 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.fillText(label, gx + 10 * unit, cy + 8 * unit);
-        ctx.fillStyle = '#E5A235';
-        ctx.fillText(val, gx + 10 * unit, cy + 15 * unit);
-      });
-    }
-
-    // Live formula bar at bottom
+    drawNode(
+      cx - 22 * unit,
+      cy - 18 * unit,
+      "EchoCanvas",
+      "Arrows & sticky notes",
+      "#E5A235",
+      easeOutBack(localSec / 0.55),
+    );
+    drawNode(
+      cx + 22 * unit,
+      cy - 14 * unit,
+      "Block Embed",
+      "Live inside Block Studio",
+      "#3CA6A6",
+      easeOutBack((localSec - 0.4) / 0.55),
+    );
     const sumVal = Math.round(1480 * easeOutCubic(localSec / 2.2));
-    roundRect(ctx, cx - 33 * unit, cy + 27 * unit, 66 * unit, 8.5 * unit, 2 * unit);
-    ctx.fillStyle = 'rgba(229, 162, 53, 0.14)';
+    roundRect(
+      ctx,
+      cx - 32 * unit,
+      cy + 16 * unit,
+      64 * unit,
+      10 * unit,
+      2.5 * unit,
+    );
+    ctx.fillStyle = "rgba(229, 162, 53, 0.14)";
     ctx.fill();
-    ctx.strokeStyle = '#E5A235';
+    ctx.strokeStyle = "#E5A235";
     ctx.lineWidth = 1.2;
     ctx.stroke();
-    ctx.fillStyle = '#E5A235';
-    ctx.font = `700 ${3.4 * unit}px ui-monospace, monospace`;
-    ctx.textAlign = 'left';
-    ctx.fillText('fx =SUM(B2:B4)', cx - 29 * unit, cy + 31.2 * unit);
-    ctx.fillStyle = '#F5F7FA';
-    ctx.textAlign = 'right';
-    ctx.fillText(`$${sumVal.toLocaleString()}.00`, cx + 29 * unit, cy + 31.2 * unit);
-  } else if (scene.id === 'smart-review') {
-    const pct = Math.round(94 * easeOutCubic(localSec / 1.8));
-    // Progress ring on left
+    ctx.fillStyle = "#E5A235";
+    ctx.font = `700 ${3.2 * unit}px ui-monospace, monospace`;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText("fx =SUM(B2:B4)", cx - 28 * unit, cy + 21 * unit);
+    ctx.fillStyle = "#F5F7FA";
+    ctx.textAlign = "right";
+    ctx.fillText(
+      `$${sumVal.toLocaleString()}.00`,
+      cx + 28 * unit,
+      cy + 21 * unit,
+    );
+  } else if (scene.id === "smart-review") {
+    const pct = Math.round(96 * easeOutCubic(localSec / 1.8));
     const rx = cx - 20 * unit;
-    ctx.lineWidth = 7 * unit * 0.45;
-    ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+    ctx.lineWidth = 3.2 * unit;
+    ctx.strokeStyle = "rgba(255,255,255,0.1)";
     ctx.beginPath();
-    ctx.arc(rx, cy, 18 * unit, 0, Math.PI * 2);
+    ctx.arc(rx, cy, 17 * unit, 0, Math.PI * 2);
     ctx.stroke();
-
-    ctx.strokeStyle = '#5EA37A';
-    ctx.lineCap = 'round';
+    ctx.strokeStyle = "#5EA37A";
+    ctx.lineCap = "round";
     ctx.beginPath();
-    ctx.arc(rx, cy, 18 * unit, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * pct) / 100);
+    ctx.arc(
+      rx,
+      cy,
+      17 * unit,
+      -Math.PI / 2,
+      -Math.PI / 2 + (Math.PI * 2 * pct) / 100,
+    );
     ctx.stroke();
-
-    ctx.fillStyle = '#F5F7FA';
-    ctx.font = `800 ${8.5 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+    ctx.fillStyle = "#F5F7FA";
+    ctx.font = `800 ${8 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
     ctx.fillText(`${pct}%`, rx, cy - 1 * unit);
-    ctx.fillStyle = 'rgba(255,255,255,0.6)';
-    ctx.font = `600 ${2.8 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-    ctx.fillText('WEEKLY SCORE', rx, cy + 7.5 * unit);
+    ctx.fillStyle = "rgba(255,255,255,0.6)";
+    ctx.font = `600 ${2.5 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+    ctx.fillText("DEDUPED", rx, cy + 7 * unit);
 
-    // Side-by-side reflection lenses on right
-    const lenses = [
-      ['Notes', '18 touched', '#E5A235'],
-      ['Tasks', '12 closed', '#5EA37A'],
-      ['Habits', '91% steady', '#E06C75'],
-      ['Focus', '9.4 hrs', '#4F86E8'],
-    ];
-    lenses.forEach(([label, val, col], i) => {
-      const p = easeOutBack((localSec - 0.35 - i * 0.18) / 0.55);
+    [
+      ["dateRange: 7d", "#E5A235"],
+      ["regex: ^BCS|MBBS", "#4F86E8"],
+      ["📌 Pinned Chips", "#9B7BF7"],
+      ["✓ Focus Linked", "#5EA37A"],
+    ].forEach(([label, col], i) => {
+      const p = easeOutBack((localSec - 0.3 - i * 0.16) / 0.5);
       const ly = cy - 22 * unit + i * 12.5 * unit;
       ctx.save();
       ctx.globalAlpha = clamp01(p);
-      roundRect(ctx, cx + 6 * unit + (1 - p) * 14 * unit, ly, 36 * unit, 9.5 * unit, 2 * unit);
-      ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      roundRect(ctx, cx + 5 * unit, ly, 35 * unit, 9.5 * unit, 2 * unit);
+      ctx.fillStyle = "rgba(255,255,255,0.06)";
       ctx.fill();
       ctx.fillStyle = col;
       ctx.beginPath();
-      ctx.arc(cx + 11 * unit, ly + 4.75 * unit, 1.5 * unit, 0, Math.PI * 2);
+      ctx.arc(cx + 10 * unit, ly + 4.75 * unit, 1.4 * unit, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#F5F7FA';
-      ctx.font = `600 ${3.2 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-      ctx.textAlign = 'left';
-      ctx.fillText(label, cx + 15 * unit, ly + 4.75 * unit);
-      ctx.fillStyle = col;
-      ctx.textAlign = 'right';
-      ctx.fillText(val, cx + 39 * unit, ly + 4.75 * unit);
+      ctx.fillStyle = "#F5F7FA";
+      ctx.font = `600 ${2.9 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+      ctx.textAlign = "left";
+      ctx.fillText(label, cx + 14 * unit, ly + 4.75 * unit);
       ctx.restore();
     });
-  } else if (scene.id === 'habits') {
+  } else if (scene.id === "habits") {
     const cols = 14;
     const rows = 7;
     const cell = 4.6 * unit;
@@ -746,204 +1206,286 @@ function drawSceneVisual(
     const gx = cx - gridW / 2;
     const gy = cy - gridH / 2 + 5 * unit;
 
-    // Top freeze & schedule chips
-    const chips = [
-      { t: 'Daily · 4x/wk · Mon/Wed', col: '#E06C75', x: -16 * unit },
-      { t: '❄ 3 Freeze Tokens', col: '#4F86E8', x: 22 * unit },
-    ];
-    chips.forEach((c) => {
-      roundRect(ctx, cx + c.x - 19 * unit, cy - 31 * unit, 38 * unit, 8 * unit, 4 * unit);
+    [
+      { t: "Quiet Hours DND", col: "#E06C75", x: -17 * unit },
+      { t: "❄ Freeze Tokens", col: "#4F86E8", x: 19 * unit },
+    ].forEach((c) => {
+      roundRect(
+        ctx,
+        cx + c.x - 16.5 * unit,
+        cy - 31 * unit,
+        33 * unit,
+        8 * unit,
+        4 * unit,
+      );
       ctx.fillStyle = `${c.col}24`;
       ctx.fill();
       ctx.strokeStyle = `${c.col}88`;
       ctx.lineWidth = 1.2;
       ctx.stroke();
-      ctx.fillStyle = '#F5F7FA';
-      ctx.font = `700 ${2.8 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
+      ctx.fillStyle = "#F5F7FA";
+      ctx.font = `700 ${2.7 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
       ctx.fillText(c.t, cx + c.x, cy - 27 * unit);
     });
 
-    const palette = ['rgba(255,255,255,0.06)', '#5EA37A55', '#5EA37AA0', '#5EA37A', '#E5A235'];
+    const palette = [
+      "rgba(255,255,255,0.06)",
+      "#5EA37A55",
+      "#5EA37AA0",
+      "#5EA37A",
+      "#E5A235",
+    ];
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const wave = clamp01((localSec * 1.4 - (c * 0.14 + r * 0.08)) * 1.8);
         const seed = (r * 17 + c * 31) % 10;
-        const level = wave > 0.15 ? (seed < 2 ? 0 : seed < 4 ? 1 : seed < 6 ? 2 : seed < 9 ? 3 : 4) : 0;
+        const level =
+          wave > 0.15
+            ? seed < 2
+              ? 0
+              : seed < 4
+                ? 1
+                : seed < 6
+                  ? 2
+                  : seed < 9
+                    ? 3
+                    : 4
+            : 0;
         ctx.fillStyle = palette[level];
-        roundRect(ctx, gx + c * (cell + gap), gy + r * (cell + gap), cell, cell, 1.1 * unit);
+        roundRect(
+          ctx,
+          gx + c * (cell + gap),
+          gy + r * (cell + gap),
+          cell,
+          cell,
+          1.1 * unit,
+        );
         ctx.fill();
       }
     }
-  } else if (scene.id === 'recall') {
+  } else if (scene.id === "recall") {
     const revealed = Math.sin(localSec * 1.05) > 0;
-    // Cloze Flashcard
-    roundRect(ctx, cx - 37 * unit, cy - 29 * unit, 74 * unit, 30 * unit, 3.5 * unit);
-    ctx.fillStyle = '#141B26';
+    roundRect(
+      ctx,
+      cx - 37 * unit,
+      cy - 29 * unit,
+      74 * unit,
+      30 * unit,
+      3.5 * unit,
+    );
+    ctx.fillStyle = "#141B26";
     ctx.fill();
-    ctx.strokeStyle = revealed ? '#3CA6A6' : 'rgba(255,255,255,0.16)';
+    ctx.strokeStyle = revealed ? "#3CA6A6" : "rgba(255,255,255,0.16)";
     ctx.lineWidth = 1.8;
     ctx.stroke();
-
-    ctx.fillStyle = '#3CA6A6';
-    ctx.font = `700 ${2.8 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('CLOZE & IMAGE OCCLUSION · SM-2', cx - 32 * unit, cy - 22 * unit);
-
-    ctx.fillStyle = '#F5F7FA';
-    ctx.font = `700 ${4.1 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-    ctx.fillText('Powerhouse of the cell:', cx - 32 * unit, cy - 12 * unit);
-
-    roundRect(ctx, cx - 32 * unit, cy - 6.5 * unit, 34 * unit, 7.5 * unit, 1.8 * unit);
-    ctx.fillStyle = revealed ? '#3CA6A635' : '#E5A235';
+    ctx.fillStyle = "#3CA6A6";
+    ctx.font = `700 ${2.7 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(
+      "CLOZE & IMAGE OCCLUSION · SM-2",
+      cx - 32 * unit,
+      cy - 22 * unit,
+    );
+    ctx.fillStyle = "#F5F7FA";
+    ctx.font = `700 ${3.9 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+    ctx.fillText("Powerhouse of the cell:", cx - 32 * unit, cy - 12 * unit);
+    roundRect(
+      ctx,
+      cx - 32 * unit,
+      cy - 6.5 * unit,
+      34 * unit,
+      7.5 * unit,
+      1.8 * unit,
+    );
+    ctx.fillStyle = revealed ? "#3CA6A635" : "#E5A235";
     ctx.fill();
-    ctx.fillStyle = revealed ? '#5EEAD4' : '#0B0E14';
-    ctx.textAlign = 'center';
-    ctx.font = `800 ${3.5 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-    ctx.fillText(revealed ? 'Mitochondria ✓' : 'Tap to Reveal', cx - 15 * unit, cy - 2.8 * unit);
+    ctx.fillStyle = revealed ? "#5EEAD4" : "#0B0E14";
+    ctx.textAlign = "center";
+    ctx.font = `800 ${3.4 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+    ctx.fillText(
+      revealed ? "Mitochondria ✓" : "Tap to Reveal",
+      cx - 15 * unit,
+      cy - 2.8 * unit,
+    );
 
-    // 30-day review forecast bars
-    ctx.fillStyle = 'rgba(255,255,255,0.6)';
-    ctx.font = `600 ${2.7 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-    ctx.textAlign = 'left';
-    ctx.fillText('30-Day Review Load Forecast', cx - 37 * unit, cy + 8.5 * unit);
-
-    const barHeights = [0.65, 0.4, 0.85, 0.55, 0.92, 0.48, 0.72, 0.35, 0.62, 0.5];
-    barHeights.forEach((bh, i) => {
-      const grow = easeOutCubic((localSec - i * 0.08) / 0.9);
-      const bw = 5.4 * unit;
-      const bx = cx - 36 * unit + i * 7.4 * unit;
-      const maxH = 19 * unit;
-      const hVal = Math.max(2 * unit, maxH * bh * grow);
-      roundRect(ctx, bx, cy + 31 * unit - hVal, bw, hVal, 1.2 * unit);
-      ctx.fillStyle = i % 3 === 0 ? '#E5A235' : '#3CA6A6';
-      ctx.fill();
-    });
-  } else if (scene.id === 'focus') {
+    ctx.fillStyle = "rgba(255,255,255,0.6)";
+    ctx.font = `600 ${2.6 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+    ctx.textAlign = "left";
+    ctx.fillText(
+      "30-Day Review Load Forecast",
+      cx - 37 * unit,
+      cy + 8.5 * unit,
+    );
+    [0.65, 0.4, 0.85, 0.55, 0.92, 0.48, 0.72, 0.35, 0.62, 0.5].forEach(
+      (bh, i) => {
+        const grow = easeOutCubic((localSec - i * 0.08) / 0.9);
+        const bx = cx - 36 * unit + i * 7.4 * unit;
+        const hVal = Math.max(2 * unit, 19 * unit * bh * grow);
+        roundRect(ctx, bx, cy + 31 * unit - hVal, 5.4 * unit, hVal, 1.2 * unit);
+        ctx.fillStyle = i % 3 === 0 ? "#E5A235" : "#3CA6A6";
+        ctx.fill();
+      },
+    );
+  } else if (scene.id === "focus") {
     const pulse = 1 + Math.sin(localSec * 2.2) * 0.08;
     const tx = cx - 21 * unit;
-    // Breathing rings
     [25, 20, 15.5].forEach((r, idx) => {
       ctx.beginPath();
       ctx.arc(tx, cy, r * unit * (idx === 0 ? pulse : 1), 0, Math.PI * 2);
-      ctx.strokeStyle = idx === 2 ? '#6366F1' : `rgba(99, 102, 241, ${0.22 + idx * 0.16})`;
+      ctx.strokeStyle =
+        idx === 2 ? "#6366F1" : `rgba(99, 102, 241, ${0.22 + idx * 0.16})`;
       ctx.lineWidth = idx === 2 ? 3 : 1.5;
       ctx.stroke();
     });
-    ctx.fillStyle = '#F5F7FA';
+    ctx.fillStyle = "#F5F7FA";
     ctx.font = `800 ${7.8 * unit}px ui-monospace, monospace`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
     const remSec = Math.max(0, 25 * 60 - Math.floor(localSec * 7));
     ctx.fillText(formatTimecode(remSec), tx, cy - 1 * unit);
-    ctx.fillStyle = '#A5B4FC';
+    ctx.fillStyle = "#A5B4FC";
     ctx.font = `700 ${2.7 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-    ctx.fillText('10Hz ALPHA', tx, cy + 6.5 * unit);
+    ctx.fillText("10Hz ALPHA", tx, cy + 6.5 * unit);
 
-    // 6-channel animated faders
-    const channels = ['Rain', 'Forest', 'Café', 'Brown', 'Drone', 'Alpha'];
-    channels.forEach((ch, i) => {
+    ["Rain", "Forest", "Café", "Brown", "Drone", "Alpha"].forEach((ch, i) => {
       const fx = cx + 6 * unit + i * 6.5 * unit;
       const trackH = 38 * unit;
       const topY = cy - 19 * unit;
-      const level = 0.25 + (Math.sin(localSec * 1.9 + i * 1.1) * 0.5 + 0.5) * 0.68;
+      const level =
+        0.25 + (Math.sin(localSec * 1.9 + i * 1.1) * 0.5 + 0.5) * 0.68;
       roundRect(ctx, fx - 1.5 * unit, topY, 3 * unit, trackH, 1.5 * unit);
-      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.fillStyle = "rgba(255,255,255,0.12)";
       ctx.fill();
-      roundRect(ctx, fx - 1.5 * unit, topY + trackH * (1 - level), 3 * unit, trackH * level, 1.5 * unit);
-      ctx.fillStyle = i === 5 ? '#E5A235' : '#6366F1';
+      roundRect(
+        ctx,
+        fx - 1.5 * unit,
+        topY + trackH * (1 - level),
+        3 * unit,
+        trackH * level,
+        1.5 * unit,
+      );
+      ctx.fillStyle = i === 5 ? "#E5A235" : "#6366F1";
       ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.6)';
+      ctx.fillStyle = "rgba(255,255,255,0.6)";
       ctx.font = `600 ${2.2 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-      ctx.textAlign = 'center';
+      ctx.textAlign = "center";
       ctx.fillText(ch, fx, topY + trackH + 4.5 * unit);
     });
-  } else if (scene.id === 'security') {
-    // Left device -> beam -> right phone
-    roundRect(ctx, cx - 39 * unit, cy - 18 * unit, 24 * unit, 16 * unit, 2.5 * unit);
-    ctx.fillStyle = '#151B27';
+  } else if (scene.id === "security") {
+    roundRect(
+      ctx,
+      cx - 39 * unit,
+      cy - 18 * unit,
+      24 * unit,
+      16 * unit,
+      2.5 * unit,
+    );
+    ctx.fillStyle = "#151B27";
     ctx.fill();
-    ctx.strokeStyle = '#5EA37A';
+    ctx.strokeStyle = "#5EA37A";
     ctx.lineWidth = 2;
     ctx.stroke();
-    ctx.fillStyle = '#F5F7FA';
+    ctx.fillStyle = "#F5F7FA";
     ctx.font = `700 ${3 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('Windows', cx - 27 * unit, cy - 10 * unit);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("Windows", cx - 27 * unit, cy - 10 * unit);
 
-    roundRect(ctx, cx + 19 * unit, cy - 20 * unit, 16 * unit, 26 * unit, 3 * unit);
-    ctx.fillStyle = '#151B27';
+    roundRect(
+      ctx,
+      cx + 17 * unit,
+      cy - 20 * unit,
+      22 * unit,
+      22 * unit,
+      3 * unit,
+    );
+    ctx.fillStyle = "#151B27";
     ctx.fill();
-    ctx.strokeStyle = '#4F86E8';
+    ctx.strokeStyle = "#4F86E8";
     ctx.lineWidth = 2;
     ctx.stroke();
-    ctx.fillStyle = '#F5F7FA';
-    ctx.font = `700 ${2.7 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-    ctx.fillText('Android', cx + 27 * unit, cy - 7 * unit);
+    ctx.fillStyle = "#F5F7FA";
+    ctx.font = `700 ${2.6 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+    ctx.fillText("Web PWA", cx + 28 * unit, cy - 12 * unit);
+    ctx.fillStyle = "#93C5FD";
+    ctx.font = `600 ${2.1 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+    ctx.fillText("Android: Soon", cx + 28 * unit, cy - 5 * unit);
 
-    // Sync beam with flying encrypted packets
-    ctx.strokeStyle = 'rgba(94, 163, 122, 0.45)';
+    ctx.strokeStyle = "rgba(94, 163, 122, 0.45)";
     ctx.lineWidth = 2;
     ctx.setLineDash([4 * unit, 3 * unit]);
     ctx.beginPath();
     ctx.moveTo(cx - 14 * unit, cy - 10 * unit);
-    ctx.lineTo(cx + 18 * unit, cy - 10 * unit);
+    ctx.lineTo(cx + 16 * unit, cy - 10 * unit);
     ctx.stroke();
     ctx.setLineDash([]);
-
     for (let i = 0; i < 3; i++) {
       const t = (localSec * 0.8 + i * 0.33) % 1;
-      ctx.fillStyle = i % 2 === 0 ? '#5EA37A' : '#E5A235';
+      ctx.fillStyle = i % 2 === 0 ? "#5EA37A" : "#E5A235";
       ctx.beginPath();
-      ctx.arc(cx - 14 * unit + t * 32 * unit, cy - 10 * unit, 2.2 * unit, 0, Math.PI * 2);
+      ctx.arc(
+        cx - 14 * unit + t * 30 * unit,
+        cy - 10 * unit,
+        2.2 * unit,
+        0,
+        Math.PI * 2,
+      );
       ctx.fill();
     }
 
-    // Security badges row
-    const badges = [
-      ['AES-GCM-256', '#5EA37A'],
-      ['Duress PIN', '#E5A235'],
-      ['Auto-Update', '#4F86E8'],
-    ];
-    badges.forEach(([txt, col], i) => {
+    [
+      ["AES-GCM-256", "#5EA37A"],
+      ["Duress PIN", "#E5A235"],
+      ["Changelog", "#4F86E8"],
+    ].forEach(([txt, col], i) => {
       const bx = cx - 28 * unit + i * 28 * unit;
-      roundRect(ctx, bx - 12.5 * unit, cy + 16 * unit, 25 * unit, 9 * unit, 4.5 * unit);
+      roundRect(
+        ctx,
+        bx - 12.5 * unit,
+        cy + 16 * unit,
+        25 * unit,
+        9 * unit,
+        4.5 * unit,
+      );
       ctx.fillStyle = `${col}22`;
       ctx.fill();
       ctx.strokeStyle = col;
       ctx.lineWidth = 1.4;
       ctx.stroke();
-      ctx.fillStyle = '#F5F7FA';
-      ctx.font = `700 ${2.7 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+      ctx.fillStyle = "#F5F7FA";
+      ctx.font = `700 ${2.6 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
       ctx.fillText(txt, bx, cy + 20.5 * unit);
     });
-  } else if (scene.id === 'cta') {
+  } else if (scene.id === "cta") {
     const pulse = 1 + Math.sin(localSec * 3.5) * 0.035;
-    drawEchoLogo(ctx, cx, cy - 18 * unit, 26 * unit, 1);
+    drawEchoLogo(ctx, cx, cy - 19 * unit, 25 * unit, 1);
 
-    ctx.fillStyle = '#F5F7FA';
+    ctx.fillStyle = "#F5F7FA";
     ctx.font = `800 ${7 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(`EchoFlow v${LATEST_RELEASE_VERSION}`, cx, cy + 1 * unit);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`EchoFlow v${LATEST_RELEASE_VERSION}`, cx, cy + 0.5 * unit);
 
-    ctx.fillStyle = '#E5A235';
-    ctx.font = `700 ${3.5 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-    ctx.fillText('bKash · Nagad · Global Cards · Lifetime Local App', cx, cy + 10 * unit);
+    ctx.fillStyle = "#E5A235";
+    ctx.font = `700 ${3.1 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+    ctx.fillText(
+      "Ed25519 Keys · bKash · Nagad · Rocket · Card",
+      cx,
+      cy + 10 * unit,
+    );
 
-    // Pulsing CTA Button
     ctx.save();
     ctx.translate(cx, cy + 24 * unit);
     ctx.scale(pulse, pulse);
-    roundRect(ctx, -26 * unit, -6.5 * unit, 52 * unit, 13 * unit, 6.5 * unit);
-    ctx.fillStyle = '#E5A235';
+    roundRect(ctx, -27 * unit, -6.5 * unit, 54 * unit, 13 * unit, 6.5 * unit);
+    ctx.fillStyle = "#E5A235";
     ctx.fill();
-    ctx.fillStyle = '#0D1015';
-    ctx.font = `800 ${3.9 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-    ctx.fillText('Get EchoFlow Today →', 0, 0);
+    ctx.fillStyle = "#0D1015";
+    ctx.font = `800 ${3.8 * unit}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+    ctx.fillText("Get EchoFlow Today →", 0, 0);
     ctx.restore();
   }
 
@@ -956,30 +1498,30 @@ export function renderPromoFrame(
   width: number,
   height: number,
   elapsedSec: number,
-  subtitleMode: PromoSubtitleMode = 'en'
+  subtitleMode: PromoSubtitleMode = "both",
 ): PromoScene {
-  const { scene, localSec, localT } = getSceneAtTime(elapsedSec);
+  const { scene, localSec, localT, cue, cueT } = getSceneAtTime(elapsedSec);
   const isVertical = height > width;
 
   drawStageBackground(ctx, width, height, scene.accentHex, elapsedSec);
 
-  const fadeIn = easeOutCubic(localSec / 0.45);
-  const fadeOut = localT > 0.94 ? clamp01((1 - localT) / 0.06) : 1;
+  const fadeIn = easeOutCubic(localSec / 0.4);
+  const fadeOut = localT > 0.95 ? clamp01((1 - localT) / 0.05) : 1;
   const alpha = fadeIn * fadeOut;
 
-  // Top progress timeline bar
+  // Top progress timeline bar across all 12 scenes
   const padX = isVertical ? 40 : 54;
-  const topY = isVertical ? 38 : 28;
-  const barGap = 6;
+  const topY = isVertical ? 36 : 26;
+  const barGap = 5;
   const totalBarW = width - padX * 2;
-  const segW = (totalBarW - barGap * (PROMO_SCENES.length - 1)) / PROMO_SCENES.length;
-  PROMO_SCENES.forEach((s, i) => {
+  const segW =
+    (totalBarW - barGap * (PROMO_SCENES.length - 1)) / PROMO_SCENES.length;
+  PROMO_SCENES.forEach((_, i) => {
     const sx = padX + i * (segW + barGap);
-    ctx.fillStyle = 'rgba(255,255,255,0.16)';
+    ctx.fillStyle = "rgba(255,255,255,0.16)";
     roundRect(ctx, sx, topY, segW, 5, 2.5);
     ctx.fill();
-    const fill =
-      i < scene.index ? 1 : i === scene.index ? clamp01(localT) : 0;
+    const fill = i < scene.index ? 1 : i === scene.index ? clamp01(localT) : 0;
     if (fill > 0) {
       ctx.fillStyle = scene.accentHex;
       roundRect(ctx, sx, topY, segW * fill, 5, 2.5);
@@ -987,44 +1529,46 @@ export function renderPromoFrame(
     }
   });
 
-  // Brand pill header
-  drawEchoLogo(ctx, padX + 18, topY + 38, 30, 1);
-  ctx.fillStyle = '#F5F7FA';
+  // Brand header
+  drawEchoLogo(ctx, padX + 18, topY + 36, 30, 1);
+  ctx.fillStyle = "#F5F7FA";
   ctx.font = `800 ${isVertical ? 22 : 20}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('EchoFlow', padX + 42, topY + 38);
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(`EchoFlow v${LATEST_RELEASE_VERSION}`, padX + 42, topY + 36);
 
-  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  ctx.fillStyle = "rgba(255,255,255,0.58)";
   ctx.font = `600 ${isVertical ? 18 : 16}px ui-monospace, monospace`;
-  ctx.textAlign = 'right';
+  ctx.textAlign = "right";
   ctx.fillText(
     `${formatTimecode(elapsedSec)} / ${formatTimecode(PROMO_TOTAL_DURATION_SEC)}`,
     width - padX,
-    topY + 38
+    topY + 36,
   );
 
-  // Layout split for 16:9 vs 9:16
+  // Content stage
   ctx.save();
   ctx.globalAlpha = alpha;
 
+  const sceneLabel = `${String(scene.index + 1).padStart(2, "0")} / ${PROMO_SCENES.length} · ${scene.badge}`;
+
   if (isVertical) {
-    // Badge
     ctx.fillStyle = scene.accentHex;
     ctx.font = '800 18px "Plus Jakarta Sans", "Segoe UI", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(`0${scene.index + 1} · ${scene.badge}`, width / 2, topY + 125);
+    ctx.textAlign = "center";
+    ctx.fillText(sceneLabel, width / 2, topY + 118);
 
-    // Headline
-    ctx.fillStyle = '#F5F7FA';
-    ctx.font = '800 44px "Plus Jakarta Sans", "Segoe UI", sans-serif';
-    const lines = wrapLines(ctx, scene.headline, width - padX * 2, 2);
+    ctx.fillStyle = "#F5F7FA";
+    ctx.font = '800 42px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    const lines = wrapAllLines(ctx, scene.headline, width - padX * 2).slice(
+      0,
+      2,
+    );
     lines.forEach((line, i) => {
-      ctx.fillText(line, width / 2, topY + 182 + i * 54);
+      ctx.fillText(line, width / 2, topY + 174 + i * 50);
     });
 
-    // Visual stage
-    const stageY = height * 0.50;
+    const stageY = height * 0.48;
     drawSceneVisual(
       ctx,
       scene,
@@ -1032,100 +1576,164 @@ export function renderPromoFrame(
       localT,
       width / 2,
       stageY,
-      width - padX * 1.6,
-      Math.min(480, height * 0.40)
+      width - padX * 1.5,
+      Math.min(460, height * 0.37),
     );
 
-    // Bullet chips
-    const chipY = stageY + Math.min(480, height * 0.40) / 2 + 46;
-    const chipText = scene.bullets.join('   •   ');
-    ctx.fillStyle = 'rgba(245,247,250,0.85)';
-    ctx.font = '700 20px "Plus Jakarta Sans", "Segoe UI", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(chipText, width / 2, chipY);
+    const chipY = stageY + Math.min(460, height * 0.37) / 2 + 40;
+    ctx.fillStyle = "rgba(245,247,250,0.88)";
+    ctx.font = '700 19px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    ctx.textAlign = "center";
+    ctx.fillText(scene.bullets.join("   •   "), width / 2, chipY);
   } else {
-    // Left copy column
     const leftX = padX;
-    const leftW = width * 0.40;
+    const leftW = width * 0.4;
     ctx.fillStyle = scene.accentHex;
-    ctx.font = '800 16px "Plus Jakarta Sans", "Segoe UI", sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText(`0${scene.index + 1} / ${PROMO_SCENES.length} · ${scene.badge}`, leftX, height * 0.30);
+    ctx.font = '800 15px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    ctx.textAlign = "left";
+    ctx.fillText(sceneLabel, leftX, height * 0.27);
 
-    ctx.fillStyle = '#F5F7FA';
-    ctx.font = '800 40px "Plus Jakarta Sans", "Segoe UI", sans-serif';
-    const lines = wrapLines(ctx, scene.headline, leftW, 3);
+    ctx.fillStyle = "#F5F7FA";
+    ctx.font = '800 38px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+    const lines = wrapAllLines(ctx, scene.headline, leftW).slice(0, 3);
     lines.forEach((line, i) => {
-      ctx.fillText(line, leftX, height * 0.39 + i * 48);
+      ctx.fillText(line, leftX, height * 0.36 + i * 46);
     });
 
-    // Bullet pills
-    const bStartY = height * 0.39 + lines.length * 48 + 18;
+    const bStartY = height * 0.36 + lines.length * 46 + 16;
     scene.bullets.forEach((b, i) => {
-      const p = easeOutCubic((localSec - 0.15 - i * 0.12) / 0.4);
-      const by = bStartY + i * 38;
+      const p = easeOutCubic((localSec - 0.14 - i * 0.12) / 0.4);
+      const by = bStartY + i * 36;
       ctx.save();
       ctx.globalAlpha = alpha * p;
       ctx.fillStyle = scene.accentHex;
       ctx.beginPath();
       ctx.arc(leftX + 7, by, 4.5, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = 'rgba(245,247,250,0.88)';
-      ctx.font = '600 20px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+      ctx.fillStyle = "rgba(245,247,250,0.9)";
+      ctx.font = '600 19px "Plus Jakarta Sans", "Segoe UI", sans-serif';
       ctx.fillText(b, leftX + 22, by);
       ctx.restore();
     });
 
-    // Right animated stage
     const stageW = width * 0.49;
-    const stageH = height * 0.56;
+    const stageH = height * 0.54;
     drawSceneVisual(
       ctx,
       scene,
       localSec,
       localT,
       width - padX - stageW / 2,
-      height * 0.48,
+      height * 0.45,
       stageW,
-      stageH
+      stageH,
     );
   }
   ctx.restore();
 
-  // Subtitle bar (English, Bangla + English, or clean)
-  if (subtitleMode !== 'none') {
-    const subPadX = isVertical ? 36 : 84;
+  // Word-by-word synced subtitle bar (ZERO truncated words!)
+  if (subtitleMode !== "none") {
+    const subPadX = isVertical ? 32 : 68;
     const subBoxW = width - subPadX * 2;
-    const subBoxH = subtitleMode === 'both' ? (isVertical ? 148 : 98) : isVertical ? 102 : 66;
-    const subY = height - subBoxH - (isVertical ? 44 : 24);
+    const subBoxH =
+      subtitleMode === "both"
+        ? isVertical
+          ? 186
+          : 122
+        : isVertical
+          ? 124
+          : 82;
+    const subY = height - subBoxH - (isVertical ? 34 : 20);
 
     roundRect(ctx, subPadX, subY, subBoxW, subBoxH, 16);
-    ctx.fillStyle = 'rgba(6, 8, 12, 0.84)';
+    ctx.fillStyle = "rgba(6, 8, 12, 0.88)";
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = "rgba(255,255,255,0.14)";
+    ctx.lineWidth = 1.4;
     ctx.stroke();
 
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+    // Subtle cue progress bar along top edge of caption card
+    roundRect(
+      ctx,
+      subPadX + 14,
+      subY + 4,
+      (subBoxW - 28) * clamp01(cueT),
+      2.5,
+      1.5,
+    );
+    ctx.fillStyle = scene.accentHex;
+    ctx.fill();
 
-    if (subtitleMode === 'both') {
-      ctx.fillStyle = '#FDE68A';
-      ctx.font = `600 ${isVertical ? 21 : 20}px "Hind Siliguri", "Noto Sans Bengali", "Segoe UI", sans-serif`;
-      const bnLines = wrapLines(ctx, scene.voiceoverBn, subBoxW - 44, 2);
-      const bnBaseY = subY + (bnLines.length > 1 ? 24 : 28);
-      bnLines.forEach((l, i) => ctx.fillText(l, width / 2, bnBaseY + i * 24));
+    const innerW = subBoxW - 44;
+    const bnFont =
+      '"Hind Siliguri", "Noto Sans Bengali", "Segoe UI", sans-serif';
+    const enFont = '"Plus Jakarta Sans", "Segoe UI", sans-serif';
 
-      ctx.fillStyle = '#F5F7FA';
-      ctx.font = `600 ${isVertical ? 19 : 18}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-      const enLines = wrapLines(ctx, scene.subtitleEn, subBoxW - 44, 1);
-      ctx.fillText(enLines[0] ?? '', width / 2, subY + subBoxH - 22);
+    if (subtitleMode === "both") {
+      const splitY = subY + subBoxH * 0.5;
+      // Bangla cue (top half)
+      drawWordSyncedLines(
+        ctx,
+        cue.bn,
+        width / 2,
+        subY + subBoxH * 0.29,
+        innerW,
+        subBoxH * 0.42,
+        bnFont,
+        isVertical ? 22 : 21,
+        cueT,
+        "#FDE68A",
+        "#FFFFFF",
+        "rgba(253, 230, 138, 0.52)",
+      );
+      // Hairline divider
+      ctx.fillStyle = "rgba(255,255,255,0.1)";
+      ctx.fillRect(subPadX + 24, splitY, subBoxW - 48, 1);
+      // English cue (bottom half)
+      drawWordSyncedLines(
+        ctx,
+        cue.en,
+        width / 2,
+        subY + subBoxH * 0.74,
+        innerW,
+        subBoxH * 0.42,
+        enFont,
+        isVertical ? 20 : 19,
+        cueT,
+        "#F5F7FA",
+        "#FDE68A",
+        "rgba(245, 247, 250, 0.48)",
+      );
+    } else if (subtitleMode === "bn") {
+      drawWordSyncedLines(
+        ctx,
+        cue.bn,
+        width / 2,
+        subY + subBoxH * 0.52,
+        innerW,
+        subBoxH * 0.78,
+        bnFont,
+        isVertical ? 26 : 24,
+        cueT,
+        "#FDE68A",
+        "#FFFFFF",
+        "rgba(253, 230, 138, 0.5)",
+      );
     } else {
-      ctx.fillStyle = '#F5F7FA';
-      ctx.font = `600 ${isVertical ? 23 : 21}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-      const enLines = wrapLines(ctx, scene.subtitleEn, subBoxW - 48, 2);
-      const baseY = subY + subBoxH / 2 - ((enLines.length - 1) * 14);
-      enLines.forEach((l, i) => ctx.fillText(l, width / 2, baseY + i * 28));
+      drawWordSyncedLines(
+        ctx,
+        cue.en,
+        width / 2,
+        subY + subBoxH * 0.52,
+        innerW,
+        subBoxH * 0.78,
+        enFont,
+        isVertical ? 24 : 22,
+        cueT,
+        "#F5F7FA",
+        "#FDE68A",
+        "rgba(245, 247, 250, 0.48)",
+      );
     }
   }
 
@@ -1138,7 +1746,7 @@ export function renderPromoFrame(
 
 export function startPromoAmbientScore(
   ctx: AudioContext,
-  destination: AudioNode
+  destination: AudioNode,
 ): () => void {
   const master = ctx.createGain();
   master.gain.setValueAtTime(0.001, ctx.currentTime);
@@ -1146,14 +1754,14 @@ export function startPromoAmbientScore(
   master.connect(destination);
 
   const filter = ctx.createBiquadFilter();
-  filter.type = 'lowpass';
+  filter.type = "lowpass";
   filter.frequency.setValueAtTime(900, ctx.currentTime);
   filter.connect(master);
 
-  const freqs = [130.81, 196.0, 246.94, 329.63]; // Warm Cmaj7 pad
+  const freqs = [130.81, 196.0, 246.94, 329.63];
   const oscs = freqs.map((f, i) => {
     const osc = ctx.createOscillator();
-    osc.type = i % 2 === 0 ? 'sine' : 'triangle';
+    osc.type = i % 2 === 0 ? "sine" : "triangle";
     osc.frequency.setValueAtTime(f, ctx.currentTime);
     const g = ctx.createGain();
     g.gain.setValueAtTime(i === 0 ? 0.45 : 0.2, ctx.currentTime);
@@ -1163,15 +1771,17 @@ export function startPromoAmbientScore(
     return osc;
   });
 
-  // Gentle scene-transition harmonic chimes
   const chimeTimer = window.setInterval(() => {
     try {
       const now = ctx.currentTime;
       const o = ctx.createOscillator();
       const g = ctx.createGain();
       const notes = [523.25, 587.33, 659.25, 783.99];
-      o.type = 'sine';
-      o.frequency.setValueAtTime(notes[Math.floor(Math.random() * notes.length)], now);
+      o.type = "sine";
+      o.frequency.setValueAtTime(
+        notes[Math.floor(Math.random() * notes.length)],
+        now,
+      );
       g.gain.setValueAtTime(0.001, now);
       g.gain.exponentialRampToValueAtTime(0.18, now + 0.04);
       g.gain.exponentialRampToValueAtTime(0.0001, now + 1.3);
@@ -1220,14 +1830,14 @@ export async function recordPromoVideoWebm({
   onProgress,
   signal,
 }: RecordPromoOptions): Promise<void> {
-  const width = aspect === 'vertical' ? 720 : 1280;
-  const height = aspect === 'vertical' ? 1280 : 720;
+  const width = aspect === "vertical" ? 720 : 1280;
+  const height = aspect === "vertical" ? 1280 : 720;
 
-  const canvas = document.createElement('canvas');
+  const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Canvas 2D context unavailable');
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas 2D context unavailable");
 
   const stream = canvas.captureStream(30);
   let audioCtx: AudioContext | null = null;
@@ -1235,7 +1845,10 @@ export async function recordPromoVideoWebm({
 
   if (includeMusic) {
     try {
-      const AudioCtor = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AudioCtor =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext })
+          .webkitAudioContext;
       audioCtx = new AudioCtor();
       const dest = audioCtx.createMediaStreamDestination();
       stopAudio = startPromoAmbientScore(audioCtx, dest);
@@ -1246,12 +1859,14 @@ export async function recordPromoVideoWebm({
   }
 
   const mimeCandidates = [
-    'video/webm;codecs=vp9,opus',
-    'video/webm;codecs=vp8,opus',
-    'video/webm;codecs=vp9',
-    'video/webm',
+    "video/webm;codecs=vp9,opus",
+    "video/webm;codecs=vp8,opus",
+    "video/webm;codecs=vp9",
+    "video/webm",
   ];
-  const mimeType = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || 'video/webm';
+  const mimeType =
+    mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) ||
+    "video/webm";
 
   const recorder = new MediaRecorder(stream, {
     mimeType,
@@ -1266,17 +1881,17 @@ export async function recordPromoVideoWebm({
   const onAbort = () => {
     aborted = true;
     try {
-      if (recorder.state !== 'inactive') recorder.stop();
+      if (recorder.state !== "inactive") recorder.stop();
     } catch {
       // ignore
     }
   };
-  signal?.addEventListener('abort', onAbort);
+  signal?.addEventListener("abort", onAbort);
 
   const done = new Promise<void>((resolve, reject) => {
-    recorder.onerror = () => reject(new Error('Video recording failed.'));
+    recorder.onerror = () => reject(new Error("Video recording failed."));
     recorder.onstop = () => {
-      signal?.removeEventListener('abort', onAbort);
+      signal?.removeEventListener("abort", onAbort);
       stopAudio?.();
       if (audioCtx) {
         audioCtx.close().catch(() => {});
@@ -1284,15 +1899,15 @@ export async function recordPromoVideoWebm({
       stream.getTracks().forEach((t) => t.stop());
 
       if (aborted) {
-        reject(new DOMException('Cancelled', 'AbortError'));
+        reject(new DOMException("Cancelled", "AbortError"));
         return;
       }
 
       const blob = new Blob(chunks, { type: mimeType });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
+      const a = document.createElement("a");
       a.href = url;
-      a.download = `echoflow-v${LATEST_RELEASE_VERSION}-sales-promo-${aspect === 'vertical' ? '9x16' : '16x9'}.webm`;
+      a.download = `echoflow-v${LATEST_RELEASE_VERSION}-sales-promo-${aspect === "vertical" ? "9x16" : "16x9"}.webm`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -1312,12 +1927,21 @@ export async function recordPromoVideoWebm({
         return;
       }
       const elapsedSec = (performance.now() - startMs) / 1000;
-      const pct = Math.min(100, Math.round((elapsedSec / PROMO_TOTAL_DURATION_SEC) * 100));
-      renderPromoFrame(ctx, width, height, Math.min(elapsedSec, PROMO_TOTAL_DURATION_SEC), subtitleMode);
+      const pct = Math.min(
+        100,
+        Math.round((elapsedSec / PROMO_TOTAL_DURATION_SEC) * 100),
+      );
+      renderPromoFrame(
+        ctx,
+        width,
+        height,
+        Math.min(elapsedSec, PROMO_TOTAL_DURATION_SEC),
+        subtitleMode,
+      );
       onProgress?.(pct, Math.min(elapsedSec, PROMO_TOTAL_DURATION_SEC));
 
       if (elapsedSec >= PROMO_TOTAL_DURATION_SEC) {
-        if (recorder.state !== 'inactive') recorder.stop();
+        if (recorder.state !== "inactive") recorder.stop();
         resolve();
         return;
       }
