@@ -1,28 +1,36 @@
-import { useState } from 'react';
-import { CheckCircle2, Copy, KeyRound, ShieldCheck, Trash2 } from 'lucide-react';
+import { useState } from "react";
+import {
+  CheckCircle2,
+  Copy,
+  KeyRound,
+  ShieldCheck,
+  Trash2,
+} from "lucide-react";
 import {
   clearActivatedLicense,
   loadActivatedLicense,
   OFFLINE_KEYGEN_SNIPPET,
   verifyAndActivateLicense,
   type ActivatedLicense,
-} from '../lib/license';
+} from "../lib/license";
 
 interface LicenseKeyCardProps {
   onNotify: (msg: string) => void;
 }
 
 export function LicenseKeyCard({ onNotify }: LicenseKeyCardProps) {
-  const [license, setLicense] = useState<ActivatedLicense | null>(() => loadActivatedLicense());
-  const [keyInput, setKeyInput] = useState('');
-  const [error, setError] = useState('');
+  const [license, setLicense] = useState<ActivatedLicense | null>(() =>
+    loadActivatedLicense(),
+  );
+  const [keyInput, setKeyInput] = useState("");
+  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [showKeygenHelp, setShowKeygenHelp] = useState(false);
 
   const handleActivate = async () => {
     if (!keyInput.trim()) return;
     setBusy(true);
-    setError('');
+    setError("");
     const result = await verifyAndActivateLicense(keyInput);
     setBusy(false);
     if (!result.ok) {
@@ -30,14 +38,16 @@ export function LicenseKeyCard({ onNotify }: LicenseKeyCardProps) {
       return;
     }
     setLicense(result.license);
-    setKeyInput('');
-    onNotify(`EchoFlow ${result.license.payload.tier.toUpperCase()} activated offline!`);
+    setKeyInput("");
+    onNotify(
+      `EchoFlow ${result.license.payload.tier.toUpperCase()} activated offline!`,
+    );
   };
 
   const handleDeactivate = () => {
     clearActivatedLicense();
     setLicense(null);
-    onNotify('License removed from this device.');
+    onNotify("License removed from this device.");
   };
 
   return (
@@ -55,7 +65,9 @@ export function LicenseKeyCard({ onNotify }: LicenseKeyCardProps) {
             {license.payload.tier.toUpperCase()} Active
           </span>
         ) : (
-          <span className="text-[10.5px] opacity-60">Works 100% offline · Zero login</span>
+          <span className="text-[10.5px] opacity-60">
+            Works 100% offline · Zero login
+          </span>
         )}
       </div>
 
@@ -68,7 +80,8 @@ export function LicenseKeyCard({ onNotify }: LicenseKeyCardProps) {
             </div>
             <div className="text-[11px] opacity-70">
               Tier: {license.payload.tier.toUpperCase()}
-              {license.payload.edition ? ` · ${license.payload.edition}` : ''} · Issued {license.payload.issuedAt}
+              {license.payload.edition ? ` · ${license.payload.edition}` : ""} ·
+              Issued {license.payload.issuedAt}
             </div>
           </div>
           <button
@@ -83,14 +96,16 @@ export function LicenseKeyCard({ onNotify }: LicenseKeyCardProps) {
       ) : (
         <div className="space-y-2">
           <p className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] leading-relaxed">
-            Have a key from bKash, Nagad, Rocket, Lemon Squeezy, or Gumroad? Paste it below to verify offline via Ed25519 signature — no internet or account required.
+            Have a key from bKash, Nagad, Rocket, Lemon Squeezy, or Gumroad?
+            Paste it below to verify offline via Ed25519 signature — no internet
+            or account required.
           </p>
           <div className="flex flex-col sm:flex-row gap-2">
             <input
               value={keyInput}
               onChange={(e) => {
                 setKeyInput(e.target.value);
-                setError('');
+                setError("");
               }}
               placeholder="EFP1.<payload>.<signature>"
               className="flex-1 px-3 py-2 rounded-xl border border-black/12 dark:border-white/12 bg-black/[0.02] dark:bg-white/[0.03] font-mono text-[11px] outline-none focus:ring-2 focus:ring-[#E5A235]"
@@ -101,7 +116,7 @@ export function LicenseKeyCard({ onNotify }: LicenseKeyCardProps) {
               onClick={() => void handleActivate()}
               className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-(--echo-accent) text-(--echo-accent-fg) hover:opacity-90 disabled:opacity-45 cursor-pointer whitespace-nowrap"
             >
-              {busy ? 'Verifying…' : 'Activate Key'}
+              {busy ? "Verifying…" : "Activate Key"}
             </button>
           </div>
           {error && <p className="text-[11px] text-rose-500">{error}</p>}
@@ -114,14 +129,16 @@ export function LicenseKeyCard({ onNotify }: LicenseKeyCardProps) {
           onClick={() => setShowKeygenHelp((v) => !v)}
           className="text-[10.5px] opacity-65 hover:opacity-100 underline cursor-pointer"
         >
-          {showKeygenHelp ? 'Hide seller keygen guide' : 'Seller guide: Generate Ed25519 keys offline'}
+          {showKeygenHelp
+            ? "Hide seller keygen guide"
+            : "Seller guide: Generate Ed25519 keys offline"}
         </button>
         {showKeygenHelp && (
           <button
             type="button"
             onClick={() => {
               void navigator.clipboard.writeText(OFFLINE_KEYGEN_SNIPPET);
-              onNotify('Copied Node.js offline Ed25519 keygen script!');
+              onNotify("Copied Node.js offline Ed25519 keygen script!");
             }}
             className="inline-flex items-center gap-1 text-[10.5px] text-[#E5A235] hover:underline cursor-pointer"
           >

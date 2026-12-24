@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { motion } from 'motion/react';
+import { useRef, useState } from "react";
+import { motion } from "motion/react";
 import {
   AlertCircle,
   CheckSquare,
@@ -11,10 +11,14 @@ import {
   Square,
   Upload,
   X,
-} from 'lucide-react';
+} from "lucide-react";
 
 interface VoiceCaptureModalProps {
-  onSaveTranscriptNote: (title: string, markdown: string, tags?: string[]) => void;
+  onSaveTranscriptNote: (
+    title: string,
+    markdown: string,
+    tags?: string[],
+  ) => void;
   onCreateTask: (title: string, details: string) => void;
   onClose: () => void;
   onNotify: (msg: string) => void;
@@ -33,35 +37,38 @@ export function VoiceCaptureModal({
   const [recording, setRecording] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const [extracting, setExtracting] = useState(false);
-  const [transcript, setTranscript] = useState('');
-  const [extractedMd, setExtractedMd] = useState('');
-  const [error, setError] = useState('');
+  const [transcript, setTranscript] = useState("");
+  const [extractedMd, setExtractedMd] = useState("");
+  const [error, setError] = useState("");
 
   const sendAudioBlobToServer = async (blob: Blob) => {
     setTranscribing(true);
-    setError('');
+    setError("");
     try {
       const arrayBuf = await blob.arrayBuffer();
       const bytes = new Uint8Array(arrayBuf);
-      let binary = '';
+      let binary = "";
       for (let i = 0; i < bytes.byteLength; i += 1) {
         binary += String.fromCharCode(bytes[i]);
       }
       const audioBase64 = btoa(binary);
-      const res = await fetch('/api/ai/transcribe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const res = await fetch("/api/ai/transcribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           audioBase64,
-          mimeType: blob.type || 'audio/webm',
+          mimeType: blob.type || "audio/webm",
         }),
       });
       const data = (await res.json()) as { text?: string; error?: string };
-      if (!res.ok) throw new Error(data.error || `Transcription failed (${res.status})`);
-      setTranscript((prev) => `${prev}${prev ? '\n\n' : ''}${data.text ?? ''}`);
-      onNotify('Audio transcribed via Gemini!');
+      if (!res.ok)
+        throw new Error(data.error || `Transcription failed (${res.status})`);
+      setTranscript((prev) => `${prev}${prev ? "\n\n" : ""}${data.text ?? ""}`);
+      onNotify("Audio transcribed via Gemini!");
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to transcribe audio.');
+      setError(
+        err instanceof Error ? err.message : "Unable to transcribe audio.",
+      );
     } finally {
       setTranscribing(false);
     }
@@ -73,7 +80,7 @@ export function VoiceCaptureModal({
       setRecording(false);
       return;
     }
-    setError('');
+    setError("");
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const recorder = new MediaRecorder(stream);
@@ -83,14 +90,18 @@ export function VoiceCaptureModal({
       };
       recorder.onstop = () => {
         stream.getTracks().forEach((t) => t.stop());
-        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        const blob = new Blob(chunksRef.current, {
+          type: recorder.mimeType || "audio/webm",
+        });
         void sendAudioBlobToServer(blob);
       };
       mediaRef.current = recorder;
       recorder.start();
       setRecording(true);
     } catch {
-      setError('Microphone access was denied or unavailable. You can also upload an audio file below.');
+      setError(
+        "Microphone access was denied or unavailable. You can also upload an audio file below.",
+      );
     }
   };
 
@@ -98,35 +109,40 @@ export function VoiceCaptureModal({
     const file = e.target.files?.[0];
     if (!file) return;
     void sendAudioBlobToServer(file);
-    e.target.value = '';
+    e.target.value = "";
   };
 
-  const handleAiExtract = async (kind: 'flashcards' | 'tasks') => {
+  const handleAiExtract = async (kind: "flashcards" | "tasks") => {
     if (!transcript.trim()) return;
     setExtracting(true);
-    setError('');
-    setExtractedMd('');
+    setError("");
+    setExtractedMd("");
 
     const instruction =
-      kind === 'flashcards'
-        ? 'Convert this voice note transcript into high-yield EchoFlow flashcards (#flashcard) using Q:/A: pairs and {{c1::cloze}} lines.'
-        : 'Extract a concise summary, key decisions, and a prioritized Markdown checklist (- [ ]) of concrete action items from this voice note transcript.';
+      kind === "flashcards"
+        ? "Convert this voice note transcript into high-yield EchoFlow flashcards (#flashcard) using Q:/A: pairs and {{c1::cloze}} lines."
+        : "Extract a concise summary, key decisions, and a prioritized Markdown checklist (- [ ]) of concrete action items from this voice note transcript.";
 
     try {
-      const res = await fetch('/api/ai/think', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const res = await fetch("/api/ai/think", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           prompt: instruction,
-          noteTitle: 'Voice Note Transcript',
+          noteTitle: "Voice Note Transcript",
           noteContent: transcript,
         }),
       });
       const data = (await res.json()) as { text?: string; error?: string };
-      if (!res.ok) throw new Error(data.error || `AI extraction failed (${res.status})`);
-      setExtractedMd(data.text ?? '');
+      if (!res.ok)
+        throw new Error(data.error || `AI extraction failed (${res.status})`);
+      setExtractedMd(data.text ?? "");
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to process transcript with AI.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to process transcript with AI.",
+      );
     } finally {
       setExtracting(false);
     }
@@ -138,9 +154,9 @@ export function VoiceCaptureModal({
       .map((s) => s.trim())
       .filter((s) => s.length > 6);
     if (sentences.length === 0) return;
-    const tasks = sentences.map((s) => `- [ ] ${s}`).join('\n');
+    const tasks = sentences.map((s) => `- [ ] ${s}`).join("\n");
     setExtractedMd(`## Offline Quick Split Checklist\n\n${tasks}`);
-    onNotify('Created offline checklist from transcript sentences.');
+    onNotify("Created offline checklist from transcript sentences.");
   };
 
   return (
@@ -161,7 +177,10 @@ export function VoiceCaptureModal({
         <div className="flex items-center justify-between px-6 py-4 border-b border-black/8 dark:border-white/10">
           <div className="flex items-center gap-2">
             <Mic className="h-4 w-4 text-[#E5A235]" />
-            <h3 className="text-base font-semibold" style={{ fontFamily: 'var(--font-display)' }}>
+            <h3
+              className="text-base font-semibold"
+              style={{ fontFamily: "var(--font-display)" }}
+            >
               Voice Note → Transcript → Flashcards &amp; Tasks
             </h3>
           </div>
@@ -183,12 +202,16 @@ export function VoiceCaptureModal({
               disabled={transcribing}
               className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold cursor-pointer ${
                 recording
-                  ? 'bg-rose-600 text-white animate-pulse'
-                  : 'bg-(--echo-accent) text-(--echo-accent-fg) hover:opacity-90'
+                  ? "bg-rose-600 text-white animate-pulse"
+                  : "bg-(--echo-accent) text-(--echo-accent-fg) hover:opacity-90"
               }`}
             >
-              {recording ? <Square className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
-              {recording ? 'Stop & Transcribe' : 'Record Voice Note'}
+              {recording ? (
+                <Square className="h-3.5 w-3.5" />
+              ) : (
+                <Mic className="h-3.5 w-3.5" />
+              )}
+              {recording ? "Stop & Transcribe" : "Record Voice Note"}
             </button>
             <button
               type="button"
@@ -199,7 +222,13 @@ export function VoiceCaptureModal({
               <Upload className="h-3.5 w-3.5" />
               Upload Audio (.mp3 / .wav / .webm)
             </button>
-            <input ref={fileRef} type="file" accept="audio/*" onChange={handleFilePick} className="hidden" />
+            <input
+              ref={fileRef}
+              type="file"
+              accept="audio/*"
+              onChange={handleFilePick}
+              className="hidden"
+            />
             {transcribing && (
               <span className="inline-flex items-center gap-1.5 text-xs text-[#E5A235]">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -216,7 +245,9 @@ export function VoiceCaptureModal({
           )}
 
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold opacity-75">Transcript (editable or paste manually)</label>
+            <label className="text-xs font-semibold opacity-75">
+              Transcript (editable or paste manually)
+            </label>
             <textarea
               rows={5}
               value={transcript}
@@ -230,7 +261,7 @@ export function VoiceCaptureModal({
             <button
               type="button"
               disabled={!transcript.trim() || extracting}
-              onClick={() => void handleAiExtract('flashcards')}
+              onClick={() => void handleAiExtract("flashcards")}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-[#E5A235] text-[#171208] hover:bg-[#EDA93D] disabled:opacity-45 cursor-pointer"
             >
               <GraduationCap className="h-3.5 w-3.5" />
@@ -239,7 +270,7 @@ export function VoiceCaptureModal({
             <button
               type="button"
               disabled={!transcript.trim() || extracting}
-              onClick={() => void handleAiExtract('tasks')}
+              onClick={() => void handleAiExtract("tasks")}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-[#E5A235] text-[#171208] hover:bg-[#EDA93D] disabled:opacity-45 cursor-pointer"
             >
               <CheckSquare className="h-3.5 w-3.5" />
@@ -254,7 +285,9 @@ export function VoiceCaptureModal({
               <Sparkles className="h-3.5 w-3.5 opacity-75" />
               Offline Quick Split
             </button>
-            {extracting && <Loader2 className="h-4 w-4 animate-spin text-[#E5A235]" />}
+            {extracting && (
+              <Loader2 className="h-4 w-4 animate-spin text-[#E5A235]" />
+            )}
           </div>
 
           {extractedMd && (
@@ -272,7 +305,9 @@ export function VoiceCaptureModal({
                     onSaveTranscriptNote(
                       `Voice Note — ${new Date().toLocaleDateString()}`,
                       `${extractedMd}\n\n---\n\n### Raw Transcript\n${transcript}`,
-                      extractedMd.includes('#flashcard') ? ['voice', 'flashcard'] : ['voice']
+                      extractedMd.includes("#flashcard")
+                        ? ["voice", "flashcard"]
+                        : ["voice"],
                     );
                     onClose();
                   }}
@@ -284,8 +319,11 @@ export function VoiceCaptureModal({
                 <button
                   type="button"
                   onClick={() => {
-                    onCreateTask(`Voice Follow-ups — ${new Date().toLocaleDateString()}`, extractedMd);
-                    onNotify('Added voice follow-up task.');
+                    onCreateTask(
+                      `Voice Follow-ups — ${new Date().toLocaleDateString()}`,
+                      extractedMd,
+                    );
+                    onNotify("Added voice follow-up task.");
                   }}
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium border border-black/12 dark:border-white/14 hover:bg-black/5 dark:hover:bg-white/8 cursor-pointer"
                 >

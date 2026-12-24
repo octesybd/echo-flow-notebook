@@ -1,4 +1,4 @@
-import type { BuiltInColorKey, NoteFontKey } from '../types';
+import type { BuiltInColorKey, NoteFontKey } from "../types";
 
 export interface StarterPackNote {
   title: string;
@@ -6,7 +6,7 @@ export interface StarterPackNote {
   color: BuiltInColorKey;
   font?: NoteFontKey;
   tags: string[];
-  boardStatus?: 'todo' | 'in_progress' | 'done';
+  boardStatus?: "todo" | "in_progress" | "done";
   wordGoal?: number;
 }
 
@@ -24,21 +24,21 @@ export interface StarterVaultPack {
 
 export const STARTER_VAULT_PACKS: StarterVaultPack[] = [
   {
-    id: 'bcs-university',
-    name: 'BCS & University Exam Prep',
-    folderName: 'BCS Prep',
-    audience: 'Bangladesh students & job candidates',
-    badge: 'Study Pack',
-    swatch: '#4F86E8',
+    id: "bcs-university",
+    name: "BCS & University Exam Prep",
+    folderName: "BCS Prep",
+    audience: "Bangladesh students & job candidates",
+    badge: "Study Pack",
+    swatch: "#4F86E8",
     description:
-      'Syllabus tracker, daily revision log, Bangla & English essay outlines, and pre-formatted #flashcard decks ready for SM-2 active recall.',
-    priceHint: 'Free Starter · Great for ৳99–৳299 Pro packs',
+      "Syllabus tracker, daily revision log, Bangla & English essay outlines, and pre-formatted #flashcard decks ready for SM-2 active recall.",
+    priceHint: "Free Starter · Great for ৳99–৳299 Pro packs",
     notes: [
       {
-        title: 'BCS Preliminary Master Syllabus',
-        color: 'cobalt',
-        tags: ['bcs', 'syllabus', 'study'],
-        boardStatus: 'in_progress',
+        title: "BCS Preliminary Master Syllabus",
+        color: "cobalt",
+        tags: ["bcs", "syllabus", "study"],
+        boardStatus: "in_progress",
         content: `# BCS Preliminary Master Syllabus (200 Marks)
 
 - [ ] **Bangla Language & Literature (35)** — ব্যাকরণ, প্রাচীন/মধ্য/আধুনিক যুগ
@@ -53,9 +53,9 @@ export const STARTER_VAULT_PACKS: StarterVaultPack[] = [
 Link daily notes back here using [[Daily BCS Revision Log]] and [[High-Yield BCS Flashcards]].`,
       },
       {
-        title: 'High-Yield BCS Flashcards',
-        color: 'sage',
-        tags: ['bcs', 'flashcard', 'study'],
+        title: "High-Yield BCS Flashcards",
+        color: "sage",
+        tags: ["bcs", "flashcard", "study"],
         content: `# High-Yield BCS Flashcards #flashcard
 
 Q: In which year was the Constitution of Bangladesh adopted by the Constituent Assembly?
@@ -71,9 +71,9 @@ Q: What is the SI unit of electric potential difference?
 A: Volt (Joule per Coulomb).`,
       },
       {
-        title: 'Daily BCS Revision Log',
-        color: 'amber',
-        tags: ['bcs', 'routine'],
+        title: "Daily BCS Revision Log",
+        color: "amber",
+        tags: ["bcs", "routine"],
         wordGoal: 250,
         content: `# Daily BCS Revision Log
 
@@ -88,24 +88,24 @@ A: Volt (Joule per Coulomb).`,
     ],
   },
   {
-    id: 'mbbs-study',
-    name: 'MBBS Clinical & Ward Vault',
-    folderName: 'MBBS Vault',
-    audience: 'Medical students & interns',
-    badge: 'Medical Pack',
-    swatch: '#E06C75',
+    id: "mbbs-study",
+    name: "MBBS Clinical & Ward Vault",
+    folderName: "MBBS Vault",
+    audience: "Medical students & interns",
+    badge: "Medical Pack",
+    swatch: "#E06C75",
     description:
-      'Structured ward case clerkship template, pharmacology drug cards (#flashcard), and viva high-yield summary sheets.',
-    priceHint: 'Free Starter · Great for ৳199–৳499 clinical packs',
+      "Structured ward case clerkship template, pharmacology drug cards (#flashcard), and viva high-yield summary sheets.",
+    priceHint: "Free Starter · Great for ৳199–৳499 clinical packs",
     notes: [
       {
-        title: 'Ward Case Clerkship Template',
-        color: 'rose',
-        tags: ['mbbs', 'ward', 'template'],
+        title: "Ward Case Clerkship Template",
+        color: "rose",
+        tags: ["mbbs", "ward", "template"],
         content: `# Ward Case Sheet — [Patient Initials / Age / Sex]
 
 ## Presenting Complaints (PC)
-- 
+-
 
 ## History of Presenting Illness (HOPI)
 - Onset, duration, progression, aggravating/relieving factors
@@ -115,16 +115,16 @@ A: Volt (Joule per Coulomb).`,
 - **Systemic:** CVS / RS / Abdomen / CNS
 
 ## Provisional & Differential Diagnosis
-1. 
-2. 
+1.
+2.
 
 ## Investigations & Management Plan
 - [ ] Link relevant drug notes from [[High-Yield Pharmacology Cards]]`,
       },
       {
-        title: 'High-Yield Pharmacology Cards',
-        color: 'teal',
-        tags: ['mbbs', 'pharmacology', 'flashcard'],
+        title: "High-Yield Pharmacology Cards",
+        color: "teal",
+        tags: ["mbbs", "pharmacology", "flashcard"],
         content: `# High-Yield Pharmacology Cards #flashcard
 
 Q: Drug of choice for acute anaphylaxis?
@@ -137,10 +137,10 @@ Q: Mechanism of action of Loop Diuretics (e.g., Furosemide)?
 A: Inhibits Na⁺-K⁺-2Cl⁻ cotransporter in the thick ascending limb of the Loop of Henle.`,
       },
       {
-        title: 'Final Prof Viva Checklist',
-        color: 'violet',
-        tags: ['mbbs', 'viva', 'exam'],
-        boardStatus: 'todo',
+        title: "Final Prof Viva Checklist",
+        color: "violet",
+        tags: ["mbbs", "viva", "exam"],
+        boardStatus: "todo",
         content: `# Final Prof Viva Checklist
 
 - [ ] Practice 5 short cases aloud using [[Ward Case Clerkship Template]]
@@ -150,21 +150,21 @@ A: Inhibits Na⁺-K⁺-2Cl⁻ cotransporter in the thick ascending limb of the L
     ],
   },
   {
-    id: 'freelancer-os',
-    name: 'Freelancer Client OS',
-    folderName: 'Clients',
-    audience: 'Designers, developers & agencies',
-    badge: 'Business Pack',
-    swatch: '#5EA37A',
+    id: "freelancer-os",
+    name: "Freelancer Client OS",
+    folderName: "Clients",
+    audience: "Designers, developers & agencies",
+    badge: "Business Pack",
+    swatch: "#5EA37A",
     description:
-      'Client proposal brief, scope-creep guardrails, invoice/payment tracker (bKash/Payoneer/Wise), and handoff checklist.',
-    priceHint: 'Free Starter · Great for $9–$19 creator packs',
+      "Client proposal brief, scope-creep guardrails, invoice/payment tracker (bKash/Payoneer/Wise), and handoff checklist.",
+    priceHint: "Free Starter · Great for $9–$19 creator packs",
     notes: [
       {
-        title: 'Client Discovery & Proposal Brief',
-        color: 'sage',
-        tags: ['freelance', 'client', 'proposal'],
-        boardStatus: 'in_progress',
+        title: "Client Discovery & Proposal Brief",
+        color: "sage",
+        tags: ["freelance", "client", "proposal"],
+        boardStatus: "in_progress",
         content: `# Client Discovery — [Client Name]
 
 ## Core Goal & Success Metric
@@ -181,9 +181,9 @@ A: Inhibits Na⁺-K⁺-2Cl⁻ cotransporter in the thick ascending limb of the L
 - Track invoices in [[Payment & Invoice Ledger]].`,
       },
       {
-        title: 'Payment & Invoice Ledger',
-        color: 'amber',
-        tags: ['freelance', 'finance', 'invoices'],
+        title: "Payment & Invoice Ledger",
+        color: "amber",
+        tags: ["freelance", "finance", "invoices"],
         content: `# Payment & Invoice Ledger
 
 | Client | Invoice # | Amount | Method (bKash/Wise/Bank) | Status |
@@ -194,10 +194,10 @@ A: Inhibits Na⁺-K⁺-2Cl⁻ cotransporter in the thick ascending limb of the L
 - [ ] Archive completed projects & request a short testimonial`,
       },
       {
-        title: 'Project Handoff Checklist',
-        color: 'cobalt',
-        tags: ['freelance', 'handoff'],
-        boardStatus: 'todo',
+        title: "Project Handoff Checklist",
+        color: "cobalt",
+        tags: ["freelance", "handoff"],
+        boardStatus: "todo",
         content: `# Project Handoff Checklist
 
 - [ ] Final files exported & organized
@@ -208,35 +208,35 @@ A: Inhibits Na⁺-K⁺-2Cl⁻ cotransporter in the thick ascending limb of the L
     ],
   },
   {
-    id: 'indie-founder',
-    name: 'Indie Founder Launch Kit',
-    folderName: 'Founder OS',
-    audience: 'Solo SaaS & software makers',
-    badge: 'Startup Pack',
-    swatch: '#E5A235',
+    id: "indie-founder",
+    name: "Indie Founder Launch Kit",
+    folderName: "Founder OS",
+    audience: "Solo SaaS & software makers",
+    badge: "Startup Pack",
+    swatch: "#E5A235",
     description:
-      'Product positioning memo, launch day marketing playbook, user feedback inbox, and release changelog template.',
-    priceHint: 'Free Starter · Great for indie makers',
+      "Product positioning memo, launch day marketing playbook, user feedback inbox, and release changelog template.",
+    priceHint: "Free Starter · Great for indie makers",
     notes: [
       {
-        title: 'Product Positioning One-Pager',
-        color: 'amber',
-        tags: ['founder', 'strategy'],
+        title: "Product Positioning One-Pager",
+        color: "amber",
+        tags: ["founder", "strategy"],
         content: `# Product Positioning One-Pager
 
-- **Who is it for?** 
-- **Painful status quo:** 
-- **Our sharp edge:** 
-- **One-line pitch:** 
+- **Who is it for?**
+- **Painful status quo:**
+- **Our sharp edge:**
+- **One-line pitch:**
 - **Pricing tier:** Free Starter + One-Time Pro License (Ed25519 offline key)
 
 Connect launch tasks to [[Launch Week Playbook]].`,
       },
       {
-        title: 'Launch Week Playbook',
-        color: 'cobalt',
-        tags: ['founder', 'marketing', 'launch'],
-        boardStatus: 'in_progress',
+        title: "Launch Week Playbook",
+        color: "cobalt",
+        tags: ["founder", "marketing", "launch"],
+        boardStatus: "in_progress",
         content: `# Launch Week Playbook
 
 - [ ] Record 60–110s demo video (16:9 YouTube/FB + 9:16 Reels)
@@ -246,16 +246,16 @@ Connect launch tasks to [[Launch Week Playbook]].`,
 - [ ] Log every comment & feature request inside [[User Feedback Inbox]]`,
       },
       {
-        title: 'User Feedback Inbox',
-        color: 'violet',
-        tags: ['founder', 'feedback'],
+        title: "User Feedback Inbox",
+        color: "violet",
+        tags: ["founder", "feedback"],
         content: `# User Feedback Inbox
 
 ## Pain Points Mentioned 3+ Times
-- 
+-
 
 ## Quick Wins (< 1 hour)
-- [ ] 
+- [ ]
 
 ## Ideas Parked for Next Major Release
 - `,
@@ -268,8 +268,8 @@ export function buildEchoVaultPackJson(pack: StarterVaultPack): string {
   const now = Date.now();
   return JSON.stringify(
     {
-      format: 'echoflow-vault-pack',
-      version: '3.5.0',
+      format: "echoflow-vault-pack",
+      version: "3.5.0",
       packId: pack.id,
       name: pack.name,
       exportedAt: new Date(now).toISOString(),
@@ -281,7 +281,7 @@ export function buildEchoVaultPackJson(pack: StarterVaultPack): string {
         category: pack.folderName,
         tags: n.tags,
         color: n.color,
-        font: n.font ?? 'sans',
+        font: n.font ?? "sans",
         fontSize: 16,
         lineHeight: 1.65,
         pinned: idx === 0,
@@ -295,6 +295,6 @@ export function buildEchoVaultPackJson(pack: StarterVaultPack): string {
       })),
     },
     null,
-    2
+    2,
   );
 }
