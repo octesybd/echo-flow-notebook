@@ -1,15 +1,8 @@
 import { useState } from "react";
-import {
-  CheckCircle2,
-  Copy,
-  KeyRound,
-  ShieldCheck,
-  Trash2,
-} from "lucide-react";
+import { CheckCircle2, KeyRound, ShieldCheck, Trash2 } from "lucide-react";
 import {
   clearActivatedLicense,
   loadActivatedLicense,
-  OFFLINE_KEYGEN_SNIPPET,
   verifyAndActivateLicense,
   type ActivatedLicense,
 } from "../lib/license";
@@ -25,7 +18,6 @@ export function LicenseKeyCard({ onNotify }: LicenseKeyCardProps) {
   const [keyInput, setKeyInput] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [showKeygenHelp, setShowKeygenHelp] = useState(false);
 
   const handleActivate = async () => {
     if (!keyInput.trim()) return;
@@ -56,7 +48,7 @@ export function LicenseKeyCard({ onNotify }: LicenseKeyCardProps) {
         <div className="flex items-center gap-2">
           <KeyRound className="h-4 w-4 text-[#E5A235]" />
           <span className="text-xs font-semibold">
-            EchoFlow Pro — Offline License Key (Ed25519)
+            EchoFlow Pro — Offline License Key
           </span>
         </div>
         {license ? (
@@ -97,8 +89,7 @@ export function LicenseKeyCard({ onNotify }: LicenseKeyCardProps) {
         <div className="space-y-2">
           <p className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] leading-relaxed">
             Have a key from bKash, Nagad, Rocket, Lemon Squeezy, or Gumroad?
-            Paste it below to verify offline via Ed25519 signature — no internet
-            or account required.
+            Paste it below to verify offline — no internet or account required.
           </p>
           <div className="flex flex-col sm:flex-row gap-2">
             <input
@@ -121,37 +112,6 @@ export function LicenseKeyCard({ onNotify }: LicenseKeyCardProps) {
           </div>
           {error && <p className="text-[11px] text-rose-500">{error}</p>}
         </div>
-      )}
-
-      <div className="flex items-center justify-between pt-1">
-        <button
-          type="button"
-          onClick={() => setShowKeygenHelp((v) => !v)}
-          className="text-[10.5px] opacity-65 hover:opacity-100 underline cursor-pointer"
-        >
-          {showKeygenHelp
-            ? "Hide seller keygen guide"
-            : "Seller guide: Generate Ed25519 keys offline"}
-        </button>
-        {showKeygenHelp && (
-          <button
-            type="button"
-            onClick={() => {
-              void navigator.clipboard.writeText(OFFLINE_KEYGEN_SNIPPET);
-              onNotify("Copied Node.js offline Ed25519 keygen script!");
-            }}
-            className="inline-flex items-center gap-1 text-[10.5px] text-[#E5A235] hover:underline cursor-pointer"
-          >
-            <Copy className="h-3 w-3" />
-            Copy script
-          </button>
-        )}
-      </div>
-
-      {showKeygenHelp && (
-        <pre className="rounded-xl bg-black/85 text-neutral-200 p-3 text-[10px] font-mono overflow-x-auto leading-relaxed">
-          {OFFLINE_KEYGEN_SNIPPET}
-        </pre>
       )}
     </section>
   );

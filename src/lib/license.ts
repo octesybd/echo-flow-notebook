@@ -33,7 +33,7 @@ const LICENSE_STORAGE_KEY = "echoflow_license_v1";
 // Replace with your production Ed25519 raw public key (base64url, 32 bytes) before issuing commercial keys.
 // Example placeholder public key (zero private key embedded in client).
 export const ECHOFLOW_LICENSE_PUBLIC_KEY_B64 =
-  "MCowBQYDK2VwAyEAuV4h6G3rW5Y4g8J2K9L1m3N5p7Q8r0S2t4U6v8W0x2Y";
+  "MCowBQYDK2VwAyEANAKmxMImjUQAq7nHacVVBBxx2ckgwhl_vsIWr8vVVzc";
 
 function base64UrlToBytes(input: string): Uint8Array {
   const padded = input
