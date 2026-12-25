@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none" role="img" aria-label="EchoChatbot and Deep Think Animated Icon">
+  <defs>
+    <linearGradient id="aiBg" x1="8" y1="8" x2="112" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#111C33"/>
+      <stop offset="100%" stop-color="#0B0E16"/>
+    </linearGradient>
+    <radialGradient id="aiGlow" cx="60" cy="58" r="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4F86E8" stop-opacity="0.34"/>
+      <stop offset="60%" stop-color="#E5A235" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#0B0E16" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sparkGrad" x1="34" y1="30" x2="86" y2="90" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#93C5FD"/>
+      <stop offset="50%" stop-color="#60A5FA"/>
+      <stop offset="100%" stop-color="#FBBF24"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .spark { animation: spk 3s ease-in-out infinite; transform-origin: 60px 60px; }
+    .mini { animation: msp 2.2s ease-in-out 0.6s infinite; transform-origin: 83px 38px; }
+    @keyframes spk { 0%,100% { transform: scale(0.94) rotate(0deg); } 50% { transform: scale(1.06) rotate(8deg); } }
+    @keyframes msp { 0%,100% { transform: scale(0.75); opacity: 0.6; } 50% { transform: scale(1.2); opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation: none !important; } }
+  </style>
+  <rect x="6" y="6" width="108" height="108" rx="26" fill="url(#aiBg)" stroke="#243B64" stroke-width="1.8"/>
+  <rect x="6" y="6" width="108" height="108" rx="26" fill="url(#aiGlow)"/>
+  <path class="spark" d="M60 28 C63 48 72 57 92 60 C72 63 63 72 60 92 C57 72 48 63 28 60 C48 57 57 48 60 28 Z" fill="url(#sparkGrad)"/>
+  <path class="mini" d="M83 28 C84.5 34 86 35.5 92 37 C86 38.5 84.5 40 83 46 C81.5 40 80 38.5 74 37 C80 35.5 81.5 34 83 28 Z" fill="#FDE68A"/>
+</svg>

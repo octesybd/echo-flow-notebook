@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none" role="img" aria-label="Student Study Hub Animated Icon">
+  <defs>
+    <linearGradient id="stdBg" x1="8" y1="8" x2="112" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1A1530"/>
+      <stop offset="100%" stop-color="#0C0D18"/>
+    </linearGradient>
+    <radialGradient id="stdGlow" cx="60" cy="56" r="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.34"/>
+      <stop offset="60%" stop-color="#4F86E8" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#0C0D18" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="capGrad" x1="28" y1="36" x2="92" y2="74" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C4B5FD"/>
+      <stop offset="100%" stop-color="#6366F1"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .cap { animation: capFloat 3.6s ease-in-out infinite; transform-origin: 60px 60px; }
+    .ring { animation: ringPulse 3.2s ease-out infinite; transform-origin: 60px 60px; }
+    @keyframes capFloat { 0%,100% { transform: translateY(0px) rotate(-2deg); } 50% { transform: translateY(-4px) rotate(2deg); } }
+    @keyframes ringPulse { 0% { transform: scale(0.8); opacity: 0.55; } 100% { transform: scale(1.18); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation: none !important; } }
+  </style>
+  <rect x="6" y="6" width="108" height="108" rx="26" fill="url(#stdBg)" stroke="#332A5C" stroke-width="1.8"/>
+  <rect x="6" y="6" width="108" height="108" rx="26" fill="url(#stdGlow)"/>
+  <circle cx="60" cy="60" r="38" stroke="#A78BFA" stroke-width="1.6" class="ring"/>
+  <g class="cap">
+    <!-- Mortarboard top -->
+    <polygon points="60,34 94,50 60,66 26,50" fill="url(#capGrad)"/>
+    <!-- Base band -->
+    <path d="M39 58v16c0 5 9.5 10 21 10s21-5 21-10V58l-21 10-21-10z" fill="#4F46E5" fill-opacity="0.9"/>
+    <!-- Tassel -->
+    <line x1="89" y1="53" x2="89" y2="75" stroke="#FBBF24" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="89" cy="76" r="3.8" fill="#FBBF24"/>
+  </g>
+</svg>

@@ -4,269 +4,366 @@
 
   <br />
 
-  <!-- Animated Typing Tagline -->
-  <a href="#">
-    <img src="https://readme-typing-svg.demolab.com?font=Plus+Jakarta+Sans&weight=700&size=20&duration=2800&pause=900&color=E5A235&center=true&vCenter=true&width=900&lines=Offline-First+Notes%2C+Canvas%2C+Blocks+%26+Habits+Studio;Command+Dashboard+%E2%80%A2+Prayer+Times+%E2%80%A2+Digital+Tasbih;Student+Study+Hub+%E2%80%A2+Exams+%E2%80%A2+Syllabus+%E2%80%A2+GPA+%E2%80%A2+Formulas;16-Sound+Notification+Studio+%E2%80%A2+EchoChatbot+(Ctrl%2BJ);8-Slide+Release+Reel+%E2%80%A2+2%3A00+Sales+Video+%E2%80%A2+Android+(Upcoming)" alt="EchoFlow Features Typing Animation" />
+  <!-- Animated Typing Hero Tagline -->
+  <a href="#-flagship-experiences">
+    <img src="https://readme-typing-svg.demolab.com?font=Plus+Jakarta+Sans&weight=700&size=21&duration=2600&pause=850&color=E5A235&center=true&vCenter=true&width=900&lines=Your+Calm%2C+Offline-First+Personal+Operating+System;Draggable+Command+Dashboard+%E2%80%A2+10-Day+Task+Timeline;Celestial+Prayer+Times+%E2%80%A2+Animated+Jade+Tasbih;Dedicated+Student+Study+Hub+%E2%80%A2+Exams+%E2%80%A2+GPA+%E2%80%A2+Formulas;16-Sound+Chime+Studio+%E2%80%A2+EchoChatbot+(Ctrl%2BJ);Windows+Desktop+%E2%80%A2+Web+PWA+%E2%80%A2+Android+(Upcoming)" alt="EchoFlow Feature Highlights" />
   </a>
 
   <br />
 
+  <!-- Colorful Pill Badge Strip -->
   <p>
-    <img src="https://img.shields.io/badge/Version-v3.5.0-E5A235?style=for-the-badge" alt="EchoFlow v3.5.0" />
-    <img src="https://img.shields.io/badge/Offline--First-100%25_Private-10B981?style=for-the-badge" alt="Offline-First 100% Private" />
-    <img src="https://img.shields.io/badge/Study_Hub-New-8B5CF6?style=for-the-badge" alt="Student Study Hub" />
-    <img src="https://img.shields.io/badge/Sound_Studio-16_Chimes-3CA6A6?style=for-the-badge" alt="16 Offline Chimes" />
-    <img src="https://img.shields.io/badge/Windows-Electron_Desktop-14181F?style=for-the-badge&logo=electron&logoColor=4F86E8" alt="Windows Electron Desktop" />
-    <img src="https://img.shields.io/badge/Android-Upcoming-14181F?style=for-the-badge&logo=android&logoColor=3DDC84" alt="Android App Upcoming" />
-    <img src="https://img.shields.io/badge/React-19-14181F?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React 19" />
-    <img src="https://img.shields.io/badge/PWA-Installable-14181F?style=for-the-badge&logo=pwa&logoColor=E5A235" alt="Installable PWA" />
+    <img src="https://img.shields.io/badge/EchoFlow-v3.5.0-E5A235?style=for-the-badge&logo=sparkles&logoColor=0B0D10" alt="Version v3.5.0" />
+    <img src="https://img.shields.io/badge/100%25_Offline--First-Private_Vault-10B981?style=for-the-badge&logo=shield&logoColor=FFFFFF" alt="Offline-First Private Vault" />
+    <img src="https://img.shields.io/badge/No_Login-Zero_Cloud_Fees-4F86E8?style=for-the-badge" alt="No Login Required" />
+    <img src="https://img.shields.io/badge/Student-Study_Hub-8B5CF6?style=for-the-badge" alt="Student Study Hub" />
+    <img src="https://img.shields.io/badge/Audio-16_Calm_Chimes-06B6D4?style=for-the-badge" alt="16 Calm Chimes" />
+    <img src="https://img.shields.io/badge/Android-Upcoming-14181F?style=for-the-badge&logo=android&logoColor=3DDC84" alt="Android Upcoming" />
   </p>
 
+  <!-- Primary Action Buttons -->
   <p>
     <a href="../../releases/latest">
-      <img src="https://img.shields.io/badge/Download_for_Windows-.EXE_Installer_v3.5.0-E5A235?style=for-the-badge&logo=windows&logoColor=0B0D10" alt="Download EchoFlow for Windows" />
+      <img src="https://img.shields.io/badge/Download_Windows_Installer-v3.5.0_.EXE-E5A235?style=for-the-badge&logo=windows&logoColor=0B0D10" alt="Download EchoFlow for Windows" />
     </a>
-    &nbsp;
+    &nbsp;&nbsp;
+    <a href="#-flagship-experiences">
+      <img src="https://img.shields.io/badge/Explore_Features-Inside_v3.5.0-4F86E8?style=for-the-badge" alt="Explore Features" />
+    </a>
+    &nbsp;&nbsp;
     <a href="#-android-edition">
-      <img src="https://img.shields.io/badge/Android_App-Upcoming-2A313D?style=for-the-badge&logo=android&logoColor=3DDC84" alt="EchoFlow Android App Upcoming" />
+      <img src="https://img.shields.io/badge/Android_App-Upcoming-10B981?style=for-the-badge&logo=android&logoColor=FFFFFF" alt="Android App Upcoming" />
     </a>
   </p>
 
   <br />
 
-  <table>
-    <tr>
-      <td align="center" width="110">
-        <a href="#-android-edition">
-          <img src="./public/android-animated.svg" alt="EchoFlow Android Animated Icon" width="84" height="84" />
-        </a>
-      </td>
-      <td align="left">
-        <b>EchoFlow v3.5.0 — Command Dashboard, Prayer &amp; Tasbih, Student Study Hub &amp; 16-Sound Studio</b><br />
-        <sub>
-          The ultimate offline-first workspace uniting a <b>draggable 12-column Command Dashboard</b>, <b>celestial Prayer Times &amp; animated jade Tasbih counter</b>, dedicated <b>Student Study Hub</b> (Exam Countdowns, Syllabus Tracker, Pomodoro/50-10 Timer, GPA Calculator &amp; draggable Formula Pinboard), <b>16-Sound Notification Studio</b>, <b>EchoChatbot &amp; Deep Think</b> (<code>Ctrl+J</code>), <b>EchoCanvas ↔ Block Studio</b>, <b>Offline Ed25519 Pro Keys</b>, plus the rebuilt <b>8-Slide Release Reel</b> &amp; <b>2:00 Word-Synced Sales Video Studio</b>. <i>(Native Android app: <b>Upcoming</b>.)</i>
-        </sub>
-      </td>
-    </tr>
-  </table>
-
-  <br />
-
+  <!-- Minimal Capsule Jump Bar -->
   <p>
-    <a href="#-command-dashboard-prayer--tasbih">Dashboard &amp; Prayer</a> &nbsp;·&nbsp;
-    <a href="#-dedicated-student-study-hub">Study Hub</a> &nbsp;·&nbsp;
-    <a href="#-16-sound-notification-studio">Sound Studio</a> &nbsp;·&nbsp;
-    <a href="#-release-reel--sales-video-studios">Carousel &amp; Video</a> &nbsp;·&nbsp;
-    <a href="#-platforms--editions">Platforms</a> &nbsp;·&nbsp;
-    <a href="#-release-changelog">Changelog</a> &nbsp;·&nbsp;
-    <a href="#-download--setup">Download</a>
+    <a href="#-flagship-experiences"><b>Experiences</b></a> &nbsp;✦&nbsp;
+    <a href="#-16-calm-chimes"><b>Sound Studio</b></a> &nbsp;✦&nbsp;
+    <a href="#-the-complete-toolkit"><b>Toolkit</b></a> &nbsp;✦&nbsp;
+    <a href="#-platforms"><b>Platforms</b></a> &nbsp;✦&nbsp;
+    <a href="#-shortcuts"><b>Shortcuts</b></a> &nbsp;✦&nbsp;
+    <a href="#-download"><b>Download</b></a> &nbsp;✦&nbsp;
+    <a href="#-support-the-creator"><b>Support</b></a>
   </p>
 
 </div>
 
----
+<p align="center">
+  <img src="./public/readme-divider.svg" width="100%" alt="" />
+</p>
 
-## 🧭 Command Dashboard, Prayer & Tasbih
+## 🌟 Why EchoFlow?
+
+**EchoFlow** _(*Crafted by Mustaquim Ahmad · Powered by Octesy*)_ replaces a dozen noisy, subscription-heavy apps with **one serene, fast, offline-first workspace** that respects your focus, your faith, your studies, and your privacy.
+
+> **No mandatory accounts. No tracking. No spinning loaders.**
+> Your notes, tasks, habits, prayer logs, Tasbih counts, exams, formulas, and encrypted vault live **directly on your device** — ready in an instant, online or offline.
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Encrypted_Vault-AES--GCM--256-E5A235?style=flat-square" alt="AES-GCM-256" />
+  <img src="https://img.shields.io/badge/Prayer_Engine-100%25_Offline_Math-10B981?style=flat-square" alt="Offline Prayer Math" />
+  <img src="https://img.shields.io/badge/AI_Ready-Gemini_%2B_Local_Ollama-4F86E8?style=flat-square" alt="Gemini and Local Ollama" />
+  <img src="https://img.shields.io/badge/Theme_Studio-9_Atmospheres-8B5CF6?style=flat-square" alt="9 Studio Themes" />
+  <img src="https://img.shields.io/badge/Updates-Auto_In--Place-F43F5E?style=flat-square" alt="Auto Updates" />
+</p>
+
+<p align="center">
+  <img src="./public/readme-divider.svg" width="100%" alt="" />
+</p>
+
+<h2 id="-flagship-experiences" align="center">✨ Flagship Experiences</h2>
+
+<br />
 
 <table>
   <tr>
-    <td valign="top" width="33%">
-      <h3>📊 Draggable Command Grid</h3>
+    <td width="50%" valign="top">
+      <table>
+        <tr>
+          <td width="88" align="center">
+            <img src="./public/readme-dashboard.svg" width="76" height="76" alt="Command Dashboard" />
+          </td>
+          <td>
+            <h3>Draggable Command Dashboard</h3>
+            <p>
+              Start every day on a customizable <b>12-column bento board</b> with 4 vibrant KPI hero cards, a Weekly/Monthly bar chart, Mini Calendar with live dots, Category Donut mix, Daily Momentum Score meter, and a <b>10-day drag-to-reschedule Task Timeline</b>.
+            </p>
+            <img src="https://img.shields.io/badge/Drag_%26_Resize-E5A235?style=flat-square&logoColor=white" />
+            <img src="https://img.shields.io/badge/Saved_Locally-14181F?style=flat-square" />
+          </td>
+        </tr>
+      </table>
+    </td>
+    <td width="50%" valign="top">
+      <table>
+        <tr>
+          <td width="88" align="center">
+            <img src="./public/readme-prayer.svg" width="76" height="76" alt="Prayer Times and Digital Tasbih" />
+          </td>
+          <td>
+            <h3>Celestial Prayer &amp; Jade Tasbih</h3>
+            <p>
+              100% offline solar prayer times inside a <b>twinkling celestial observatory dome</b> with live countdown, Hanafi/Shafi’i support, 16 cities + GPS, pre-prayer chimes &amp; streaks — paired with an <b>animated jade bead Tasbih dial</b>, tap ripples &amp; 12-spark cycle bursts.
+            </p>
+            <img src="https://img.shields.io/badge/Offline_Alerts-10B981?style=flat-square" />
+            <img src="https://img.shields.io/badge/7--Day_History-14181F?style=flat-square" />
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <table>
+        <tr>
+          <td width="88" align="center">
+            <img src="./public/readme-study.svg" width="76" height="76" alt="Student Study Hub" />
+          </td>
+          <td>
+            <h3>Dedicated Student Study Hub</h3>
+            <p>
+              Built exclusively for students with colorful <b>movable cards</b>: Exam Countdowns, Subjects &amp; Syllabus checklists, <b>15/25/50m Study Timer</b>, SM-2 Flashcard Recall status, Assignments &amp; Labs, live weighted <b>GPA Calculator</b>, and a draggable Formula Pinboard.
+            </p>
+            <img src="https://img.shields.io/badge/Exams_%26_GPA-8B5CF6?style=flat-square" />
+            <img src="https://img.shields.io/badge/Formula_Pins-14181F?style=flat-square" />
+          </td>
+        </tr>
+      </table>
+    </td>
+    <td width="50%" valign="top">
+      <table>
+        <tr>
+          <td width="88" align="center">
+            <img src="./public/readme-sound.svg" width="76" height="76" alt="16-Sound Notification Studio" />
+          </td>
+          <td>
+            <h3>16-Sound Notification Studio</h3>
+            <p>
+              Escape harsh beeps with <b>16 handcrafted offline chimes</b> — preview each sound with a live animated equalizer and assign separate melodies for <b>Reminders &amp; Focus</b>, <b>Prayer Times</b>, and the soothing <b>Startup Bloom</b>.
+            </p>
+            <img src="https://img.shields.io/badge/Web_Audio-06B6D4?style=flat-square" />
+            <img src="https://img.shields.io/badge/Zero_Internet-14181F?style=flat-square" />
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <table>
+        <tr>
+          <td width="88" align="center">
+            <img src="./public/readme-ai.svg" width="76" height="76" alt="EchoChatbot and Deep Think" />
+          </td>
+          <td>
+            <h3>EchoChatbot &amp; Deep Think <code>Ctrl+J</code></h3>
+            <p>
+              Dual-mode streaming drawer supporting <b>Gemini cloud chat</b> and <b>100% offline Local Ollama</b>, complete with clickable <code>[[Note]]</code> citations (encrypted notes always excluded), 16 Deep Think templates, and English / বাংলা / Bilingual replies.
+            </p>
+            <img src="https://img.shields.io/badge/Streaming_AI-4F86E8?style=flat-square" />
+            <img src="https://img.shields.io/badge/Ollama_Offline-14181F?style=flat-square" />
+          </td>
+        </tr>
+      </table>
+    </td>
+    <td width="50%" valign="top" id="-android-edition">
+      <table>
+        <tr>
+          <td width="88" align="center">
+            <img src="./public/android-animated.svg" width="76" height="76" alt="Android Companion Upcoming" />
+          </td>
+          <td>
+            <h3>Android Companion <em>(Upcoming)</em></h3>
+            <p>
+              A native mobile companion is planned for a future release to bring EchoFlow’s calm offline vault straight to your pocket. Meanwhile, install EchoFlow right now on mobile as an offline-ready <b>Web / PWA</b>.
+            </p>
+            <img src="https://img.shields.io/badge/Status-Upcoming-3DDC84?style=flat-square&logo=android&logoColor=0B0D10" />
+            <img src="https://img.shields.io/badge/PWA_Ready-14181F?style=flat-square" />
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="./public/readme-divider.svg" width="100%" alt="" />
+</p>
+
+<h2 id="-16-calm-chimes" align="center">🎶 16 Calm Chimes — Crafted for Serenity</h2>
+
+<div align="center">
+  <p><sub>Every alert tone is synthesized gently on-device with zero external audio downloads.</sub></p>
+  <p>
+    <img src="https://img.shields.io/badge/Dawn_Breeze-Prayer_Default-10B981?style=for-the-badge" alt="Dawn Breeze" />
+    <img src="https://img.shields.io/badge/Celestial_Harp-Ethereal-8B5CF6?style=for-the-badge" alt="Celestial Harp" />
+    <img src="https://img.shields.io/badge/Soft_Kalimba-Warm_Wood-E5A235?style=for-the-badge" alt="Soft Kalimba" />
+    <img src="https://img.shields.io/badge/Bamboo_Wind_Chime-Airy-06B6D4?style=for-the-badge" alt="Bamboo Wind Chime" />
+  </p>
+  <p>
+    <img src="https://img.shields.io/badge/Ocean_Bell-Resonant-4F86E8?style=for-the-badge" alt="Ocean Bell" />
+    <img src="https://img.shields.io/badge/Velvet_Music_Box-Delicate-F43F5E?style=for-the-badge" alt="Velvet Music Box" />
+    <img src="https://img.shields.io/badge/Morning_Dew-Fresh_Triad-34D399?style=for-the-badge" alt="Morning Dew" />
+    <img src="https://img.shields.io/badge/Sanctuary_Pad-Calm_Swell-6366F1?style=for-the-badge" alt="Sanctuary Pad" />
+  </p>
+  <p>
+    <sub>Plus classics: <b>Amber Chime</b> · <b>Crystal Bell</b> · <b>Warm Marimba</b> · <b>Zen Singing Bowl</b> · <b>Gentle Pulse</b> · <b>Soft Aurora</b> · <b>Custom Audio Upload</b> · <b>Silent</b></sub>
+  </p>
+</div>
+
+<p align="center">
+  <img src="./public/readme-divider.svg" width="100%" alt="" />
+</p>
+
+<h2 id="-the-complete-toolkit" align="center">🧩 The Complete Personal Toolkit</h2>
+
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <h3>🎨 Create &amp; Map</h3>
       <ul>
-        <li><b>4 Bold KPI Hero Cards</b> — Open Tasks, Focus Time goal bar, Prayers Today with live countdown &amp; Today's Dhikr</li>
-        <li><b>Weekly / Monthly Bar Chart</b> — Rounded vertical bars with glowing peak &amp; hover tooltips</li>
-        <li><b>Mini Calendar &amp; Activity Dots</b> — Live prayer &amp; habit dots plus Daily Words summary</li>
-        <li><b>10-Day Drag-to-Reschedule Timeline</b> — Drag colored task pills across days to update due dates instantly</li>
-        <li><b>Momentum Score &amp; Donut Mix</b> — Vertical-tick score meter &amp; live category breakdown</li>
-        <li><b>Top-Border Drag &amp; Resize Pill</b> — Hover any card to drag-reorder or resize (<code>sm / md / lg</code>) without overlapping inner icons</li>
+        <li><b>EchoCanvas</b> — Infinite zoomable whiteboard with stickies, arrows &amp; freehand ink</li>
+        <li><b>Block Studio</b> — Modular subpages, <code>/</code> slash commands, inline databases &amp; live canvas embeds</li>
+        <li><b>Smart Editor</b> — Tabs, KaTeX math, Mermaid diagrams, PDF embeds &amp; live <code>=SUM()</code> formulas</li>
+        <li><b>9 Studio Themes</b> — Obsidian, Tokyo Ink, Nordic Paper, Warm Sepia, Forest Moss &amp; OLED Pitch</li>
       </ul>
     </td>
-    <td valign="top" width="33%">
-      <h3>🌙 Celestial Prayer Times</h3>
+    <td width="33%" valign="top">
+      <h3>⚡ Plan &amp; Focus</h3>
       <ul>
-        <li><b>100% Offline Solar Math</b> — Accurate Fajr, Sunrise (Shuruq), Dhuhr, Asr, Maghrib &amp; Isha</li>
-        <li><b>Observatory Dome Stage</b> — Twinkling night stars, unclipped horizon arc, breathing glowing orb &amp; crisp <code>HH:MM:SS</code> countdown</li>
-        <li><b>Aligned 5-Waqt Schedule</b> — Segmented <code>5/5</code> bar, streak flame, subtle active-prayer rail, Arabic/English/Bangla labels &amp; calm check circles</li>
-        <li><b>Full Customization</b> — 16 city presets + GPS, Karachi/MWL/ISNA/Umm al-Qura/Egypt, <b>Hanafi / Shafi'i</b>, <code>±30m</code> offsets, pre-prayer alerts &amp; selectable chimes</li>
+        <li><b>Smart Query Views</b> — Date-range filters, safe regex &amp; pinned filter chips</li>
+        <li><b>Weekly Review Studio</b> — Deduped focus, task, habit &amp; recall reflection digests</li>
+        <li><b>Flexible Habits</b> — Daily / weekly schedules, Streak Freeze, 53-week mosaic &amp; Quiet Hours DND</li>
+        <li><b>Binaural Focus Stage</b> — Alpha/Theta/Beta waves &amp; 6-channel ambient mixer</li>
       </ul>
     </td>
-    <td valign="top" width="33%">
-      <h3>📿 Sculptural Digital Tasbih</h3>
+    <td width="33%" valign="top">
+      <h3>🔐 Own &amp; Sync</h3>
       <ul>
-        <li><b>Dual-Ring Jade Bead Dial</b> — Precision compass ticks, glowing animated beads &amp; breathing sanctuary halo</li>
-        <li><b>Tactile Spring Motion</b> — Beveled center disc, rolling digits, dual tap ripples &amp; <b>12-spark golden starburst</b> on cycle completion</li>
-        <li><b>Uniform 3×2 Preset Grid</b> — <i>SubhanAllah (33)</i>, <i>Alhamdulillah (33)</i>, <i>Allahu Akbar (34)</i>, <i>Astaghfirullah (100)</i>, <i>Tahlil (100)</i> &amp; <i>Custom</i></li>
-        <li><b>Auto-Advance &amp; History</b> — Optional <code>33 → 33 → 34</code> flow, Undo/Reset, daily total badge &amp; 7-day capsule bars</li>
+        <li><b>Master &amp; Duress PIN</b> — Client-side <b>AES-GCM-256</b> note locking &amp; auto-lock timer</li>
+        <li><b>Starter Vault Packs</b> — One-click packs for BCS, MBBS, Freelancers &amp; Indie Founders</li>
+        <li><b>Graph Cleanup</b> — Orphan notes, duplicate finder, idea clusters &amp; suggested backlinks</li>
+        <li><b>LAN Sync &amp; QR Vault</b> — Sync across Wi-Fi/hotspot or encrypted <code>.echovault</code> bundles</li>
       </ul>
     </td>
   </tr>
 </table>
 
----
+<p align="center">
+  <img src="./public/readme-divider.svg" width="100%" alt="" />
+</p>
 
-## 🎓 Dedicated Student Study Hub
+<h2 id="-platforms" align="center">📱 Platforms &amp; Availability</h2>
 
-Available directly from the sidebar (**`Study Hub`**) and Command Dashboard header — designed with vibrant scholarly colors, hover lifts, smooth spring transitions, and **100% movable/draggable cards** saved locally:
+| Capability                                         | 💻 Windows Desktop | 🌐 Web / PWA | <img src="./public/android-animated.svg" width="18" height="18" align="absmiddle" /> Android _(Upcoming)_ |
+| :------------------------------------------------- | :----------------: | :----------: | :-------------------------------------------------------------------------------------------------------: |
+| **Draggable Command Dashboard &amp; Timeline**     |         ✅         |      ✅      |                                               🔜 _Upcoming_                                               |
+| **Celestial Prayer Times &amp; Jade Tasbih**       |         ✅         |      ✅      |                                               🔜 _Upcoming_                                               |
+| **Student Study Hub (Exams, Syllabus, GPA)**       |         ✅         |      ✅      |                                               🔜 _Upcoming_                                               |
+| **16-Sound Notification &amp; Chime Studio**       |         ✅         |      ✅      |                                               🔜 _Upcoming_                                               |
+| **EchoChatbot (`Ctrl+J`), Voice &amp; Deep Think** |         ✅         |      ✅      |                                               🔜 _Upcoming_                                               |
+| **EchoCanvas, Block Studio &amp; Graph Cleanup**   |         ✅         |      ✅      |                                               🔜 _Upcoming_                                               |
+| **AES-GCM-256 Vault, Duress PIN &amp; LAN Sync**   |         ✅         |      ✅      |                                               🔜 _Upcoming_                                               |
+| **Offline Ed25519 Pro License Activation**         |         ✅         |      ✅      |                                               🔜 _Upcoming_                                               |
+| **In-Place Auto-Updater &amp; Changelog**          |         ✅         | 🔔 _Banner_  |                                               🔜 _Upcoming_                                               |
+| **Always-On-Top Tray Popups &amp; Global Hotkey**  |         ✅         |      —       |                                                     —                                                     |
 
-- **Exam Countdowns** — Track upcoming exams with room/date, color-coded accents, animated days-left counters & *Urgent / On Track* pills.
-- **Subjects & Syllabus Tracker** — Colorful subject cards with chapter checklists, animated progress bars, and quick inline chapter add.
-- **Active Study Timer** — Animated circular SVG progress ring supporting **15m Sprint**, **25m Focus**, and **50m Deep Study**; plays your chosen notification chime and logs minutes directly to your Focus Ledger.
-- **SM-2 Flashcard Recall Deck** — Live *Due / Mastered / Total* stats with one-click launch into active recall (`Q:/A:`, toggles, Cloze deletions & Image Occlusion).
-- **Assignments & Lab Board** — Quick-add assignments with subject tags, due dates, priority badges (*High / Med / Low*), and check-off animations.
-- **GPA / CGPA Calculator** — Add courses, credit hours, and grades (`A+` to `F`) with a live weighted GPA gauge bar.
-- **Draggable Formula & Mnemonic Pinboard** — Save key equations and tips as vibrant color cards you can drag to rearrange freely.
+<p align="center">
+  <img src="./public/readme-divider.svg" width="100%" alt="" />
+</p>
 
----
+<h2 id="-shortcuts" align="center">⌨️ Essential Shortcuts</h2>
 
-## 🔔 16-Sound Notification Studio
+<div align="center">
 
-Open **Sound Studio** from the sidebar, Command Dashboard, or Study Hub to preview and customize **100% offline Web Audio chimes** (with live animated equalizer bars):
+|    Shortcut    | Action                        |        Shortcut        | Action                       |
+| :------------: | :---------------------------- | :--------------------: | :--------------------------- |
+| **`Ctrl + K`** | Quick-Capture Command Palette |     **`Ctrl + J`**     | EchoChatbot &amp; Deep Think |
+| **`Ctrl + S`** | Save immediately              |     **`Ctrl + N`**     | Create a new note            |
+| **`Ctrl + F`** | Find &amp; Replace in editor  | **`Ctrl + Shift + N`** | Global Capture _(Windows)_   |
+|    **`/`**     | Block slash command menu      |        **`[[`**        | Link another note            |
 
-| Chime | Character | Best For |
-| :--- | :--- | :--- |
-| **Dawn Breeze** _(New)_ | Serene Hijaz-inspired modal chime | Default for **Prayer Times** |
-| **Celestial Harp** _(New)_ | Shimmering ethereal harp cascade | Calm morning reminders |
-| **Soft Kalimba** _(New)_ | Warm wooden thumb-piano melody | Focus sprints & study breaks |
-| **Bamboo Wind Chime** _(New)_ | Airy pentatonic sparkle flutter | Gentle habit nudges |
-| **Ocean Bell** _(New)_ | Deep resonant harbor bell tail | Evening wrap-ups & prayers |
-| **Velvet Music Box** _(New)_ | Delicate crystalline lullaby triad | Quiet personal alerts |
-| **Morning Dew** _(New)_ | Bright rising droplet chord | Daily task due times |
-| **Sanctuary Pad** _(New)_ | Lush major-9th calm swell | Deep work completion |
-| **Amber Chime · Crystal Bell · Warm Marimba · Zen Singing Bowl · Gentle Pulse · Soft Aurora · Custom Upload · Silent** | Classic EchoFlow tones | Reminders, Focus & Tray popups |
+</div>
 
----
+<p align="center">
+  <img src="./public/readme-divider.svg" width="100%" alt="" />
+</p>
 
-## 🎬 Release Reel & Sales Video Studios
+<h2 id="-download" align="center">🚀 Get EchoFlow v3.5.0</h2>
 
-EchoFlow ships with **two built-in motion-graphic marketing studios** (open via **Settings** or **`Ctrl+K`**):
+<div align="center">
 
-### 1. v3.5.0 Interactive Release Reel Carousel (**8 Slides**)
+<br />
 
-Export live animated slides as **PNG**, **ZIP**, **PDF**, or **`.webm`** video with a copyable launch caption.
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <h3>🪟 Windows Desktop</h3>
+      <p><sub>Smooth native installer with System Tray alerts, floating popups, and silent in-place auto-updates — zero data loss.</sub></p>
+      <a href="../../releases/latest">
+        <img src="https://img.shields.io/badge/Download_Setup-.EXE_v3.5.0-E5A235?style=for-the-badge&logo=windows&logoColor=0B0D10" alt="Download Setup EXE" />
+      </a>
+      <br /><br />
+      <sub>Also available as a standalone Portable <code>.exe</code> inside the latest release.</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="./public/android-animated.svg" width="44" height="44" alt="Android Upcoming" />
+      <h3>Android Companion <em>(Upcoming)</em></h3>
+      <p><sub>The native Android app is planned for an upcoming release. Use EchoFlow in your mobile browser right now as an installable offline PWA.</sub></p>
+      <img src="https://img.shields.io/badge/Status-Upcoming-2A313D?style=for-the-badge&logo=android&logoColor=3DDC84" alt="Android Upcoming" />
+    </td>
+  </tr>
+</table>
 
-| # | Carousel Slide | Highlight |
-| :-: | :--- | :--- |
-| **01** | **EchoFlow v3.5.0 Ultimate** | Flagship offline-first personal OS |
-| **02** | **Draggable Command Dashboard** | KPI hero cards, Timeline reschedule & Momentum Score |
-| **03** | **Prayer Times & Digital Tasbih** | Celestial dome arc, Hanafi/Shafi'i & animated bead dial |
-| **04** | **Dedicated Student Study Hub** | Exam Countdowns, GPA Calculator & Formula Pinboard |
-| **05** | **16-Sound Notification Studio** | Dawn Breeze, Celestial Harp, Kalimba & live equalizer |
-| **06** | **EchoChatbot & Deep Think (`Ctrl+J`)** | Streaming Gemini + Local Ollama + Voice → Flashcards |
-| **07** | **EchoCanvas, Block Studio & Review** | Live embeds, Starter Packs & zero double-count review |
-| **08** | **Ed25519 Pro Keys, Sync & Updates** | Offline keys, LAN sync & in-app update changelog |
+</div>
 
-### 2. 2:00 Animated Sales Video Studio (**12 Scenes · Word-Synced Subtitles**)
+<br />
 
-Dual aspect ratios (**`16:9`** landscape & **`9:16`** vertical), zero-truncation word-by-word synced subtitles (**`BN + EN`**, **`EN`**, **`BN`**, **`Clean`**), real **`.webm`** export, multi-cue **`.SRT`** files, live Bangla voiceover teleprompter, ambient score, and built-in **FFmpeg MP4 helper**.
-
-| # | Time | Chapter | Focus |
-| :-: | :-: | :--- | :--- |
-| **01** | `0:00` | **The Problem** | Subscription fatigue, tab sprawl & cloud lag |
-| **02** | `0:09` | **Meet EchoFlow v3.5** | Calm, offline-first personal OS reveal |
-| **03** | `0:19` | **Command Dashboard** | Draggable bento grid, Timeline & Momentum Score |
-| **04** | `0:29` | **Prayer & Tasbih** | Celestial dome prayer alerts & jade Tasbih dial |
-| **05** | `0:40` | **Student Study Hub** | Exams, Syllabus, Pomodoro, GPA & Formula pins |
-| **06** | `0:51` | **16-Sound Studio** | Handcrafted offline chimes for alerts & prayers |
-| **07** | `1:00` | **EchoChatbot & Think** | Streaming `Ctrl+J` drawer, Ollama & citations |
-| **08** | `1:10` | **Canvas ↔ Block Studio** | Embedded boards, `=SUM()` tables & Graph Cleanup |
-| **09** | `1:20` | **Smart Views & Habits** | Safe regex, Weekly Review & Quiet Hours DND |
-| **10** | `1:30` | **Cloze & Binaural** | SM-2 Recall, Image Occlusion & Binaural Focus |
-| **11** | `1:40` | **Security & Updates** | AES-GCM-256, Duress PIN, LAN Sync & Changelog |
-| **12** | `1:50` | **Get EchoFlow v3.5.0** | Ed25519 Pro keys & Powered by Octesy CTA |
-
----
-
-## 📱 Platforms & Editions
-
-| Capability | 💻 Windows Desktop (`.exe`) | <img src="./public/android-animated.svg" width="18" height="18" align="absmiddle" /> Android App _(Upcoming)_ | 🌐 Web / Installable PWA |
-| :--- | :---: | :---: | :---: |
-| **Draggable Command Dashboard & 10-Day Timeline** | ✅ | 🔜 _Upcoming_ | ✅ |
-| **Celestial Prayer Times & Jade Tasbih Counter** | ✅ | 🔜 _Upcoming_ | ✅ |
-| **Student Study Hub (Exams, Syllabus, GPA, Formulas)** | ✅ | 🔜 _Upcoming_ | ✅ |
-| **16-Sound Notification Studio & Startup Bloom** | ✅ | 🔜 _Upcoming_ | ✅ |
-| **EchoChatbot (`Ctrl+J` Gemini + Local Ollama)** | ✅ | 🔜 _Upcoming_ | ✅ |
-| **EchoCanvas, Block Studio, Smart Views & Review** | ✅ | 🔜 _Upcoming_ | ✅ |
-| **Offline Ed25519 Pro Keys, AES-GCM-256 & LAN Sync** | ✅ | 🔜 _Upcoming_ | ✅ |
-| **8-Slide Release Reel & 2:00 Sales Video Studio** | ✅ | 🔜 _Upcoming_ | ✅ |
-| **Live GitHub Auto-Updater + In-App Changelog** | ✅ _(Installer only)_ | 🔜 _Upcoming_ | 🔔 _(Update banner)_ |
-| **Floating Tray Popups & Global Hotkey (`Ctrl+Shift+N`)** | ✅ | — | — |
-
----
-
-## 🆕 Release Changelog
-
-<details open>
-  <summary><b>🌟 v3.5.0 (Latest) — Command Dashboard, Prayer &amp; Tasbih, Student Study Hub &amp; 16-Sound Studio</b></summary>
+<details>
+  <summary><b>✨ What’s New in EchoFlow v3.5.0</b></summary>
+  <br />
   <ul>
-    <li><b>Dedicated Student Study Hub:</b> New sidebar destination with movable cards for Exam Countdowns, Subjects &amp; Syllabus Tracker, 15/25/50m Study Timer, SM-2 Flashcard Recall, Assignments &amp; Lab Board, live GPA Calculator, and draggable Formula Pinboard.</li>
-    <li><b>16-Sound Notification Studio:</b> Added 8 new handcrafted offline Web Audio chimes (<i>Dawn Breeze, Celestial Harp, Soft Kalimba, Bamboo Wind Chime, Ocean Bell, Velvet Music Box, Morning Dew, Sanctuary Pad</i>) with animated equalizer previews for Reminders, Prayers, and Startup.</li>
-    <li><b>Draggable Command Dashboard &amp; Bugfix:</b> Upgraded Daily Brief with smooth hover lifts, top-border drag/resize pills, Quick <i>Study Hub</i> &amp; <i>Sounds</i> actions, and fixed the stray <code>'f'</code> header bug.</li>
-    <li><b>Redesigned Prayer Times &amp; Tasbih:</b> 2-column celestial observatory dome with twinkling night stars, unclipped horizon arc, segmented <code>5/5</code> completion bar, aligned rows, selectable chime tone, plus sculptural jade dual-ring Tasbih dial with compass ticks and 12-spark golden cycle burst.</li>
-    <li><b>EchoChatbot, Voice Studio, Starter Packs &amp; Graph Cleanup:</b> Dual-mode Gemini + Local Ollama drawer (<code>Ctrl+J</code>), transcription → flashcards, 4 <code>.echovault</code> starter packs, orphan/duplicate finder, and deduped Weekly Review.</li>
-    <li><b>Updated 8-Slide Release Reel &amp; 2:00 Sales Video:</b> Both studios now showcase the Command Dashboard, Prayer Times, Digital Tasbih, Student Study Hub, and 16-Sound Studio with synced <code>EN / BN</code> cues.</li>
-    <li><b>Android Companion:</b> Clearly marked as <b>Upcoming</b>.</li>
+    <li><b>Draggable Command Dashboard:</b> Bold KPI hero cards, Weekly/Monthly focus bars, Mini Calendar, 10-day drag-to-reschedule Task Timeline, Donut mix, Daily Momentum Score, and persistent card layout customizer.</li>
+    <li><b>Celestial Prayer Times &amp; Animated Tasbih:</b> 100% offline solar calculation, twinkling night-star observatory dome, aligned 5-waqt schedule, Hanafi/Shafi’i, 16 cities + GPS, chime alerts, and sculptural jade bead counter with 12-spark cycle burst.</li>
+    <li><b>Dedicated Student Study Hub:</b> Movable cards for Exam Countdowns, Syllabus Tracker, 15/25/50m Study Timer, SM-2 Flashcards, Assignments, GPA Calculator, and draggable Formula Pinboard.</li>
+    <li><b>16-Sound Notification Studio:</b> 8 brand-new handcrafted chimes (<i>Dawn Breeze, Celestial Harp, Soft Kalimba, Bamboo Wind Chime, Ocean Bell, Velvet Music Box, Morning Dew, Sanctuary Pad</i>) with animated equalizer previews.</li>
+    <li><b>EchoChatbot, Voice Studio, Starter Packs &amp; Graph Cleanup:</b> Dual-mode Gemini + Local Ollama drawer, voice transcription → flashcards &amp; tasks, 4 ready-made <code>.echovault</code> starter packs, orphan/duplicate finder, and deduped Weekly Review.</li>
+    <li><b>Offline Ed25519 Pro Keys &amp; In-Place Updates:</b> Zero-login license activation (bKash, Nagad, Rocket, Lemon Squeezy, Gumroad) and expandable release notes right inside the <i>Update Available</i> banner.</li>
   </ul>
 </details>
 
 <details>
-  <summary><b>v3.1.0 → v1.3.0 — Earlier Releases</b></summary>
+  <summary><b>🕰️ Previous Major Releases (v3.1.0 → v1.3.0)</b></summary>
+  <br />
   <ul>
-    <li><b>v3.1.0:</b> Built-in Sales Video Studio, live GitHub auto-updater with toggles, local-first sidebar Backup card, and fast <code>asar: true</code> desktop builds.</li>
-    <li><b>v3.0.0:</b> EchoCanvas infinite whiteboard, Block Studio databases, Smart Query Views, Weekly/Monthly Review, 53-week Habit Mosaic, live table formulas, Cloze &amp; Image Occlusion SRS, Binaural Beats, LAN Sync, Duress PIN &amp; 9 studio themes.</li>
-    <li><b>v2.0.0 → v1.3.0:</b> Command Palette (<code>Ctrl+K</code>), SM-2 Flashcards, Hourly Time-Blocking, Encrypted QR Vault Transfer, floating tray popups, Kanban Board, Calendar &amp; Master Vault PIN.</li>
+    <li><b>v3.1.0:</b> Live GitHub Auto-Updater with persisted toggles, local-first sidebar Backup card, and fast native desktop packaging.</li>
+    <li><b>v3.0.0:</b> EchoCanvas infinite whiteboard, Block Studio databases, Smart Views, Weekly/Monthly Review, 53-week Habit Mosaic, live table formulas, Cloze &amp; Image Occlusion SRS, Binaural Beats, LAN Peer Sync, Duress PIN &amp; 9 studio themes.</li>
+    <li><b>v2.0.0 → v1.3.0:</b> Global Command Palette, SM-2 Flashcards, Time-Blocking Agenda, Encrypted QR Vault Transfer, Always-On-Top Windows Popups, Kanban Board, Calendar &amp; Master Vault PIN.</li>
   </ul>
 </details>
 
----
+<p align="center">
+  <img src="./public/readme-divider.svg" width="100%" alt="" />
+</p>
 
-## ⌨️ Keyboard Shortcuts
-
-| Shortcut | Action |
-| :--- | :--- |
-| **`Ctrl + K`** / **`Ctrl + Shift + P`** | Open Quick-Capture Command Palette |
-| **`Ctrl + J`** | Toggle EchoChatbot &amp; Deep Think drawer _(Gemini / Local Ollama)_ |
-| **`Ctrl + S`** / **`Ctrl + N`** | Save current note / Create new note |
-| **`Ctrl + F`** / **`Ctrl + H`** | Find &amp; Replace inside the Note Editor |
-| **`Ctrl + Shift + N`** | Global Quick Capture hotkey _(Windows Desktop app)_ |
-| **`/`** / **`[[`** | Slash command block menu / `[[Wiki-Link]]` note picker |
-
----
-
-## 💻 Download &amp; Setup
-
-### Windows Desktop App
-
-1. Open the **[Latest Release](../../releases/latest)**.
-2. Download **`EchoFlow-Setup-3.5.0.exe`** _(supports automatic in-place updates)_ or **`EchoFlow-Portable-3.5.0.exe`**.
-3. Installed builds auto-check GitHub Releases every 30 minutes and display an expandable **What's new** changelog inside the *Update Available* banner — updating with **zero data loss**.
-
-<h3 id="-android-edition">
-  <img src="./public/android-animated.svg" alt="EchoFlow Android Icon" width="26" height="26" align="absmiddle" />
-  Android App — <em>Upcoming</em>
-</h3>
-
-> **Status: Upcoming** — The native Android `.apk` is planned for a future release. Install EchoFlow as a **Web / PWA** on mobile for full offline access.
-
----
-
-## 💛 Support the Creator
-
-If EchoFlow brings calm, structure, and focus to your day and you'd like to support **Mustaquim Ahmad**, open **Show Care** in the sidebar (or **Settings → About**) for **bKash** or **Nagad** details.
-
----
-
-## 🧱 Tech Stack
-
-- **Frontend:** React 19, TypeScript, Vite 8, Tailwind CSS v4, Motion (`motion/react`), Lucide Icons
-- **Desktop &amp; Auto-Updater:** Electron (`asar: true`, tray popups, global hotkey), `electron-updater`, Express (`server.ts`)
-- **Prayer, Tasbih &amp; Sound Studio:** Pure solar math (NOAA/Meeus), Hanafi/Shafi'i, GPS fallback, 16-tone offline Web Audio synthesizer + equalizer modal
-- **Student &amp; Recall:** Draggable Study Hub (`localStorage`), SM-2 SRS (Cloze &amp; Image Occlusion), KaTeX, Mermaid
-- **AI &amp; Voice:** Gemini Interactions API (`gemini-helium` + `gemini-3.5-transcribe`), loopback Local Ollama (`127.0.0.1:11434`)
-- **Media Studios:** Canvas `MediaRecorder` 2:00 12-scene promo video (`16:9` / `9:16`), word-synced `BN + EN / EN / BN / Clean` subtitles, multi-cue `.SRT`, FFmpeg MP4 helper &amp; 8-slide Release Reel (PNG/ZIP/PDF/WebM)
-- **Sync &amp; Security:** IndexedDB, `AES-GCM-256`, `SHA-256` Vault/Duress PIN, offline Ed25519 license verifier (`EFP1.<payload>.<sig>`), LAN Peer Sync, `qrcode`, `jsqr`, `.echovault` snapshots
-
----
+<h2 id="-support-the-creator" align="center">💛 Support the Creator</h2>
 
 <div align="center">
-  <sub>Crafted with care by <b>Mustaquim Ahmad</b> · <b>EchoFlow — Powered by Octesy</b></sub>
+  <p>
+    Built with calm, craft, and care by <b>Mustaquim Ahmad</b>.<br />
+    If EchoFlow makes your day clearer, open <b>Show Care</b> inside the app to support via <b>bKash</b> or <b>Nagad</b>.
+  </p>
+  <p>
+    <img src="https://img.shields.io/badge/bKash-Supported-E2136E?style=for-the-badge" alt="bKash" />
+    &nbsp;
+    <img src="https://img.shields.io/badge/Nagad-Supported-F7941D?style=for-the-badge" alt="Nagad" />
+    &nbsp;
+    <img src="https://img.shields.io/badge/Powered_by-Octesy-E5A235?style=for-the-badge" alt="Powered by Octesy" />
+  </p>
+  <br />
+  <!-- Animated Footer Wave -->
+  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:E5A235,35:10B981,70:4F86E8,100:8B5CF6&height=96&section=footer&text=EchoFlow%20%E2%80%A2%20Calm.%20Offline.%20Yours.&fontColor=FFFFFF&fontSize=20&fontAlignY=70" width="100%" alt="EchoFlow Footer" />
 </div>

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none" role="img" aria-label="Prayer Times and Digital Tasbih Animated Icon">
+  <defs>
+    <linearGradient id="prayBg" x1="8" y1="8" x2="112" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0E1B1A"/>
+      <stop offset="100%" stop-color="#0A1014"/>
+    </linearGradient>
+    <radialGradient id="prayGlow" cx="60" cy="54" r="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.32"/>
+      <stop offset="60%" stop-color="#34D399" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#0A1014" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="moonGrad" x1="40" y1="30" x2="80" y2="82" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6EE7B7"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .orbit { animation: spinBead 9s linear infinite; transform-origin: 60px 60px; }
+    .star1 { animation: twk 2.4s ease-in-out infinite; }
+    .star2 { animation: twk 2.4s ease-in-out 0.9s infinite; }
+    .star3 { animation: twk 2.4s ease-in-out 1.6s infinite; }
+    .moon { animation: floatMoon 4s ease-in-out infinite; transform-origin: 60px 60px; }
+    @keyframes spinBead { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes twk { 0%,100% { opacity: 0.25; } 50% { opacity: 1; } }
+    @keyframes floatMoon { 0%,100% { transform: translateY(0px); } 50% { transform: translateY(-3px); } }
+    @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation: none !important; } }
+  </style>
+  <rect x="6" y="6" width="108" height="108" rx="26" fill="url(#prayBg)" stroke="#1E3A34" stroke-width="1.8"/>
+  <rect x="6" y="6" width="108" height="108" rx="26" fill="url(#prayGlow)"/>
+  <!-- Orbiting Tasbih bead track -->
+  <circle cx="60" cy="60" r="38" stroke="#10B981" stroke-opacity="0.22" stroke-width="2" stroke-dasharray="4 6"/>
+  <g class="orbit">
+    <circle cx="60" cy="22" r="4.8" fill="#FBBF24"/>
+    <circle cx="98" cy="60" r="3.4" fill="#34D399" fill-opacity="0.75"/>
+    <circle cx="60" cy="98" r="3.4" fill="#10B981" fill-opacity="0.65"/>
+    <circle cx="22" cy="60" r="3.4" fill="#34D399" fill-opacity="0.75"/>
+  </g>
+  <!-- Crescent moon -->
+  <g class="moon">
+    <path d="M68 41a20 20 0 1 0 12 31.5A16 16 0 1 1 68 41z" fill="url(#moonGrad)"/>
+  </g>
+  <!-- Twinkling stars -->
+  <circle cx="78" cy="43" r="2.2" fill="#FDE68A" class="star1"/>
+  <circle cx="85" cy="52" r="1.5" fill="#A7F3D0" class="star2"/>
+  <circle cx="42" cy="39" r="1.7" fill="#A7F3D0" class="star3"/>
+</svg>

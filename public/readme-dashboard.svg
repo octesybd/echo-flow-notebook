@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none" role="img" aria-label="Command Dashboard Animated Icon">
+  <defs>
+    <linearGradient id="dashBg" x1="8" y1="8" x2="112" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#171C27"/>
+      <stop offset="100%" stop-color="#0B0E14"/>
+    </linearGradient>
+    <radialGradient id="dashGlow" cx="60" cy="56" r="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E5A235" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#4F86E8" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#0B0E14" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="barBlue" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#93C5FD"/>
+      <stop offset="100%" stop-color="#3B82F6"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .b1 { animation: barP 2.6s ease-in-out infinite; transform-origin: 36px 90px; }
+    .b2 { animation: barP 2.6s ease-in-out 0.35s infinite; transform-origin: 54px 90px; }
+    .b3 { animation: barPeak 2.6s ease-in-out 0.7s infinite; transform-origin: 72px 90px; }
+    .b4 { animation: barP 2.6s ease-in-out 1.05s infinite; transform-origin: 90px 90px; }
+    .dot { animation: dotGlow 2.4s ease-in-out infinite; }
+    @keyframes barP { 0%,100% { transform: scaleY(0.84); } 50% { transform: scaleY(1.06); } }
+    @keyframes barPeak { 0%,100% { transform: scaleY(0.92); } 50% { transform: scaleY(1.1); } }
+    @keyframes dotGlow { 0%,100% { opacity: 0.55; } 50% { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation: none !important; } }
+  </style>
+  <rect x="6" y="6" width="108" height="108" rx="26" fill="url(#dashBg)" stroke="#2A3242" stroke-width="1.8"/>
+  <rect x="6" y="6" width="108" height="108" rx="26" fill="url(#dashGlow)"/>
+  <!-- Top mini KPI pills -->
+  <rect x="24" y="24" width="22" height="12" rx="4" fill="#E5A235"/>
+  <rect x="49" y="24" width="22" height="12" rx="4" fill="#E07A5F"/>
+  <rect x="74" y="24" width="22" height="12" rx="4" fill="#10B981"/>
+  <!-- Animated bento bars -->
+  <rect x="28" y="62" width="13" height="28" rx="4.5" fill="#334155" class="b1"/>
+  <rect x="46" y="52" width="13" height="38" rx="4.5" fill="#475569" class="b2"/>
+  <rect x="64" y="42" width="13" height="48" rx="4.5" fill="url(#barBlue)" class="b3"/>
+  <rect x="82" y="57" width="13" height="33" rx="4.5" fill="#E5A235" fill-opacity="0.88" class="b4"/>
+  <!-- Live glowing indicator dot -->
+  <circle cx="70.5" cy="39" r="3" fill="#93C5FD" class="dot"/>
+</svg>

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none" role="img" aria-label="16-Sound Notification Studio Animated Icon">
+  <defs>
+    <linearGradient id="sndBg" x1="8" y1="8" x2="112" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0E1D24"/>
+      <stop offset="100%" stop-color="#0B0F14"/>
+    </linearGradient>
+    <radialGradient id="sndGlow" cx="60" cy="60" r="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#06B6D4" stop-opacity="0.3"/>
+      <stop offset="60%" stop-color="#10B981" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#0B0F14" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <style>
+    .w1 { animation: eq 1.15s ease-in-out infinite; transform-origin: 32px 60px; }
+    .w2 { animation: eq 1.15s ease-in-out 0.18s infinite; transform-origin: 46px 60px; }
+    .w3 { animation: eq 1.15s ease-in-out 0.36s infinite; transform-origin: 60px 60px; }
+    .w4 { animation: eq 1.15s ease-in-out 0.54s infinite; transform-origin: 74px 60px; }
+    .w5 { animation: eq 1.15s ease-in-out 0.72s infinite; transform-origin: 88px 60px; }
+    @keyframes eq { 0%,100% { transform: scaleY(0.45); } 50% { transform: scaleY(1.12); } }
+    @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation: none !important; } }
+  </style>
+  <rect x="6" y="6" width="108" height="108" rx="26" fill="url(#sndBg)" stroke="#1F3E48" stroke-width="1.8"/>
+  <rect x="6" y="6" width="108" height="108" rx="26" fill="url(#sndGlow)"/>
+  <rect x="27" y="42" width="10" height="36" rx="5" fill="#E5A235" class="w1"/>
+  <rect x="41" y="30" width="10" height="60" rx="5" fill="#10B981" class="w2"/>
+  <rect x="55" y="24" width="10" height="72" rx="5" fill="#06B6D4" class="w3"/>
+  <rect x="69" y="32" width="10" height="56" rx="5" fill="#4F86E8" class="w4"/>
+  <rect x="83" y="42" width="10" height="36" rx="5" fill="#8B5CF6" class="w5"/>
+</svg>
