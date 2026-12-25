@@ -6,20 +6,19 @@
 
   <!-- Animated Typing Tagline -->
   <a href="#">
-    <img src="https://readme-typing-svg.demolab.com?font=Plus+Jakarta+Sans&weight=700&size=20&duration=2800&pause=900&color=E5A235&center=true&vCenter=true&width=840&lines=Offline-First+Notes%2C+Canvas%2C+Blocks+%26+Habits+Studio;v3.5.0+%E2%80%A2+EchoChatbot+%2B+Daily+Brief+%2B+Voice+Note+Studio;Offline+Ed25519+Pro+Keys+%E2%80%A2+Starter+Vault+Packs+%E2%80%A2+Graph+Cleanup;EchoCanvas+%E2%80%A2+Block+Studio+%E2%80%A2+Smart+Views+%E2%80%A2+Weekly+Review;Delta+%26+LAN+Sync+%E2%80%A2+Duress+PIN+%E2%80%A2+Android+(Upcoming)" alt="EchoFlow Features Typing Animation" />
+    <img src="https://readme-typing-svg.demolab.com?font=Plus+Jakarta+Sans&weight=700&size=20&duration=2800&pause=900&color=E5A235&center=true&vCenter=true&width=900&lines=Offline-First+Notes%2C+Canvas%2C+Blocks+%26+Habits+Studio;Command+Dashboard+%E2%80%A2+Prayer+Times+%E2%80%A2+Digital+Tasbih;Student+Study+Hub+%E2%80%A2+Exams+%E2%80%A2+Syllabus+%E2%80%A2+GPA+%E2%80%A2+Formulas;16-Sound+Notification+Studio+%E2%80%A2+EchoChatbot+(Ctrl%2BJ);8-Slide+Release+Reel+%E2%80%A2+2%3A00+Sales+Video+%E2%80%A2+Android+(Upcoming)" alt="EchoFlow Features Typing Animation" />
   </a>
 
   <br />
 
   <p>
     <img src="https://img.shields.io/badge/Version-v3.5.0-E5A235?style=for-the-badge" alt="EchoFlow v3.5.0" />
-    <img src="https://img.shields.io/badge/100%25_Free-Forever-5EA37A?style=for-the-badge" alt="100% Free Forever" />
+    <img src="https://img.shields.io/badge/Offline--First-100%25_Private-10B981?style=for-the-badge" alt="Offline-First 100% Private" />
+    <img src="https://img.shields.io/badge/Study_Hub-New-8B5CF6?style=for-the-badge" alt="Student Study Hub" />
+    <img src="https://img.shields.io/badge/Sound_Studio-16_Chimes-3CA6A6?style=for-the-badge" alt="16 Offline Chimes" />
     <img src="https://img.shields.io/badge/Windows-Electron_Desktop-14181F?style=for-the-badge&logo=electron&logoColor=4F86E8" alt="Windows Electron Desktop" />
     <img src="https://img.shields.io/badge/Android-Upcoming-14181F?style=for-the-badge&logo=android&logoColor=3DDC84" alt="Android App Upcoming" />
     <img src="https://img.shields.io/badge/React-19-14181F?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React 19" />
-    <img src="https://img.shields.io/badge/Vite-8-14181F?style=for-the-badge&logo=vite&logoColor=E5A235" alt="Vite 8" />
-    <img src="https://img.shields.io/badge/TypeScript-Strict-14181F?style=for-the-badge&logo=typescript&logoColor=4F86E8" alt="TypeScript" />
-    <img src="https://img.shields.io/badge/Tailwind_CSS-v4-14181F?style=for-the-badge&logo=tailwindcss&logoColor=5EA37A" alt="Tailwind CSS v4" />
     <img src="https://img.shields.io/badge/PWA-Installable-14181F?style=for-the-badge&logo=pwa&logoColor=E5A235" alt="Installable PWA" />
   </p>
 
@@ -43,9 +42,9 @@
         </a>
       </td>
       <td align="left">
-        <b>EchoFlow v3.5.0 — EchoChatbot, Daily Brief, Ed25519 Pro Keys &amp; Graph Cleanup</b><br />
+        <b>EchoFlow v3.5.0 — Command Dashboard, Prayer &amp; Tasbih, Student Study Hub &amp; 16-Sound Studio</b><br />
         <sub>
-          Introduces the dual-mode <b>EchoChatbot &amp; Deep Think</b> drawer (<code>Ctrl+J</code>, streaming Gemini Interactions API + 100% offline Local Ollama + note-aware citations), <b>Daily Brief / Morning Dashboard</b>, <b>Offline Ed25519 License Key Activation</b>, <b>Starter Vault Packs</b> (BCS, MBBS, Freelancers, Indie Founders), <b>Voice Note → Transcript → Flashcards &amp; Tasks</b>, <b>Graph Cleanup &amp; Idea Clustering</b>, <b>Unified Weekly Review deduping</b>, <b>EchoCanvas ↔ Block Studio embeds</b>, <b>Smart Views regex/date-range/chips</b>, <b>Habit reminders with Quiet Hours</b>, collapsible sidebar Tools, in-app update changelog, and Sales Video MP4 helper. <i>(Android native app: <b>Upcoming</b>.)</i>
+          The ultimate offline-first workspace uniting a <b>draggable 12-column Command Dashboard</b>, <b>celestial Prayer Times &amp; animated jade Tasbih counter</b>, dedicated <b>Student Study Hub</b> (Exam Countdowns, Syllabus Tracker, Pomodoro/50-10 Timer, GPA Calculator &amp; draggable Formula Pinboard), <b>16-Sound Notification Studio</b>, <b>EchoChatbot &amp; Deep Think</b> (<code>Ctrl+J</code>), <b>EchoCanvas ↔ Block Studio</b>, <b>Offline Ed25519 Pro Keys</b>, plus the rebuilt <b>8-Slide Release Reel</b> &amp; <b>2:00 Word-Synced Sales Video Studio</b>. <i>(Native Android app: <b>Upcoming</b>.)</i>
         </sub>
       </td>
     </tr>
@@ -54,292 +53,182 @@
   <br />
 
   <p>
-    <a href="#-about-echoflow">Overview</a> &nbsp;·&nbsp;
+    <a href="#-command-dashboard-prayer--tasbih">Dashboard &amp; Prayer</a> &nbsp;·&nbsp;
+    <a href="#-dedicated-student-study-hub">Study Hub</a> &nbsp;·&nbsp;
+    <a href="#-16-sound-notification-studio">Sound Studio</a> &nbsp;·&nbsp;
+    <a href="#-release-reel--sales-video-studios">Carousel &amp; Video</a> &nbsp;·&nbsp;
     <a href="#-platforms--editions">Platforms</a> &nbsp;·&nbsp;
-    <a href="#-release-changelog">What's New</a> &nbsp;·&nbsp;
-    <a href="#-preview-gallery">Preview</a> &nbsp;·&nbsp;
-    <a href="#-features">Features</a> &nbsp;·&nbsp;
-    <a href="#-keyboard-shortcuts">Shortcuts</a> &nbsp;·&nbsp;
-    <a href="#-download--setup">Download &amp; Setup</a> &nbsp;·&nbsp;
-    <a href="#-support-the-creator">Support</a> &nbsp;·&nbsp;
-    <a href="#-tech-stack">Tech Stack</a>
+    <a href="#-release-changelog">Changelog</a> &nbsp;·&nbsp;
+    <a href="#-download--setup">Download</a>
   </p>
 
 </div>
 
 ---
 
-## ✨ About EchoFlow
+## 🧭 Command Dashboard, Prayer & Tasbih
 
-**EchoFlow** (_Created by Mustaquim Ahmad · Powered by Octesy_) is a calm, tactile, **offline-first** workspace for notes, reminders, habits, spaced-repetition study, to-do checklists, visual knowledge graphs, and deep focus across **Windows Desktop and the Web (PWA)** — with a native **Android app (Upcoming)** — and **every feature 100% free forever**.
+<table>
+  <tr>
+    <td valign="top" width="33%">
+      <h3>📊 Draggable Command Grid</h3>
+      <ul>
+        <li><b>4 Bold KPI Hero Cards</b> — Open Tasks, Focus Time goal bar, Prayers Today with live countdown &amp; Today's Dhikr</li>
+        <li><b>Weekly / Monthly Bar Chart</b> — Rounded vertical bars with glowing peak &amp; hover tooltips</li>
+        <li><b>Mini Calendar &amp; Activity Dots</b> — Live prayer &amp; habit dots plus Daily Words summary</li>
+        <li><b>10-Day Drag-to-Reschedule Timeline</b> — Drag colored task pills across days to update due dates instantly</li>
+        <li><b>Momentum Score &amp; Donut Mix</b> — Vertical-tick score meter &amp; live category breakdown</li>
+        <li><b>Top-Border Drag &amp; Resize Pill</b> — Hover any card to drag-reorder or resize (<code>sm / md / lg</code>) without overlapping inner icons</li>
+      </ul>
+    </td>
+    <td valign="top" width="33%">
+      <h3>🌙 Celestial Prayer Times</h3>
+      <ul>
+        <li><b>100% Offline Solar Math</b> — Accurate Fajr, Sunrise (Shuruq), Dhuhr, Asr, Maghrib &amp; Isha</li>
+        <li><b>Observatory Dome Stage</b> — Twinkling night stars, unclipped horizon arc, breathing glowing orb &amp; crisp <code>HH:MM:SS</code> countdown</li>
+        <li><b>Aligned 5-Waqt Schedule</b> — Segmented <code>5/5</code> bar, streak flame, subtle active-prayer rail, Arabic/English/Bangla labels &amp; calm check circles</li>
+        <li><b>Full Customization</b> — 16 city presets + GPS, Karachi/MWL/ISNA/Umm al-Qura/Egypt, <b>Hanafi / Shafi'i</b>, <code>±30m</code> offsets, pre-prayer alerts &amp; selectable chimes</li>
+      </ul>
+    </td>
+    <td valign="top" width="33%">
+      <h3>📿 Sculptural Digital Tasbih</h3>
+      <ul>
+        <li><b>Dual-Ring Jade Bead Dial</b> — Precision compass ticks, glowing animated beads &amp; breathing sanctuary halo</li>
+        <li><b>Tactile Spring Motion</b> — Beveled center disc, rolling digits, dual tap ripples &amp; <b>12-spark golden starburst</b> on cycle completion</li>
+        <li><b>Uniform 3×2 Preset Grid</b> — <i>SubhanAllah (33)</i>, <i>Alhamdulillah (33)</i>, <i>Allahu Akbar (34)</i>, <i>Astaghfirullah (100)</i>, <i>Tahlil (100)</i> &amp; <i>Custom</i></li>
+        <li><b>Auto-Advance &amp; History</b> — Optional <code>33 → 33 → 34</code> flow, Undo/Reset, daily total badge &amp; 7-day capsule bars</li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
-Designed to replace cluttered subscription apps, EchoFlow unifies:
+---
 
-- **Offline-first & private by default** — zero mandatory accounts or cloud fees; notes, habits, Vault PIN, and media live safely on your device (`Saved on device · Backup` right in the sidebar),
-- **8+ creative & productivity views** (Real Paper Stacked Decks, Grid, List, Kanban To-Do Board, Monthly Calendar + Habits + Hourly Time-Blocking Agenda, `[[Wiki-Link]]` Knowledge Graph, **EchoCanvas** infinite spatial whiteboard, and **Block Studio** modular databases),
-- **Global Quick-Capture Command Palette (`Ctrl+K`)** to jump anywhere, parse natural-language tasks, clip links, open the **v3.5.0 8-Slide Release Reel & 2:00 Sales Video Studio** (with word-synced `EN / BN / BN+EN` subtitles), or launch a 25-minute focus sprint,
-- **EchoChatbot & Deep Think (`Ctrl+J`)** dual-mode streaming drawer supporting **Gemini Cloud** and 100% offline **Local Ollama**, note-aware `[[Wiki-Link]]` citations (AES-encrypted notes always excluded), and 16 reasoning templates,
-- **Smart Query Views & Automated Weekly/Monthly Review Studio** with side-by-side reflection lenses (Notes, Tasks, Habits, Focus Ledger, Recall Retention) and one-click _Save as Journal Note_,
-- **SM-2 Spaced-Repetition Active Recall** supporting `Q:/A:`, toggles, **Cloze Deletions (`{{c1::text}}`)**, and **Image Occlusion** cards with a 30-day review load forecast,
-- **In-Place GitHub Auto-Updates** with a live _Update Available_ banner, download progress bar, **Auto-check** / **Auto-download** toggles, and zero data loss on upgrade,
-- **Cross-Device Peer Sync without Cloud Accounts** via **Local LAN/Hotspot Peer Sync**, encrypted `.echovault` snapshots, and scannable single/multi-part QR codes.
+## 🎓 Dedicated Student Study Hub
+
+Available directly from the sidebar (**`Study Hub`**) and Command Dashboard header — designed with vibrant scholarly colors, hover lifts, smooth spring transitions, and **100% movable/draggable cards** saved locally:
+
+- **Exam Countdowns** — Track upcoming exams with room/date, color-coded accents, animated days-left counters & *Urgent / On Track* pills.
+- **Subjects & Syllabus Tracker** — Colorful subject cards with chapter checklists, animated progress bars, and quick inline chapter add.
+- **Active Study Timer** — Animated circular SVG progress ring supporting **15m Sprint**, **25m Focus**, and **50m Deep Study**; plays your chosen notification chime and logs minutes directly to your Focus Ledger.
+- **SM-2 Flashcard Recall Deck** — Live *Due / Mastered / Total* stats with one-click launch into active recall (`Q:/A:`, toggles, Cloze deletions & Image Occlusion).
+- **Assignments & Lab Board** — Quick-add assignments with subject tags, due dates, priority badges (*High / Med / Low*), and check-off animations.
+- **GPA / CGPA Calculator** — Add courses, credit hours, and grades (`A+` to `F`) with a live weighted GPA gauge bar.
+- **Draggable Formula & Mnemonic Pinboard** — Save key equations and tips as vibrant color cards you can drag to rearrange freely.
+
+---
+
+## 🔔 16-Sound Notification Studio
+
+Open **Sound Studio** from the sidebar, Command Dashboard, or Study Hub to preview and customize **100% offline Web Audio chimes** (with live animated equalizer bars):
+
+| Chime | Character | Best For |
+| :--- | :--- | :--- |
+| **Dawn Breeze** _(New)_ | Serene Hijaz-inspired modal chime | Default for **Prayer Times** |
+| **Celestial Harp** _(New)_ | Shimmering ethereal harp cascade | Calm morning reminders |
+| **Soft Kalimba** _(New)_ | Warm wooden thumb-piano melody | Focus sprints & study breaks |
+| **Bamboo Wind Chime** _(New)_ | Airy pentatonic sparkle flutter | Gentle habit nudges |
+| **Ocean Bell** _(New)_ | Deep resonant harbor bell tail | Evening wrap-ups & prayers |
+| **Velvet Music Box** _(New)_ | Delicate crystalline lullaby triad | Quiet personal alerts |
+| **Morning Dew** _(New)_ | Bright rising droplet chord | Daily task due times |
+| **Sanctuary Pad** _(New)_ | Lush major-9th calm swell | Deep work completion |
+| **Amber Chime · Crystal Bell · Warm Marimba · Zen Singing Bowl · Gentle Pulse · Soft Aurora · Custom Upload · Silent** | Classic EchoFlow tones | Reminders, Focus & Tray popups |
+
+---
+
+## 🎬 Release Reel & Sales Video Studios
+
+EchoFlow ships with **two built-in motion-graphic marketing studios** (open via **Settings** or **`Ctrl+K`**):
+
+### 1. v3.5.0 Interactive Release Reel Carousel (**8 Slides**)
+
+Export live animated slides as **PNG**, **ZIP**, **PDF**, or **`.webm`** video with a copyable launch caption.
+
+| # | Carousel Slide | Highlight |
+| :-: | :--- | :--- |
+| **01** | **EchoFlow v3.5.0 Ultimate** | Flagship offline-first personal OS |
+| **02** | **Draggable Command Dashboard** | KPI hero cards, Timeline reschedule & Momentum Score |
+| **03** | **Prayer Times & Digital Tasbih** | Celestial dome arc, Hanafi/Shafi'i & animated bead dial |
+| **04** | **Dedicated Student Study Hub** | Exam Countdowns, GPA Calculator & Formula Pinboard |
+| **05** | **16-Sound Notification Studio** | Dawn Breeze, Celestial Harp, Kalimba & live equalizer |
+| **06** | **EchoChatbot & Deep Think (`Ctrl+J`)** | Streaming Gemini + Local Ollama + Voice → Flashcards |
+| **07** | **EchoCanvas, Block Studio & Review** | Live embeds, Starter Packs & zero double-count review |
+| **08** | **Ed25519 Pro Keys, Sync & Updates** | Offline keys, LAN sync & in-app update changelog |
+
+### 2. 2:00 Animated Sales Video Studio (**12 Scenes · Word-Synced Subtitles**)
+
+Dual aspect ratios (**`16:9`** landscape & **`9:16`** vertical), zero-truncation word-by-word synced subtitles (**`BN + EN`**, **`EN`**, **`BN`**, **`Clean`**), real **`.webm`** export, multi-cue **`.SRT`** files, live Bangla voiceover teleprompter, ambient score, and built-in **FFmpeg MP4 helper**.
+
+| # | Time | Chapter | Focus |
+| :-: | :-: | :--- | :--- |
+| **01** | `0:00` | **The Problem** | Subscription fatigue, tab sprawl & cloud lag |
+| **02** | `0:09` | **Meet EchoFlow v3.5** | Calm, offline-first personal OS reveal |
+| **03** | `0:19` | **Command Dashboard** | Draggable bento grid, Timeline & Momentum Score |
+| **04** | `0:29` | **Prayer & Tasbih** | Celestial dome prayer alerts & jade Tasbih dial |
+| **05** | `0:40` | **Student Study Hub** | Exams, Syllabus, Pomodoro, GPA & Formula pins |
+| **06** | `0:51` | **16-Sound Studio** | Handcrafted offline chimes for alerts & prayers |
+| **07** | `1:00` | **EchoChatbot & Think** | Streaming `Ctrl+J` drawer, Ollama & citations |
+| **08** | `1:10` | **Canvas ↔ Block Studio** | Embedded boards, `=SUM()` tables & Graph Cleanup |
+| **09** | `1:20` | **Smart Views & Habits** | Safe regex, Weekly Review & Quiet Hours DND |
+| **10** | `1:30` | **Cloze & Binaural** | SM-2 Recall, Image Occlusion & Binaural Focus |
+| **11** | `1:40` | **Security & Updates** | AES-GCM-256, Duress PIN, LAN Sync & Changelog |
+| **12** | `1:50` | **Get EchoFlow v3.5.0** | Ed25519 Pro keys & Powered by Octesy CTA |
 
 ---
 
 ## 📱 Platforms & Editions
 
-| Capability                                                             | 💻 Windows Desktop (`.exe`) | <img src="./public/android-animated.svg" width="18" height="18" align="absmiddle" /> Android App _(Upcoming)_ | 🌐 Web / Installable PWA |
-| :--------------------------------------------------------------------- | :-------------------------: | :-----------------------------------------------------------------------------------------------------------: | :----------------------: |
-| **Offline-First IndexedDB Vault &amp; AES-GCM-256 + Duress PIN**       |             ✅              |                                                 🔜 _Upcoming_                                                 |            ✅            |
-| **EchoCanvas, Block Studio, Smart Views &amp; Weekly Review**          |             ✅              |                                                 🔜 _Upcoming_                                                 |            ✅            |
-| **Flexible Habits, Streak Freeze &amp; 53-Week Annual Mosaic**         |             ✅              |                                                 🔜 _Upcoming_                                                 |            ✅            |
-| **Cloze / Image Occlusion SRS Recall &amp; Binaural Focus**            |             ✅              |                                                 🔜 _Upcoming_                                                 |            ✅            |
-| **EchoChatbot (`Ctrl+J` Gemini + Local Ollama) &amp; Deep Think**      |             ✅              |                                                 🔜 _Upcoming_                                                 |            ✅            |
-| **Daily Brief, Voice Studio, Starter Vault Packs &amp; Graph Cleanup** |             ✅              |                                                 🔜 _Upcoming_                                                 |            ✅            |
-| **Offline Ed25519 Pro License Keys (Zero Login)**                      |             ✅              |                                                 🔜 _Upcoming_                                                 |            ✅            |
-| **Sales Video Studio (2:00 Word-Synced) &amp; 8-Slide Release Reel**   |             ✅              |                                                 🔜 _Upcoming_                                                 |            ✅            |
-| **Encrypted QR, `.echovault` &amp; LAN Peer Sync**                     |             ✅              |                                                 🔜 _Upcoming_                                                 |            ✅            |
-| **Live GitHub Auto-Updater + Toggles**                                 |    ✅ _(Installer only)_    |                                                 🔜 _Upcoming_                                                 |   🔔 _(Update banner)_   |
-| **Floating Always-On-Top Tray Popups &amp; `.md` Mirror**              |             ✅              |                                                       —                                                       |            —             |
-| **Global Quick Capture (`Ctrl+Shift+N`)**                              |             ✅              |                                                       —                                                       |            —             |
-| **Mobile Web Share Target &amp; Spotlight Bottom Dock**                |              —              |                                                 🔜 _Upcoming_                                                 |  ✅ _(Mobile browser)_   |
-| **100% Free Forever (Zero Paywalls)**                                  |             ✅              |                                                 🔜 _Upcoming_                                                 |            ✅            |
+| Capability | 💻 Windows Desktop (`.exe`) | <img src="./public/android-animated.svg" width="18" height="18" align="absmiddle" /> Android App _(Upcoming)_ | 🌐 Web / Installable PWA |
+| :--- | :---: | :---: | :---: |
+| **Draggable Command Dashboard & 10-Day Timeline** | ✅ | 🔜 _Upcoming_ | ✅ |
+| **Celestial Prayer Times & Jade Tasbih Counter** | ✅ | 🔜 _Upcoming_ | ✅ |
+| **Student Study Hub (Exams, Syllabus, GPA, Formulas)** | ✅ | 🔜 _Upcoming_ | ✅ |
+| **16-Sound Notification Studio & Startup Bloom** | ✅ | 🔜 _Upcoming_ | ✅ |
+| **EchoChatbot (`Ctrl+J` Gemini + Local Ollama)** | ✅ | 🔜 _Upcoming_ | ✅ |
+| **EchoCanvas, Block Studio, Smart Views & Review** | ✅ | 🔜 _Upcoming_ | ✅ |
+| **Offline Ed25519 Pro Keys, AES-GCM-256 & LAN Sync** | ✅ | 🔜 _Upcoming_ | ✅ |
+| **8-Slide Release Reel & 2:00 Sales Video Studio** | ✅ | 🔜 _Upcoming_ | ✅ |
+| **Live GitHub Auto-Updater + In-App Changelog** | ✅ _(Installer only)_ | 🔜 _Upcoming_ | 🔔 _(Update banner)_ |
+| **Floating Tray Popups & Global Hotkey (`Ctrl+Shift+N`)** | ✅ | — | — |
 
 ---
 
 ## 🆕 Release Changelog
 
 <details open>
-  <summary><b>🌟 v3.5.0 (Latest) — EchoChatbot, Daily Brief, Ed25519 Pro Keys, Starter Vault Packs &amp; Graph Cleanup</b></summary>
-
-- **EchoChatbot & Deep Think Dual-Mode Drawer (`Ctrl+J`):** Streaming SSE chat via Gemini Interactions API (`gemini-helium`) + **Local Ollama** (`127.0.0.1:11434`) 100% offline mode, local keyword RAG with clickable `[[Note]]` citations (AES-encrypted notes always excluded), 16 Deep Think reasoning templates, Depth/Language (`EN / বাংলা / BN+EN`) toggles, History tab, and one-click **Insert / Task / Flashcards / Save Note** actions.
-- **Offline Ed25519 License Key Activation:** Zero-login commercial license verification (`EFP1.<payload>.<sig>`) inside **Settings → About**, ready for bKash, Nagad, Rocket, Lemon Squeezy, or Gumroad keys — with copyable offline Node.js keygen snippet.
-- **Daily Brief / Morning Dashboard:** Calm daily home uniting due tasks, due flashcards, habit check-ins, focus goal progress, and recent notes.
-- **Template Gallery & Starter Vault Packs:** One-click installable & downloadable `.echovault` bundles for **BCS & University Prep**, **MBBS Clinical Vault**, **Freelancer Client OS**, and **Indie Founder Launch Kit**.
-- **Voice Note → Transcript → Flashcards & Tasks:** Record audio or upload clips wired to `/api/ai/transcribe` (`gemini-3.5-transcribe` on `v1beta`), then convert to flashcards, checklists, or an offline quick split.
-- **Graph Cleanup & Idea Clustering:** Spotlights orphan notes, suggested `[[Wiki-Links]]` with one-click insert, possible duplicate titles, and connected idea clusters.
-- **Unified Weekly Review Deduping:** Links focus sessions to `noteId` / task threads so notes, tasks, and focus time never double-count.
-- **EchoCanvas ↔ Block Studio Embeds:** Live board preview block (`canvasEmbed`) directly inside Block Studio pages.
-- **Smart Views Upgrades:** Date-range filters, safe regex matching (ReDoS-guarded), and pinned quick-filter chips.
-- **Habit Reminders + Quiet Hours:** Optional per-habit daily reminder times that automatically respect Quiet Hours & active Focus timer DND.
-- **v3.5.0 Release Reel (8 Slides) & 2:00 Sales Video Studio:** Rebuilt all 8 carousel slides and 12 video scenes for v3.5.0 with zero-truncation **word-by-word synced subtitles** (`BN + EN`, `EN`, `BN`, `Clean`), live highlighted teleprompter, multi-cue `EN / BN / BN+EN .SRT` exports, and FFmpeg MP4 conversion helper.
-- **Cleaner Sidebar & In-App Update Changelog:** Collapsible Tools & Studio section and expandable _What's new_ notes inside the **Update Available** banner.
-- **Android Companion:** Still **Upcoming**.
-
-</details>
-
-<details>
-  <summary><b>v3.1.0 — 2-Min Sales Video Studio, Live GitHub Auto-Updater, Local-First Sidebar &amp; Fast Desktop Builds</b></summary>
-  <br />
+  <summary><b>🌟 v3.5.0 (Latest) — Command Dashboard, Prayer &amp; Tasbih, Student Study Hub &amp; 16-Sound Studio</b></summary>
   <ul>
-    <li><b>1:52 Animated Sales Video Studio</b> — Built-in 10-scene motion-graphic promo studio right inside EchoFlow with <code>16:9</code> (YouTube/Facebook/LinkedIn) &amp; <code>9:16</code> (Reels/TikTok/Shorts) modes, <b>BN + EN</b> / <b>EN Subs</b> / <b>Clean</b> subtitle modes, optional offline Web Audio ambient soundtrack, real <b><code>.webm</code> video export</b>, downloadable <b>English &amp; Bangla <code>.SRT</code></b> files, and a live synced Bangla voiceover teleprompter.</li>
-    <li><b>Live GitHub Auto-Updater &amp; Controls</b> — Automatically checks <code>octesybd/echo-flow-notebook</code> on launch, every 30 minutes, and when the window regains focus using strict semver comparison; shows a non-blocking <b>Update Available</b> banner with live download progress bar and sidebar version badge; adds persisted <b>Auto-check for updates</b> &amp; <b>Auto-download updates in background</b> toggles in <b>Settings → About</b>; adds a System Tray <i>Check for Updates</i> action; and installs updates in-place without deleting notes, habits, Vault PIN, or settings.</li>
-    <li><b>Honest Local-First Sidebar &amp; Backup Card</b> — Replaced the prominent <i>Sign in for cloud save</i> button with a clean <b>Saved on device · Offline · No account needed + Backup</b> card pointing straight to encrypted <code>.echovault</code> / QR backup (optional self-hosted account sync remains tucked inside Settings).</li>
-    <li><b>Fast Desktop Packaging &amp; Portable Build Fixes</b> — Switched to <code>asar: true</code> with <code>compression: "normal"</code> and lean runtime dependencies (only <code>electron-updater</code> bundled, all build/frontend packages moved to <code>devDependencies</code>) — eliminating slow NSIS installs and stuck portable extraction. Portable builds now safely skip auto-update and auto-launch, and desktop shutdown closes the embedded HTTP server cleanly before restarting for updates.</li>
-    <li><b>Interactive Release Reel (Latest-Version First)</b> — Single-source latest-version reel definition so every release automatically showcases the newest version with live animated scenes and <code>.webm</code>, PNG, ZIP, and PDF export.</li>
+    <li><b>Dedicated Student Study Hub:</b> New sidebar destination with movable cards for Exam Countdowns, Subjects &amp; Syllabus Tracker, 15/25/50m Study Timer, SM-2 Flashcard Recall, Assignments &amp; Lab Board, live GPA Calculator, and draggable Formula Pinboard.</li>
+    <li><b>16-Sound Notification Studio:</b> Added 8 new handcrafted offline Web Audio chimes (<i>Dawn Breeze, Celestial Harp, Soft Kalimba, Bamboo Wind Chime, Ocean Bell, Velvet Music Box, Morning Dew, Sanctuary Pad</i>) with animated equalizer previews for Reminders, Prayers, and Startup.</li>
+    <li><b>Draggable Command Dashboard &amp; Bugfix:</b> Upgraded Daily Brief with smooth hover lifts, top-border drag/resize pills, Quick <i>Study Hub</i> &amp; <i>Sounds</i> actions, and fixed the stray <code>'f'</code> header bug.</li>
+    <li><b>Redesigned Prayer Times &amp; Tasbih:</b> 2-column celestial observatory dome with twinkling night stars, unclipped horizon arc, segmented <code>5/5</code> completion bar, aligned rows, selectable chime tone, plus sculptural jade dual-ring Tasbih dial with compass ticks and 12-spark golden cycle burst.</li>
+    <li><b>EchoChatbot, Voice Studio, Starter Packs &amp; Graph Cleanup:</b> Dual-mode Gemini + Local Ollama drawer (<code>Ctrl+J</code>), transcription → flashcards, 4 <code>.echovault</code> starter packs, orphan/duplicate finder, and deduped Weekly Review.</li>
+    <li><b>Updated 8-Slide Release Reel &amp; 2:00 Sales Video:</b> Both studios now showcase the Command Dashboard, Prayer Times, Digital Tasbih, Student Study Hub, and 16-Sound Studio with synced <code>EN / BN</code> cues.</li>
+    <li><b>Android Companion:</b> Clearly marked as <b>Upcoming</b>.</li>
   </ul>
 </details>
 
 <details>
-  <summary><b>✨ v3.0.0 — EchoCanvas, Block Studio, Smart Views, Weekly Review &amp; Deep Studio Upgrades</b></summary>
-  <br />
+  <summary><b>v3.1.0 → v1.3.0 — Earlier Releases</b></summary>
   <ul>
-    <li><b>EchoCanvas (Infinite Spatial Whiteboard)</b> — Pan/zoom dot-grid whiteboard with sticky notes, task cards, live linked note cards, arrow connectors, freehand ink strokes, multi-board tabs, and PNG export.</li>
-    <li><b>Block Studio (Modular Workspace)</b> — Notion-style nested subpage tree, Wiki/Project/Database templates, draggable blocks, <code>/</code> slash-command inserter, inline <i>Table / Board / Gallery</i> databases, live note embeds, and AI draft blocks.</li>
-    <li><b>Smart Query Views &amp; Automated Weekly/Monthly Review Studio</b> — Save dynamic sidebar query folders (<code>AND/OR</code> rules across tags, folders, context tags, due dates, status &amp; recency) and generate Weekly/Monthly summaries with one-click <i>Save as Journal Note</i>.</li>
-    <li><b>Flexible Habits, Streak Freeze &amp; 53-Week Annual Mosaic</b> — Support <i>Daily</i>, <i>X× per week</i>, and specific weekday schedules, rest-day freeze tokens, per-cell micro-log notes, and a GitHub-style annual mosaic.</li>
-    <li><b>Rich Editor, Formulas, Ink &amp; Reader Upgrades</b> — Live zero-eval table formulas (<code>=SUM</code>, <code>=AVG</code>, <code>=COUNT</code>, <code>=MIN</code>, <code>=MAX</code> + currency), incoming Backlinks &amp; Unlinked Mentions footer, collapsible heading folding &amp; drag-to-reorder outline, dual-layer auto-inverting Sketchpad with arrow/text tools, and Read-it-Later highlights with flashcard export.</li>
-    <li><b>Reminders, Kanban &amp; Spaced Repetition Upgrades</b> — Nested subtasks with progress bars, dependency blockers, energy/context tag filters (<code>@desk</code>, <code>@errands</code>, <code>@quick-5m</code>), custom Kanban columns with WIP limits, recurring time-blocks with duration controls, Cloze deletions (<code>{{c1::text}}</code>), Image Occlusion cards, Cram Mode, and a 30-day review load forecast.</li>
-    <li><b>Binaural Focus, Vault Security, LAN Sync &amp; 9 Studio Themes</b> — Alpha/Theta/Beta binaural beats, saved custom mixer presets, sleep timer fade-out, session intention, distraction counter, Focus Time Ledger by folder, differential delta sync with 3-way conflict resolver, Local LAN/Hotspot Peer Sync rooms, Duress/Decoy PIN, auto-lock timer, 9 studio themes (including <i>Tokyo Ink</i>, <i>Nordic Paper</i>, <i>Warm Sepia</i>, <i>Forest Moss</i> &amp; <i>OLED Pitch</i>), <i>Newsreader</i> &amp; <i>Literata</i> fonts, custom CSS injection, and selectable Startup Loader Sounds.</li>
+    <li><b>v3.1.0:</b> Built-in Sales Video Studio, live GitHub auto-updater with toggles, local-first sidebar Backup card, and fast <code>asar: true</code> desktop builds.</li>
+    <li><b>v3.0.0:</b> EchoCanvas infinite whiteboard, Block Studio databases, Smart Query Views, Weekly/Monthly Review, 53-week Habit Mosaic, live table formulas, Cloze &amp; Image Occlusion SRS, Binaural Beats, LAN Sync, Duress PIN &amp; 9 studio themes.</li>
+    <li><b>v2.0.0 → v1.3.0:</b> Command Palette (<code>Ctrl+K</code>), SM-2 Flashcards, Hourly Time-Blocking, Encrypted QR Vault Transfer, floating tray popups, Kanban Board, Calendar &amp; Master Vault PIN.</li>
   </ul>
 </details>
-
-<details>
-  <summary><b>✨ v2.0.0 — Atmospheric Studio Redesign + 6 High-Impact Productivity Engines</b></summary>
-  <br />
-  <ul>
-    <li><b>Global Quick-Capture Command Palette (<code>Ctrl+K</code> / <code>Ctrl+Shift+P</code>)</b> — Keyboard &amp; mobile thumb-sheet command launcher to search any note, switch views, log natural-language tasks (e.g., <i>"Submit report tomorrow 3pm #Work"</i>), open Web Clipper, open QR Transfer, or start a 25m focus sprint from anywhere.</li>
-    <li><b>SM-2 Spaced-Repetition Deck &amp; Active Recall</b> — Automatically schedules <code>#flashcard</code> notes (<code>Q:/A:</code>, <code>**Term**: Definition</code>, <code>:::toggle</code>, <code>Question :: Answer</code>) into daily review queues with <i>Again / Hard / Good / Easy</i> grading and offline retention tracking.</li>
-    <li><b>Habit &amp; Daily Routine Streaks</b> — Daily routine checkboxes (<i>Deep Work</i>, <i>Journal</i>, <i>Read 20m</i> + custom habits) integrated into Monthly Calendar day cells, Selected Day checklist, and the 16-Week Completion Heatmap.</li>
-    <li><b>Time-Blocking Daily Agenda</b> — Drag unscheduled tasks/Kanban items onto hourly time slots (<code>06:00–22:00</code>) or use tap-to-block on Android touchscreens inside Calendar view.</li>
-    <li><b>Encrypted Backup Sync &amp; Cross-Device QR Transfer</b> — Generate AES-GCM-256 encrypted single/multi-part QR streams with live camera scanning (<code>jsQR</code>) or export/import full <code>.echovault</code> snapshots between phone, tablet, and desktop with zero cloud accounts.</li>
-    <li><b>Smart Markdown Clipper &amp; Android Web Share Target</b> — Accept shared links &amp; excerpts directly from Android's Share sheet (or paste URLs manually), strip tracking query params, and format cleanly into <code>#inbox</code> or <code>#reading</code> decks.</li>
-    <li><b>Atmospheric Shell &amp; Tactile Studio Polish</b> — Color-shifting ambient radial aurora (Amber for Notes, Emerald/Coral for Reminders, Midnight Indigo for Focus), Studio Pulse hero strip, bespoke paper textures &amp; 3D folio decks, Today Momentum Ring, Reminders Time-Stream, Live Breathing Timer Stage, illuminated vertical Soundstage faders, Sidebar Profile/Vault card, and glowing Spotlight Dock transitions.</li>
-  </ul>
-</details>
-
-<details>
-  <summary><b>⚡ v1.5.0 — Mobile Web UI, Natural-Language Reminders, Multi-Note Tabs, Find &amp; Replace, Color Highlights &amp; Desktop Upgrades</b></summary>
-  <br />
-  <ul>
-    <li><b>Responsive Mobile UI Foundation <i>(Native Android App: Upcoming)</i></b> — Adaptive dark/light status bars, safe-area sheets, thumb-zone navigation, Studio Tools bottom sheet, and mobile Back-button routing prepared for the upcoming Android release.</li>
-    <li><b>Windows Startup Launch, Global Hotkey &amp; Local Markdown Mirror</b> — Start quietly to System Tray, capture anywhere with <code>Ctrl+Shift+N</code>, and auto-mirror notes as <code>.md</code> files.</li>
-    <li><b>Multi-Note Tabs, Find &amp; Replace &amp; Inline PDF Embeds</b> — Up to 5 open note tabs, <code>Ctrl+F</code> / <code>Ctrl+H</code> Find &amp; Replace, color marker highlights, and embedded <code>.pdf</code> previews.</li>
-    <li><b>Interactive Overview Checkboxes &amp; Task-Linked Pomodoro</b> — Toggle checklists from note previews and log Pomodoro focus minutes onto linked tasks.</li>
-  </ul>
-</details>
-
-<details>
-  <summary><b>🔔 v1.4.5 — Always-Visible Desktop Popups, Unified Reminder &amp; To-Do Editor, MS Word Shortcuts &amp; System Tray</b></summary>
-  <br />
-  <ul>
-    <li><b>Visible Floating Windows Popups Even When Closed to Tray</b> — Bottom-right always-on-top desktop notifications with <b>Open</b>, <b>Done</b>, <b>+5m</b>, <b>+10m</b>, and <b>Dismiss</b> actions.</li>
-    <li><b>Unified Reminder &amp; To-Do Editor &amp; MS Word Formatting Shortcuts</b> — Dedicated task checklist + schedule modal plus full WYSIWYG formatting shortcuts.</li>
-  </ul>
-</details>
-
-<details>
-  <summary><b>✨ v1.4.0 — Dedicated Reminders Workspace, 7 Alert Tones, Auto-Save &amp; Creator Care</b></summary>
-  <br />
-  <ul>
-    <li><b>Dedicated Reminders App</b> — Quick-add bar, presets, color-code filtering, snoozes, and daily/weekly recurrence with 7 synthesized tones.</li>
-  </ul>
-</details>
-
-<details>
-  <summary><b>🚀 v1.3.0 — Kanban Board, Calendar, Flashcards, Voice Memos &amp; Vault Security</b></summary>
-  <br />
-  <ul>
-    <li><b>Kanban Board, Calendar, Nested Folders, Voice Memos &amp; Master Vault PIN</b> — Offline IndexedDB persistence paired with AES-GCM-256 note locking.</li>
-  </ul>
-</details>
-
----
-
-## 🎞️ Preview Gallery
-
-<table>
-  <tr>
-    <td align="center" width="33%">
-      <a href="./public/1.png">
-        <img src="./public/1.png" alt="EchoFlow Slide 1 — Workspace & Stacked Decks" width="100%" />
-      </a>
-      <br />
-      <sub><b>01 · Stacked Decks</b></sub>
-    </td>
-    <td align="center" width="33%">
-      <a href="./public/2.png">
-        <img src="./public/2.png" alt="EchoFlow Slide 2 — Distraction-Free Editor" width="100%" />
-      </a>
-      <br />
-      <sub><b>02 · Editor &amp; Tables</b></sub>
-    </td>
-    <td align="center" width="33%">
-      <a href="./public/3.png">
-        <img src="./public/3.png" alt="EchoFlow Slide 3 — Knowledge Graph & Focus Tools" width="100%" />
-      </a>
-      <br />
-      <sub><b>03 · Graph &amp; Focus</b></sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="33%">
-      <a href="./public/4.png">
-        <img src="./public/4.png" alt="EchoFlow Slide 4 — Notebook Sketchpad" width="100%" />
-      </a>
-      <br />
-      <sub><b>04 · Sketchpad</b></sub>
-    </td>
-    <td align="center" width="33%">
-      <a href="./public/5.png">
-        <img src="./public/5.png" alt="EchoFlow Slide 5 — Calendar & Reminders" width="100%" />
-      </a>
-      <br />
-      <sub><b>05 · Calendar &amp; Reminders</b></sub>
-    </td>
-    <td align="center" width="33%">
-      <a href="./public/6.png">
-        <img src="./public/6.png" alt="EchoFlow Slide 6 — Kanban Board View" width="100%" />
-      </a>
-      <br />
-      <sub><b>06 · Kanban Board</b></sub>
-    </td>
-  </tr>
-</table>
-
----
-
-## 🚀 Features
-
-<table>
-  <tr>
-    <td valign="top" width="50%">
-      <h3>🎨 EchoCanvas, Block Studio &amp; Rich Editor</h3>
-      <ul>
-        <li><b>EchoCanvas (Infinite Spatial Whiteboard)</b> — Pan/zoom dot-grid board with sticky notes, tasks, live note cards, arrow connectors, freehand ink &amp; PNG export</li>
-        <li><b>Block Studio</b> — Nested subpages, <code>/</code> slash commands, drag-and-drop blocks, and inline <i>Table / Board / Gallery</i> databases</li>
-        <li><b>Real-Time Table Formulas &amp; Backlinks</b> — Zero-eval <code>=SUM</code>, <code>=AVG</code>, <code>=COUNT</code>, <code>=MIN</code>, <code>=MAX</code> formulas, incoming backlinks, collapsible heading folding &amp; multi-note tabs</li>
-        <li><b>Paper Folios, Sketchpad &amp; Smart Clipper</b> — 9 studio themes, 4 paper textures, auto-inverting ink &amp; shape tools, Android Share Target, LaTeX, Mermaid &amp; PDF embeds</li>
-      </ul>
-    </td>
-    <td valign="top" width="50%">
-      <h3>⚡ Habits, Smart Views, Review &amp; Reminders</h3>
-      <ul>
-        <li><b>Flexible Habits &amp; 53-Week Annual Mosaic</b> — Daily, <i>X×/week</i>, and weekday schedules, Streak Freeze rest tokens, per-cell micro-logs &amp; GitHub-style annual mosaic</li>
-        <li><b>Smart Query Views &amp; Automated Review Studio</b> — Dynamic <code>AND/OR</code> saved folders plus Weekly/Monthly digests separated into clean reflection lenses with <i>Save as Journal Note</i></li>
-        <li><b>Subtasks, Custom Kanban &amp; Time-Blocking</b> — Nested subtasks with progress bars, WIP limits, energy/context filters (<code>@desk</code>, <code>@quick-5m</code>), and recurring hourly time-blocks</li>
-        <li><b>Always-On-Top Windows Popups</b> — Floating desktop reminder alerts fire reliably even when minimized to System Tray</li>
-      </ul>
-    </td>
-  </tr>
-  <tr>
-    <td valign="top" width="50%">
-      <h3>🧠 Active Recall &amp; Binaural Focus</h3>
-      <ul>
-        <li><b>SM-2 Spaced Repetition + Cloze &amp; Occlusion</b> — Daily queues from <code>#flashcard</code> notes, <code>{{c1::text}}</code> cloze deletions, Image Occlusion masking, Cram Mode &amp; 30-day load forecast</li>
-        <li><b>Binaural Beats &amp; Soundstage Console</b> — Alpha/Theta/Beta waves, 6-channel ambient mixer, custom presets, sleep timer fade-out &amp; distraction counter</li>
-        <li><b>Focus Time Ledger</b> — Tracks deep-work minutes by folder and feeds directly into your Weekly &amp; Monthly Review</li>
-        <li><b>EchoChatbot &amp; Deep Think (<code>Ctrl+J</code>)</b> — Streaming Gemini + offline Local Ollama chat with <code>[[Note]]</code> citations, 16 reasoning templates &amp; <code>EN / বাংলা / BN+EN</code> output</li>
-        <li><b>Daily Brief, Voice Studio &amp; Starter Packs</b> — Calm morning dashboard, Voice Note → Transcript → Flashcards &amp; Tasks, plus BCS, MBBS, Freelancer &amp; Founder <code>.echovault</code> packs</li>
-        <li><b>Sales Video Studio (2:00) &amp; 8-Slide Release Reel</b> — Open from Settings or <code>Ctrl+K</code> to export the 12-scene word-synced promo video (<code>.webm</code> + multi-cue <code>EN / BN / BN+EN .SRT</code> + FFmpeg MP4 helper) or 8-slide launch reel (PNG, ZIP, PDF)</li>
-      </ul>
-    </td>
-    <td valign="top" width="50%">
-      <h3>🔒 Local-First Vault, Pro Keys &amp; Auto-Updates</h3>
-      <ul>
-        <li><b>No Account Needed</b> — Notes, habits, SRS decks, Kanban columns, and media persist locally in IndexedDB with one-click <b>Backup</b> in the sidebar</li>
-        <li><b>Offline Ed25519 Pro Keys</b> — Zero-login commercial license verification for bKash, Nagad, Rocket, Lemon Squeezy, or Gumroad right inside <b>Settings → About</b></li>
-        <li><b>LAN Peer Sync, QR &amp; Graph Cleanup</b> — Differential delta sync over Wi-Fi/hotspot, 3-way conflict resolution, orphan/duplicate finder &amp; suggested backlinks</li>
-        <li><b>In-Place GitHub Auto-Updater + Changelog</b> — Live <i>Update Available</i> banner with expandable release notes, progress bar &amp; Auto-check/Auto-download toggles</li>
-      </ul>
-    </td>
-  </tr>
-</table>
 
 ---
 
 ## ⌨️ Keyboard Shortcuts
 
-### Global &amp; Navigation
-
-| Shortcut                    | Action                                                               |
-| :-------------------------- | :------------------------------------------------------------------- |
-| **`Ctrl + K`**              | Open Quick-Capture Command Palette _(search, tasks, views, sprints)_ |
-| **`Ctrl + Shift + P`**      | Toggle Command Palette                                               |
-| **`Ctrl + J`**              | Toggle EchoChatbot &amp; Deep Think drawer _(Gemini / Ollama)_       |
-| **`Ctrl + S`**              | Save current note, reminder, or draft immediately                    |
-| **`Ctrl + N`**              | Create a new note                                                    |
-| **`Ctrl + F` / `Ctrl + H`** | Open Find &amp; Replace inside the Note Editor                       |
-| **`Ctrl + Shift + N`**      | Global system-wide Quick Capture hotkey _(Desktop app)_              |
-| **`Esc`**                   | Save &amp; close active modal, sheet, or Release Reel                |
-
-### MS Word Formatting (Reminder/To-Do Editor &amp; Notebook Editor)
-
-| Shortcut                   | Action                                          |
-| :------------------------- | :---------------------------------------------- |
-| **`Ctrl + B`**             | Toggle **Bold**                                 |
-| **`Ctrl + I`**             | Toggle _Italic_                                 |
-| **`Ctrl + U`**             | Toggle <u>Underline</u>                         |
-| **`Ctrl + Shift + X`**     | Toggle ~~Strikethrough~~                        |
-| **`Ctrl + Shift + H`**     | Toggle Text Highlight                           |
-| **`Ctrl + Shift + 7`**     | Toggle Numbered List                            |
-| **`Ctrl + Shift + 8`**     | Toggle Bullet List                              |
-| **`Ctrl + Shift + C`**     | Toggle Checklist Item _(Notebook Editor)_       |
-| **`Ctrl + L` / `E` / `R`** | Align Left / Center / Right _(Reminder Editor)_ |
-| **`Tab` / `Shift + Tab`**  | Indent / Outdent lines                          |
-| **`Ctrl + \`**             | Clear Formatting _(Reminder Editor)_            |
-| **`/`** _(new line)_       | Open Slash Command block menu                   |
-| **`[[`** _(in text)_       | Insert `[[Wiki-Link]]` to another note          |
+| Shortcut | Action |
+| :--- | :--- |
+| **`Ctrl + K`** / **`Ctrl + Shift + P`** | Open Quick-Capture Command Palette |
+| **`Ctrl + J`** | Toggle EchoChatbot &amp; Deep Think drawer _(Gemini / Local Ollama)_ |
+| **`Ctrl + S`** / **`Ctrl + N`** | Save current note / Create new note |
+| **`Ctrl + F`** / **`Ctrl + H`** | Find &amp; Replace inside the Note Editor |
+| **`Ctrl + Shift + N`** | Global Quick Capture hotkey _(Windows Desktop app)_ |
+| **`/`** / **`[[`** | Slash command block menu / `[[Wiki-Link]]` note picker |
 
 ---
 
@@ -347,66 +236,34 @@ Designed to replace cluttered subscription apps, EchoFlow unifies:
 
 ### Windows Desktop App
 
-1. Go to the **[Latest Release](../../releases/latest)**.
-2. Download **`EchoFlow-Setup-3.5.0.exe`** _(recommended — supports automatic in-place updates)_ or **`EchoFlow-Portable-3.5.0.exe`** _(standalone portable executable; auto-update &amp; auto-launch disabled automatically)_.
-3. When you click the window `×` button, EchoFlow stays alive quietly in the **Windows System Tray** so scheduled reminder popups keep firing. Right-click the tray icon → **Check for Updates** or **Quit EchoFlow**.
-4. _(If Windows SmartScreen prompts on first launch, click **More info → Run anyway**.)_
-
-### Automatic Updates (In-Place, Zero Data Loss)
-
-- Installed copies check GitHub Releases automatically on launch, every 30 minutes, and when the window regains focus — showing an expandable **What's new** changelog inside the _Update Available_ banner.
-- Toggle **Auto-check for updates** or **Auto-download updates in background** anytime in **Settings → About → Updates & Auto-Updater**.
-- Updates install directly **over your existing copy** — your notes, habits, Vault PIN, themes, and settings are never deleted.
-
-<details>
-  <summary><b>🛠️ Building &amp; Publishing a New Desktop Release (Maintainers)</b></summary>
-  <br />
-  <ol>
-    <li>Bump <code>"version"</code> in <code>package.json</code> (e.g., <code>3.5.0</code> → <code>3.6.0</code>).</li>
-    <li>Build cleanly with <code>asar: true</code> and lean runtime dependencies:
-      <pre><code>npm run clean &amp;&amp; npm run desktop:exe</code></pre>
-      <sub>On PowerShell, delete <code>dist</code>, <code>release</code>, and <code>electron\server.bundle.cjs</code> first, then run <code>npm run desktop:exe</code>.</sub>
-    </li>
-    <li>On GitHub → <b>Releases → Draft a new release</b>, tag it to match <code>package.json</code> (e.g., <code>v3.6.0</code>), and upload <b>all three required files</b> from <code>release/</code>:
-      <ul>
-        <li><code>EchoFlow-Setup-3.6.0.exe</code></li>
-        <li><code>EchoFlow-Setup-3.6.0.exe.blockmap</code></li>
-        <li><code>latest.yml</code> <i>(required for <code>electron-updater</code> auto-detection)</i></li>
-      </ul>
-      <sub>Optionally attach <code>EchoFlow-Portable-3.6.0.exe</code> for portable users.</sub>
-    </li>
-    <li>Click <b>Publish release</b>. Installed users will see the live <b>Update Available</b> banner automatically.</li>
-  </ol>
-</details>
+1. Open the **[Latest Release](../../releases/latest)**.
+2. Download **`EchoFlow-Setup-3.5.0.exe`** _(supports automatic in-place updates)_ or **`EchoFlow-Portable-3.5.0.exe`**.
+3. Installed builds auto-check GitHub Releases every 30 minutes and display an expandable **What's new** changelog inside the *Update Available* banner — updating with **zero data loss**.
 
 <h3 id="-android-edition">
   <img src="./public/android-animated.svg" alt="EchoFlow Android Icon" width="26" height="26" align="absmiddle" />
-  Android App (Phones &amp; Tablets) — <em>Upcoming</em>
+  Android App — <em>Upcoming</em>
 </h3>
 
-> **Status: Upcoming** — The native Android `.apk` is not released yet and is currently planned for a future update.
-> In the meantime, you can open EchoFlow in your mobile browser as an installable **Web / PWA** with full offline support.
+> **Status: Upcoming** — The native Android `.apk` is planned for a future release. Install EchoFlow as a **Web / PWA** on mobile for full offline access.
 
 ---
 
 ## 💛 Support the Creator
 
-Every single menu, view, reminder alert, encryption vault, and update in **EchoFlow** is **100% free forever**. If EchoFlow brings calm and clarity to your day and you'd like to show care to **Mustaquim Ahmad**, open **Show Care** in the app's sidebar (or **Settings → About**) to support via **bKash** or **Nagad**.
+If EchoFlow brings calm, structure, and focus to your day and you'd like to support **Mustaquim Ahmad**, open **Show Care** in the sidebar (or **Settings → About**) for **bKash** or **Nagad** details.
 
 ---
 
 ## 🧱 Tech Stack
 
-- **Frontend:** React 19, TypeScript, Vite 8, Tailwind CSS v4, Motion, Lucide Icons
-- **Windows Desktop &amp; Auto-Updater:** Electron (`asar: true`, `electron/main.cjs` with IPC floating popups, global hotkey &amp; System Tray), `electron-updater` (GitHub Releases + live progress events + persisted toggles), embedded Express (`server.ts`)
-- **Cross-Device Sync &amp; Study:** Local LAN Peer Sync (`/api/lan/*`), delta conflict resolver, SM-2 Spaced Repetition (Cloze &amp; Image Occlusion), `qrcode`, `jsqr`, `.echovault` encrypted snapshots, PWA `share_target`
-- **AI &amp; Voice:** Gemini Interactions API (`gemini-helium` SSE streaming + `gemini-3.5-transcribe` on `v1beta`), loopback-only Local Ollama (`127.0.0.1:11434`), local keyword RAG with `[[Note]]` citations
-- **Licensing &amp; Vault Security:** Offline Ed25519 Web Crypto license verifier (`EFP1.<payload>.<sig>`), `AES-GCM-256`, `SHA-256` Vault PIN &amp; Duress PIN, ReDoS-safe Smart Views regex guard
-- **Sales Video &amp; Release Reel:** 2:00 12-scene animated Canvas `MediaRecorder` `.webm` exporter (`16:9` / `9:16`), zero-truncation word-synced cue subtitles (`BN + EN`, `EN`, `BN`, `Clean`), Web Audio ambient score, multi-cue `EN / BN / BN+EN .SRT` generator, highlighted teleprompter, FFmpeg MP4 helper &amp; 8-slide `motion/react` reel (PNG/ZIP/PDF)
-- **Audio &amp; Visualization:** Web Audio API (binaural beats, startup chimes, 7 alert tones, custom audio &amp; 6-channel ambient mixer), Mermaid, KaTeX
-- **Storage &amp; Security:** Per-user IndexedDB, Local Profile &amp; Habit Storage, Web Crypto API (`AES-GCM-256`, `SHA-256` Vault PIN &amp; Duress PIN)
-- **Markdown &amp; Export:** `react-markdown`, `remark-gfm`, `remark-math`, `rehype-katex`, `jspdf`, `jszip`
-- **PWA:** `vite-plugin-pwa` (offline asset caching, Web Share Target &amp; installability)
+- **Frontend:** React 19, TypeScript, Vite 8, Tailwind CSS v4, Motion (`motion/react`), Lucide Icons
+- **Desktop &amp; Auto-Updater:** Electron (`asar: true`, tray popups, global hotkey), `electron-updater`, Express (`server.ts`)
+- **Prayer, Tasbih &amp; Sound Studio:** Pure solar math (NOAA/Meeus), Hanafi/Shafi'i, GPS fallback, 16-tone offline Web Audio synthesizer + equalizer modal
+- **Student &amp; Recall:** Draggable Study Hub (`localStorage`), SM-2 SRS (Cloze &amp; Image Occlusion), KaTeX, Mermaid
+- **AI &amp; Voice:** Gemini Interactions API (`gemini-helium` + `gemini-3.5-transcribe`), loopback Local Ollama (`127.0.0.1:11434`)
+- **Media Studios:** Canvas `MediaRecorder` 2:00 12-scene promo video (`16:9` / `9:16`), word-synced `BN + EN / EN / BN / Clean` subtitles, multi-cue `.SRT`, FFmpeg MP4 helper &amp; 8-slide Release Reel (PNG/ZIP/PDF/WebM)
+- **Sync &amp; Security:** IndexedDB, `AES-GCM-256`, `SHA-256` Vault/Duress PIN, offline Ed25519 license verifier (`EFP1.<payload>.<sig>`), LAN Peer Sync, `qrcode`, `jsqr`, `.echovault` snapshots
 
 ---
 
