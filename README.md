@@ -38,6 +38,29 @@ It exists for one simple reason: your thoughts, study plans, reminders, prayers,
   <img src="./public/readme-divider.svg" width="100%" alt="" />
 </p>
 
+<details>
+  <summary><b>Full Changelog — EchoFlow v4.0.0</b></summary>
+  <br />
+  <ul>
+    <li><b>Redesigned Reminders &amp; 30-Font Studio:</b> Frosted glass Reminders command deck with 1-second live countdown ring, Timeline / Board / Cards / 7-day Week views, bulk overdue recovery, priority/pin/duplicate controls, inline subtasks, starter templates, and a searchable 30-font live-preview typography gallery (including Hind Siliguri).</li>
+    <li><b>7 Living Animated Backgrounds &amp; Auto Solar Sync:</b> Aurora Dawn, Sunset Horizon, Starlight Mirage, Ocean Silk, Botanical Canopy, Study Ember, and Geometric Pulse — plus Pure Minimal, dual-theme 60fps canvas, and offline Fajr → Isha solar sync.</li>
+    <li><b>Page Covers, Icons &amp; Floating Glass Toolbar:</b> 12 gradient covers, custom cover URLs, 24 minimalist icons, cursor-anchored formatting/highlight/task/flashcard bar, and offline tactile keystroke audio.</li>
+    <li><b>Split View, PDF Annotator, Zen Mode &amp; Outline:</b> Resizable side-by-side pane, 4-color inline PDF highlights &amp; margin comments, scroll-tracked foldable TOC rail, and auto-hiding Zen Typewriter Mode.</li>
+    <li><b>On This Day, Heatmap, Variable Templates &amp; Sticky PiP:</b> Past journal memories with Mood &amp; Gratitude stamps, 26-week multi-metric heatmap, <code>{{date}}</code> / <code>{{hijriDate}}</code> / <code>{{folder}}</code> templates, and translucent always-on-top sticky notes.</li>
+  </ul>
+</details>
+
+<details>
+  <summary><b>Previous Major Releases (v3.5.0 → v1.3.0)</b></summary>
+  <br />
+  <ul>
+    <li><b>v3.5.0:</b> Draggable Command Dashboard, Celestial Prayer Times &amp; animated Jade Tasbih, Student Study Hub (Exams, Syllabus, GPA, Formulas), 16-Sound Notification Studio, EchoChatbot (<code>Ctrl + J</code>) + Local Ollama, Starter Vault Packs &amp; Graph Cleanup.</li>
+    <li><b>v3.1.0:</b> Live auto-updater with persisted toggles, local-first sidebar Backup card, and fast native desktop packaging.</li>
+    <li><b>v3.0.0:</b> EchoCanvas infinite whiteboard, Block Studio databases, Smart Views, Weekly/Monthly Review, Habit Mosaic, live table formulas, Cloze &amp; Image Occlusion SRS, Binaural Beats, LAN Peer Sync, Duress PIN &amp; 9 studio themes.</li>
+    <li><b>v2.0.0 → v1.3.0:</b> Global Command Palette, SM-2 Flashcards, Time-Blocking Agenda, Encrypted QR Vault Transfer, Always-On-Top Windows Popups, Kanban Board, Calendar &amp; Master Vault PIN.</li>
+  </ul>
+</details>
+
 <h2 id="living-atmospheres">Living Atmospheres</h2>
 
 Instead of staring at a static dark box, EchoFlow breathes softly behind your writing at 60fps — supporting both **Light & Dark themes**, adjustable intensity, and an instant static **Pure Minimal** mode.
@@ -244,29 +267,6 @@ Choose your notebook’s voice inside **Settings → Appearance** from a searcha
 </div>
 
 <br />
-
-<details>
-  <summary><b>Full Changelog — EchoFlow v4.0.0</b></summary>
-  <br />
-  <ul>
-    <li><b>Redesigned Reminders &amp; 30-Font Studio:</b> Frosted glass Reminders command deck with 1-second live countdown ring, Timeline / Board / Cards / 7-day Week views, bulk overdue recovery, priority/pin/duplicate controls, inline subtasks, starter templates, and a searchable 30-font live-preview typography gallery (including Hind Siliguri).</li>
-    <li><b>7 Living Animated Backgrounds &amp; Auto Solar Sync:</b> Aurora Dawn, Sunset Horizon, Starlight Mirage, Ocean Silk, Botanical Canopy, Study Ember, and Geometric Pulse — plus Pure Minimal, dual-theme 60fps canvas, and offline Fajr → Isha solar sync.</li>
-    <li><b>Page Covers, Icons &amp; Floating Glass Toolbar:</b> 12 gradient covers, custom cover URLs, 24 minimalist icons, cursor-anchored formatting/highlight/task/flashcard bar, and offline tactile keystroke audio.</li>
-    <li><b>Split View, PDF Annotator, Zen Mode &amp; Outline:</b> Resizable side-by-side pane, 4-color inline PDF highlights &amp; margin comments, scroll-tracked foldable TOC rail, and auto-hiding Zen Typewriter Mode.</li>
-    <li><b>On This Day, Heatmap, Variable Templates &amp; Sticky PiP:</b> Past journal memories with Mood &amp; Gratitude stamps, 26-week multi-metric heatmap, <code>{{date}}</code> / <code>{{hijriDate}}</code> / <code>{{folder}}</code> templates, and translucent always-on-top sticky notes.</li>
-  </ul>
-</details>
-
-<details>
-  <summary><b>Previous Major Releases (v3.5.0 → v1.3.0)</b></summary>
-  <br />
-  <ul>
-    <li><b>v3.5.0:</b> Draggable Command Dashboard, Celestial Prayer Times &amp; animated Jade Tasbih, Student Study Hub (Exams, Syllabus, GPA, Formulas), 16-Sound Notification Studio, EchoChatbot (<code>Ctrl + J</code>) + Local Ollama, Starter Vault Packs &amp; Graph Cleanup.</li>
-    <li><b>v3.1.0:</b> Live auto-updater with persisted toggles, local-first sidebar Backup card, and fast native desktop packaging.</li>
-    <li><b>v3.0.0:</b> EchoCanvas infinite whiteboard, Block Studio databases, Smart Views, Weekly/Monthly Review, Habit Mosaic, live table formulas, Cloze &amp; Image Occlusion SRS, Binaural Beats, LAN Peer Sync, Duress PIN &amp; 9 studio themes.</li>
-    <li><b>v2.0.0 → v1.3.0:</b> Global Command Palette, SM-2 Flashcards, Time-Blocking Agenda, Encrypted QR Vault Transfer, Always-On-Top Windows Popups, Kanban Board, Calendar &amp; Master Vault PIN.</li>
-  </ul>
-</details>
 
 <p align="center">
   <img src="./public/readme-divider.svg" width="100%" alt="" />
