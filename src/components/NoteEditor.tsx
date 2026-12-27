@@ -14,10 +14,12 @@ import {
   Code,
   Columns2,
   Download,
+  ExternalLink,
   Eye,
   FileCode2,
   FilePenLine,
   FileText,
+  FlaskConical,
   Folder,
   GraduationCap,
   Heading1,
@@ -25,6 +27,7 @@ import {
   Headphones,
   Highlighter,
   History,
+  ImagePlus,
   Italic,
   Link2,
   List,
@@ -50,6 +53,7 @@ import {
   Search,
   Share2,
   Slash,
+  Sparkles,
   Square,
   Strikethrough,
   Table,
@@ -59,6 +63,7 @@ import {
   Underline,
   Unlock,
   Upload,
+  Volume2,
   X,
 } from 'lucide-react';
 import type {
@@ -101,6 +106,18 @@ import { RichMarkdown } from './RichMarkdown';
 import { SketchModal } from './SketchModal';
 import { VersionHistoryModal } from './VersionHistoryModal';
 import { ReadAloudButton } from './ReadAloudButton';
+import { PdfAnnotatorModal } from './PdfAnnotatorModal';
+import {
+  NOTE_COVER_PRESETS,
+  NOTE_ICON_OPTIONS,
+  getCoverPreset,
+  getMinimalIcon,
+} from '../lib/noteCovers';
+import {
+  KEYSTROKE_SOUND_OPTIONS,
+  tactileAudio,
+  type KeystrokeSoundMode,
+} from '../lib/tactileAudio';
 
 interface AutoGrowTextareaProps {
   value: string;
@@ -191,6 +208,9 @@ interface NoteEditorProps {
   editorMaxWidth?: 'narrow' | 'standard' | 'wide';
   spellCheck?: boolean;
   defaultPaperTexture?: PaperTextureKey;
+  keystrokeSound?: KeystrokeSoundMode;
+  onChangeKeystrokeSound?: (mode: KeystrokeSoundMode) => void;
+  onPopOutSticky?: (note: Note, content: string) => void;
   initialQuickAction?: 'voice' | 'sketch' | null;
   onConsumeInitialQuickAction?: () => void;
 }
@@ -286,6 +306,9 @@ export function NoteEditor({
   editorMaxWidth = 'standard',
   spellCheck = true,
   defaultPaperTexture = 'minimal',
+  keystrokeSound = 'off',
+  onChangeKeystrokeSound,
+  onPopOutSticky,
   initialQuickAction = null,
   onConsumeInitialQuickAction,
 }: NoteEditorProps) {
@@ -315,16 +338,26 @@ export function NoteEditor({
   const [wordGoal, setWordGoal] = useState<number | undefined>(note.wordGoal);
   const [snapshots, setSnapshots] = useState<NoteSnapshot[]>(note.snapshots ?? []);
   const [attachments, setAttachments] = useState<NoteAttachment[]>(note.attachments);
+  const [coverId, setCoverId] = useState<string | undefined>(note.coverId);
+  const [coverImageUrl, setCoverImageUrl] = useState<string | undefined>(note.coverImageUrl);
+  const [iconKey, setIconKey] = useState<string | undefined>(note.iconKey);
+  const [showCoverPicker, setShowCoverPicker] = useState(false);
+  const [coverTab, setCoverTab] = useState<'cover' | 'icon'>('cover');
+  const [annotatingPdf, setAnnotatingPdf] = useState<NoteAttachment | null>(null);
 
   const [paneMode, setPaneMode] = useState<EditorPaneMode>('write');
   const [zenMode, setZenMode] = useState(false);
+  const [zenChromeHidden, setZenChromeHidden] = useState(false);
   const [typewriterMode, setTypewriterMode] = useState(false);
   const [focusedSegIdx, setFocusedSegIdx] = useState<number>(0);
   const [showOutline, setShowOutline] = useState(false);
+  const [activeHeadingIdx, setActiveHeadingIdx] = useState<number>(0);
   const [foldedHeadingKeys, setFoldedHeadingKeys] = useState<string[]>([]);
   const [dragSectionIdx, setDragSectionIdx] = useState<number | null>(null);
   const [compareNoteId, setCompareNoteId] = useState<string | null>(null);
   const [showComparePane, setShowComparePane] = useState(false);
+  const [compareTab, setCompareTab] = useState<'note' | 'pdf' | 'formulas'>('note');
+  const [compareWidth, setCompareWidth] = useState<number>(360);
   const [showSketchModal, setShowSketchModal] = useState(false);
   const [showHistoryModal, setShowHistoryModal] = useState(false);
   const [showSlashMenu, setShowSlashMenu] = useState(false);
@@ -454,6 +487,9 @@ export function NoteEditor({
         wordGoal,
         snapshots: nextSnapshots,
         attachments,
+        coverId,
+        coverImageUrl,
+        iconKey,
         updatedAt: now,
         dirty: true,
       },
@@ -500,6 +536,9 @@ export function NoteEditor({
       wordGoal,
       snapLen: snapshots.length,
       attLen: attachments.length,
+      coverId: coverId ?? '',
+      coverImageUrl: coverImageUrl ?? '',
+      iconKey: iconKey ?? '',
     });
 
     if (currentSig === lastSavedSigRef.current) {
@@ -539,6 +578,9 @@ export function NoteEditor({
     wordGoal,
     snapshots,
     attachments,
+    coverId,
+    coverImageUrl,
+    iconKey,
   ]);
 
   // Flush any unsaved edits on tab close, app quit, or component unmount
@@ -1055,6 +1097,12 @@ export function NoteEditor({
     segIdx: number,
     e: React.KeyboardEvent<HTMLTextAreaElement>
   ) => {
+    if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+      tactileAudio.playKey(keystrokeSound, e.key);
+    }
+    if (zenMode && typewriterMode && e.key !== 'Escape') {
+      setZenChromeHidden(true);
+    }
     const mod = e.ctrlKey || e.metaKey;
     const key = e.key.toLowerCase();
 
@@ -1353,6 +1401,9 @@ export function NoteEditor({
     notifyBeforeMinutes: dueAt ? notifyBeforeMinutes : undefined,
     wordGoal,
     attachments,
+    coverId,
+    coverImageUrl,
+    iconKey,
   };
 
   // Trigger quick-launch Voice Memo or Sketch if opened from Studio Pulse
@@ -1399,6 +1450,9 @@ export function NoteEditor({
         wordGoal,
         snapLen: updated.snapshots?.length ?? snapshots.length,
         attLen: attachments.length,
+        coverId: coverId ?? '',
+        coverImageUrl: coverImageUrl ?? '',
+        iconKey: iconKey ?? '',
       })
     );
     onSaveDraft(updated, plainContent);
@@ -1465,6 +1519,9 @@ export function NoteEditor({
         setDragOver(false);
         void handleAttachFiles(e.dataTransfer.files);
       }}
+      onMouseMove={() => {
+        if (zenChromeHidden) setZenChromeHidden(false);
+      }}
       className={`flex flex-col h-full w-full transition-colors duration-200 ${
         zenMode ? 'fixed inset-0 z-40' : 'relative'
       }`}
@@ -1472,7 +1529,9 @@ export function NoteEditor({
     >
       {/* Top Studio Header */}
       <header
-        className="pt-safe flex items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 min-h-13.5 py-2 border-b shrink-0 no-print"
+        className={`pt-safe flex items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 min-h-13.5 py-2 border-b shrink-0 no-print transition-opacity duration-300 ${
+          zenMode && typewriterMode && zenChromeHidden ? 'opacity-10 hover:opacity-100' : 'opacity-100'
+        }`}
         style={{ borderColor: `${border}cc` }}
       >
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -1716,6 +1775,37 @@ export function NoteEditor({
                     ))}
                   </div>
                 </div>
+
+                {onChangeKeystrokeSound && (
+                  <div className="pt-2 border-t border-black/8 dark:border-white/10 space-y-1.5">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-[#6B7280] dark:text-[#98A0AE]">
+                      <Volume2 className="h-3.5 w-3.5 text-(--echo-accent)" />
+                      <span>Tactile Keystroke Sound</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {KEYSTROKE_SOUND_OPTIONS.map((opt) => {
+                        const active = keystrokeSound === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => {
+                              onChangeKeystrokeSound(opt.id);
+                              if (opt.id !== 'off') tactileAudio.playKey(opt.id, 'a');
+                            }}
+                            className={`px-2 py-1.5 rounded-lg border text-[11px] font-medium text-left cursor-pointer transition-colors ${
+                              active
+                                ? 'border-[#E5A235] bg-[#E5A235]/15 text-[#E5A235] font-semibold'
+                                : 'border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/6'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -1904,7 +1994,7 @@ export function NoteEditor({
               <button
                 type="button"
                 onClick={() => setShowComparePane((v) => !v)}
-                title="Compare side-by-side with another note"
+                title="Resizable Split View (Note, PDF, or Study Formulas)"
                 className={`hidden lg:inline-flex p-2 rounded-lg transition-colors cursor-pointer ${
                   showComparePane
                     ? 'bg-[#E5A235]/20 text-[#E5A235]'
@@ -1913,6 +2003,17 @@ export function NoteEditor({
               >
                 <BookOpenText className="h-4 w-4" />
               </button>
+
+              {onPopOutSticky && (
+                <button
+                  type="button"
+                  onClick={() => onPopOutSticky(currentSnapshot, content)}
+                  title="Pop out as always-on-top floating sticky note"
+                  className="hidden sm:inline-flex p-2 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+                >
+                  <ExternalLink className="h-4 w-4" />
+                </button>
+              )}
 
               <button
                 type="button"
@@ -2429,65 +2530,201 @@ export function NoteEditor({
         className="flex-1 overflow-hidden flex divide-x"
         style={{ borderColor: `${border}99` }}
       >
-        {/* Optional Split-Note Comparison Reference Pane */}
+        {/* Optional Resizable Split-View Reference Pane (Note / PDF / Study Formulas) */}
         {showComparePane && !zenMode && (
-          <aside
-            className="hidden lg:flex w-80 xl:w-96 shrink-0 flex-col overflow-hidden bg-black/3 dark:bg-black/20"
-            style={{ borderColor: `${border}99` }}
-          >
-            <div
-              className="flex items-center justify-between gap-2 px-4 py-2.5 border-b text-xs"
-              style={{ borderColor: `${border}88`, color: muted }}
+          <>
+            <aside
+              style={{ width: `${compareWidth}px`, borderColor: `${border}99` }}
+              className="hidden lg:flex shrink-0 flex-col overflow-hidden bg-black/3 dark:bg-black/22"
             >
-              <select
-                value={compareNote?.id ?? ''}
-                onChange={(e) => setCompareNoteId(e.target.value)}
-                aria-label="Choose note to compare"
-                className="flex-1 min-w-0 bg-transparent font-medium focus:outline-none cursor-pointer truncate"
+              <div
+                className="flex items-center justify-between gap-2 px-3 py-2 border-b text-xs"
+                style={{ borderColor: `${border}88`, color: muted }}
               >
-                {comparableNotes.length === 0 ? (
-                  <option value="">No other notes</option>
-                ) : (
-                  comparableNotes.map((cn) => (
-                    <option
-                      key={cn.id}
-                      value={cn.id}
-                      className="bg-white dark:bg-[#151920] text-[#14161A] dark:text-white"
+                <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-black/6 dark:bg-white/6">
+                  {(
+                    [
+                      { id: 'note', label: 'Note' },
+                      { id: 'pdf', label: 'PDF' },
+                      { id: 'formulas', label: 'Formulas' },
+                    ] as const
+                  ).map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setCompareTab(t.id)}
+                      className={`px-2 py-1 rounded-md text-[10.5px] font-semibold transition-colors cursor-pointer ${
+                        compareTab === t.id
+                          ? 'bg-white dark:bg-[#1E2433] text-[#14161A] dark:text-white shadow-xs'
+                          : 'opacity-65 hover:opacity-100'
+                      }`}
                     >
-                      {cn.title || 'Untitled Note'}
-                    </option>
-                  ))
-                )}
-              </select>
-              <button
-                type="button"
-                onClick={() => setShowComparePane(false)}
-                aria-label="Close reference note"
-                className="p-1 rounded hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto px-5 py-5 text-sm">
-              {compareNote ? (
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowComparePane(false)}
+                  aria-label="Close split reference pane"
+                  className="p-1 rounded hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              {compareTab === 'note' && (
                 <>
-                  <h3
-                    className="text-lg font-semibold mb-3"
-                    style={{ fontFamily: 'var(--font-display)' }}
-                  >
-                    {compareNote.title || 'Untitled Note'}
-                  </h3>
-                  <RichMarkdown
-                    content={compareNote.content}
-                    isDark={isDark}
-                    onNavigateWikiLink={onNavigateWikiLink}
-                  />
+                  <div className="px-3 py-2 border-b" style={{ borderColor: `${border}66` }}>
+                    <select
+                      value={compareNote?.id ?? ''}
+                      onChange={(e) => setCompareNoteId(e.target.value)}
+                      aria-label="Choose note to compare"
+                      className="w-full min-w-0 bg-transparent text-xs font-medium focus:outline-none cursor-pointer truncate"
+                    >
+                      {comparableNotes.length === 0 ? (
+                        <option value="">No other notes</option>
+                      ) : (
+                        comparableNotes.map((cn) => (
+                          <option
+                            key={cn.id}
+                            value={cn.id}
+                            className="bg-white dark:bg-[#151920] text-[#14161A] dark:text-white"
+                          >
+                            {cn.title || 'Untitled Note'}
+                          </option>
+                        ))
+                      )}
+                    </select>
+                  </div>
+                  <div className="flex-1 overflow-y-auto px-5 py-4 text-sm">
+                    {compareNote ? (
+                      <>
+                        <h3
+                          className="text-lg font-semibold mb-3"
+                          style={{ fontFamily: 'var(--font-display)' }}
+                        >
+                          {compareNote.title || 'Untitled Note'}
+                        </h3>
+                        <RichMarkdown
+                          content={compareNote.content}
+                          isDark={isDark}
+                          onNavigateWikiLink={onNavigateWikiLink}
+                        />
+                      </>
+                    ) : (
+                      <p className="text-xs opacity-60">Create another unencrypted note to compare side by side.</p>
+                    )}
+                  </div>
                 </>
-              ) : (
-                <p className="text-xs opacity-60">Create another unencrypted note to compare side by side.</p>
               )}
-            </div>
-          </aside>
+
+              {compareTab === 'pdf' && (() => {
+                const pdfs = attachments.filter((a) => a.type === 'pdf');
+                const activePdf = pdfs[0];
+                return activePdf ? (
+                  <div className="flex-1 flex flex-col min-h-0">
+                    <div className="flex items-center justify-between gap-2 px-3 py-2 border-b text-[11px]" style={{ borderColor: `${border}66` }}>
+                      <span className="truncate font-medium">{activePdf.name}</span>
+                      <button
+                        type="button"
+                        onClick={() => setAnnotatingPdf(activePdf)}
+                        className="px-2 py-1 rounded-md bg-(--echo-accent) text-(--echo-accent-fg) font-semibold shrink-0 cursor-pointer"
+                      >
+                        Annotate
+                      </button>
+                    </div>
+                    <iframe src={activePdf.url} title={activePdf.name} className="flex-1 w-full bg-white" />
+                  </div>
+                ) : (
+                  <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-2 text-xs opacity-70">
+                    <FileText className="h-7 w-7 opacity-45" />
+                    <p>Attach a PDF to this note to read &amp; annotate it side by side.</p>
+                    <button
+                      type="button"
+                      onClick={() => mediaInputRef.current?.click()}
+                      className="px-3 py-1.5 rounded-lg border border-black/15 dark:border-white/15 font-semibold cursor-pointer hover:bg-black/5 dark:hover:bg-white/8"
+                    >
+                      Attach PDF
+                    </button>
+                  </div>
+                );
+              })()}
+
+              {compareTab === 'formulas' && (() => {
+                let formulas: Array<{ id: string; title: string; body: string; color?: string }> = [];
+                try {
+                  const raw = window.localStorage.getItem('echoflow_study_hub_v1');
+                  if (raw) {
+                    const parsed = JSON.parse(raw) as { formulas?: Array<{ id: string; title: string; body: string; color?: string }> };
+                    if (Array.isArray(parsed.formulas)) formulas = parsed.formulas;
+                  }
+                } catch {
+                  formulas = [];
+                }
+                return (
+                  <div className="flex-1 overflow-y-auto p-3.5 space-y-2.5">
+                    <div className="flex items-center gap-1.5 text-[11px] font-semibold opacity-70">
+                      <FlaskConical className="h-3.5 w-3.5 text-violet-400" />
+                      <span>Study Hub Formula Sheet</span>
+                    </div>
+                    {formulas.length === 0 ? (
+                      <p className="text-xs opacity-60 leading-relaxed">
+                        Pin formulas inside the Student Study Hub and they&apos;ll appear here for 1-click insertion while taking notes.
+                      </p>
+                    ) : (
+                      formulas.map((f) => (
+                        <div
+                          key={f.id}
+                          className="rounded-xl border p-3 space-y-1.5 bg-white/60 dark:bg-white/[0.04]"
+                          style={{ borderColor: `${border}88` }}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-semibold truncate">{f.title}</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setContent((prev) => `${prev.trimEnd()}\n\n> **${f.title}:** \`${f.body}\`\n`);
+                                onNotify(`Inserted "${f.title}".`);
+                              }}
+                              className="px-2 py-0.5 rounded-md bg-(--echo-accent)/15 text-(--echo-accent) text-[10px] font-semibold cursor-pointer hover:bg-(--echo-accent)/25 shrink-0"
+                            >
+                              Insert
+                            </button>
+                          </div>
+                          <div className="font-mono text-[11px] opacity-80 whitespace-pre-wrap break-words">
+                            {f.body}
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                );
+              })()}
+            </aside>
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Resize split pane"
+              title="Drag to resize split pane"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                const startX = e.clientX;
+                const startW = compareWidth;
+                const onMove = (ev: MouseEvent) => {
+                  const next = Math.min(640, Math.max(260, startW + (ev.clientX - startX)));
+                  setCompareWidth(next);
+                };
+                const onUp = () => {
+                  window.removeEventListener('mousemove', onMove);
+                  window.removeEventListener('mouseup', onUp);
+                };
+                window.addEventListener('mousemove', onMove);
+                window.addEventListener('mouseup', onUp);
+              }}
+              className="hidden lg:block w-1.5 cursor-col-resize hover:bg-(--echo-accent)/60 active:bg-(--echo-accent) transition-colors shrink-0"
+            />
+          </>
         )}
 
         {/* Write Pane */}
@@ -2620,8 +2857,231 @@ export function NoteEditor({
                   >
                     [[Link]]
                   </button>
+                  <button
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      const snippet = `\n\n${selectionBar.text.trim()} :: Add answer here\n`;
+                      setContent((prev) => `${prev.trimEnd()}${snippet}`);
+                      setSelectionBar(null);
+                      onNotify('Flashcard created at bottom of note.');
+                    }}
+                    title="Create a Q::A flashcard from selection"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 hover:bg-emerald-500/25 text-[11px] font-semibold cursor-pointer"
+                  >
+                    <GraduationCap className="h-3 w-3" />
+                    Card
+                  </button>
                 </div>
               )}
+
+              {/* Magazine Page Cover Banner & Custom Minimalist Icon */}
+              {(() => {
+                const activeCover = getCoverPreset(coverId);
+                const IconComp = getMinimalIcon(iconKey);
+                const hasCover = Boolean(coverImageUrl || activeCover);
+                return (
+                  <div className="mb-4 relative">
+                    {hasCover && (
+                      <div
+                        className="group/cov relative h-36 sm:h-44 w-full rounded-2xl overflow-hidden border shadow-sm mb-3"
+                        style={{
+                          borderColor: `${border}99`,
+                          background: coverImageUrl
+                            ? undefined
+                            : activeCover?.css,
+                        }}
+                      >
+                        {coverImageUrl && (
+                          <img
+                            src={coverImageUrl}
+                            alt="Note cover"
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover"
+                          />
+                        )}
+                        <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/35 to-transparent pointer-events-none" />
+                        <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5 opacity-0 group-hover/cov:opacity-100 focus-within:opacity-100 transition-opacity">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCoverTab('cover');
+                              setShowCoverPicker((v) => !v);
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-black/55 backdrop-blur-md text-white text-[11px] font-semibold hover:bg-black/75 cursor-pointer"
+                          >
+                            Change cover
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCoverId(undefined);
+                              setCoverImageUrl(undefined);
+                            }}
+                            className="p-1.5 rounded-lg bg-black/55 backdrop-blur-md text-white hover:bg-rose-600/90 cursor-pointer"
+                            title="Remove cover"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className={`flex flex-wrap items-center gap-2 ${hasCover ? '-mt-8 px-3 relative z-10 mb-2' : 'mb-1.5'}`}>
+                      {IconComp && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCoverTab('icon');
+                            setShowCoverPicker((v) => !v);
+                          }}
+                          title="Change icon"
+                          className={`h-11 w-11 rounded-2xl border flex items-center justify-center shadow-md cursor-pointer transition-transform hover:scale-105 ${
+                            isDark
+                              ? 'bg-[#161B26]/95 border-white/15 text-[#F1F3F5]'
+                              : 'bg-white/95 border-black/10 text-[#14161A]'
+                          }`}
+                        >
+                          <IconComp className="h-5 w-5 text-(--echo-accent)" />
+                        </button>
+                      )}
+                      {!zenMode && (
+                        <div className="inline-flex items-center gap-1 opacity-55 hover:opacity-100 transition-opacity">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCoverTab('icon');
+                              setShowCoverPicker((v) => !v);
+                            }}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium hover:bg-black/6 dark:hover:bg-white/8 cursor-pointer"
+                          >
+                            <Sparkles className="h-3 w-3" />
+                            {IconComp ? 'Icon' : 'Add icon'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCoverTab('cover');
+                              setShowCoverPicker((v) => !v);
+                            }}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium hover:bg-black/6 dark:hover:bg-white/8 cursor-pointer"
+                          >
+                            <ImagePlus className="h-3 w-3" />
+                            {hasCover ? 'Cover' : 'Add cover'}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Inline Cover & Icon Picker Popover */}
+                    {showCoverPicker && (
+                      <div className="absolute left-0 top-full mt-1 z-40 w-80 sm:w-96 rounded-2xl border border-black/12 dark:border-white/14 bg-white/95 dark:bg-[#141924]/95 backdrop-blur-xl text-[#14161A] dark:text-[#F1F3F5] shadow-2xl p-3.5 space-y-3">
+                        <div className="flex items-center justify-between gap-2 pb-2 border-b border-black/8 dark:border-white/10">
+                          <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-black/5 dark:bg-white/8">
+                            {(['cover', 'icon'] as const).map((t) => (
+                              <button
+                                key={t}
+                                type="button"
+                                onClick={() => setCoverTab(t)}
+                                className={`px-3 py-1 rounded-md text-xs font-semibold capitalize cursor-pointer ${
+                                  coverTab === t
+                                    ? 'bg-(--echo-accent) text-(--echo-accent-fg)'
+                                    : 'opacity-65 hover:opacity-100'
+                                }`}
+                              >
+                                {t}
+                              </button>
+                            ))}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setShowCoverPicker(false)}
+                            className="p-1 rounded hover:bg-black/8 dark:hover:bg-white/10 cursor-pointer"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+
+                        {coverTab === 'cover' ? (
+                          <div className="space-y-2.5">
+                            <div className="grid grid-cols-4 gap-2">
+                              {NOTE_COVER_PRESETS.map((preset) => (
+                                <button
+                                  key={preset.id}
+                                  type="button"
+                                  title={preset.label}
+                                  onClick={() => {
+                                    setCoverId(preset.id);
+                                    setCoverImageUrl(undefined);
+                                  }}
+                                  style={{ background: preset.css }}
+                                  className={`h-11 rounded-xl border transition-transform hover:scale-105 cursor-pointer ${
+                                    coverId === preset.id && !coverImageUrl
+                                      ? 'ring-2 ring-(--echo-accent) border-white'
+                                      : 'border-black/10 dark:border-white/12'
+                                  }`}
+                                />
+                              ))}
+                            </div>
+                            <div className="flex items-center justify-between gap-2 pt-1">
+                              <input
+                                type="url"
+                                placeholder="Paste custom cover image URL…"
+                                value={coverImageUrl ?? ''}
+                                onChange={(e) => setCoverImageUrl(e.target.value.trim() || undefined)}
+                                className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg text-[11px] border border-black/12 dark:border-white/14 bg-transparent focus:outline-none focus:ring-1 focus:ring-(--echo-accent)"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setCoverId(undefined);
+                                  setCoverImageUrl(undefined);
+                                }}
+                                className="text-[11px] font-semibold text-rose-500 hover:underline cursor-pointer shrink-0"
+                              >
+                                Clear
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="space-y-2">
+                            <div className="grid grid-cols-6 gap-1.5">
+                              {NOTE_ICON_OPTIONS.map((opt) => {
+                                const OptIcon = opt.Icon;
+                                const active = iconKey === opt.key;
+                                return (
+                                  <button
+                                    key={opt.key}
+                                    type="button"
+                                    title={opt.label}
+                                    onClick={() => setIconKey(opt.key)}
+                                    className={`h-9 rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${
+                                      active
+                                        ? 'border-(--echo-accent) bg-(--echo-accent)/15 text-(--echo-accent)'
+                                        : 'border-black/8 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/8'
+                                    }`}
+                                  >
+                                    <OptIcon className="h-4 w-4" />
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            {iconKey && (
+                              <button
+                                type="button"
+                                onClick={() => setIconKey(undefined)}
+                                className="text-[11px] font-semibold text-rose-500 hover:underline cursor-pointer"
+                              >
+                                Remove icon
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
 
               {/* Title input */}
               <input
@@ -2678,14 +3138,24 @@ export function NoteEditor({
                               <FileText className="h-3.5 w-3.5 text-(--echo-accent) shrink-0" />
                               <span className="truncate">{att.name}</span>
                             </span>
-                            <a
-                              href={att.url}
-                              download={att.name}
-                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-(--echo-accent) hover:underline shrink-0"
-                            >
-                              <Download className="h-3 w-3" />
-                              Save PDF
-                            </a>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => setAnnotatingPdf(att)}
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-(--echo-accent)/15 text-(--echo-accent) text-[11px] font-semibold hover:bg-(--echo-accent)/25 cursor-pointer"
+                              >
+                                <Highlighter className="h-3 w-3" />
+                                Annotate
+                              </button>
+                              <a
+                                href={att.url}
+                                download={att.name}
+                                className="inline-flex items-center gap-1 text-[11px] font-semibold opacity-75 hover:opacity-100 hover:underline shrink-0"
+                              >
+                                <Download className="h-3 w-3" />
+                                Save PDF
+                              </a>
+                            </div>
                           </div>
                           <iframe
                             src={att.url}
@@ -2785,9 +3255,53 @@ export function NoteEditor({
         {/* Live Preview Pane */}
         {paneMode !== 'write' && (
           <div
+            onScroll={(e) => {
+              if (headings.length === 0) return;
+              const containerTop = e.currentTarget.getBoundingClientRect().top;
+              let best = 0;
+              headings.forEach((h, i) => {
+                const el = document.getElementById(h.id);
+                if (el && el.getBoundingClientRect().top - containerTop <= 120) {
+                  best = i;
+                }
+              });
+              setActiveHeadingIdx(best);
+            }}
             className={`flex-1 overflow-y-auto px-4 sm:px-10 lg:px-12 py-5 sm:py-8 echo-paper-${paperTexture}`}
           >
             <div className={`${paneMode === 'split' ? 'max-w-2xl' : 'max-w-3xl'} mx-auto`}>
+              {(() => {
+                const activeCover = getCoverPreset(coverId);
+                const IconComp = getMinimalIcon(iconKey);
+                if (!coverImageUrl && !activeCover && !IconComp) return null;
+                return (
+                  <div className="mb-4">
+                    {(coverImageUrl || activeCover) && (
+                      <div
+                        className="h-36 sm:h-44 w-full rounded-2xl overflow-hidden border shadow-sm mb-3"
+                        style={{
+                          borderColor: `${border}99`,
+                          background: coverImageUrl ? undefined : activeCover?.css,
+                        }}
+                      >
+                        {coverImageUrl && (
+                          <img
+                            src={coverImageUrl}
+                            alt="Note cover"
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover"
+                          />
+                        )}
+                      </div>
+                    )}
+                    {IconComp && (
+                      <div className={`${coverImageUrl || activeCover ? '-mt-8 ml-3 relative z-10' : ''} h-11 w-11 rounded-2xl border flex items-center justify-center shadow-md ${isDark ? 'bg-[#161B26]/95 border-white/15' : 'bg-white/95 border-black/10'}`}>
+                        <IconComp className="h-5 w-5 text-(--echo-accent)" />
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
               <h1
                 className="text-3xl sm:text-4xl font-semibold tracking-tight leading-tight mb-5"
                 style={{ fontFamily: 'var(--font-display)' }}
@@ -2968,6 +3482,7 @@ export function NoteEditor({
                         <button
                           type="button"
                           onClick={() => {
+                            setActiveHeadingIdx(secIdx);
                             const h = headings[secIdx];
                             if (!h) return;
                             const el = document.getElementById(h.id);
@@ -2980,7 +3495,11 @@ export function NoteEditor({
                               }, 80);
                             }
                           }}
-                          className="flex-1 text-left py-1 opacity-85 hover:opacity-100 truncate cursor-grab active:cursor-grabbing"
+                          className={`flex-1 text-left py-1 truncate cursor-grab active:cursor-grabbing transition-colors ${
+                            activeHeadingIdx === secIdx
+                              ? 'text-(--echo-accent) font-semibold opacity-100'
+                              : 'opacity-80 hover:opacity-100'
+                          }`}
                           title="Drag to reorder section"
                         >
                           {sec.text}
@@ -3614,6 +4133,25 @@ export function NoteEditor({
               onNotify('Restored note to selected snapshot.');
             }}
             onClose={() => setShowHistoryModal(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Inline PDF & Lecture Annotator Modal */}
+      <AnimatePresence>
+        {annotatingPdf && (
+          <PdfAnnotatorModal
+            attachment={annotatingPdf}
+            isDark={isDark}
+            onClipToNote={(markdown) => {
+              setContent((prev) => `${prev.trimEnd()}\n\n${markdown}`);
+              onNotify('Clipped PDF highlight into note.');
+            }}
+            onCreateFlashcard={(front, back) => {
+              setContent((prev) => `${prev.trimEnd()}\n\n${front} :: ${back}\n`);
+              onNotify('Flashcard added from PDF annotation.');
+            }}
+            onClose={() => setAnnotatingPdf(null)}
           />
         )}
       </AnimatePresence>

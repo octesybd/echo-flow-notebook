@@ -49,12 +49,16 @@ import {
 } from '../lib/prayerTimes';
 import { PrayerTimesWidget } from './PrayerTimesWidget';
 import { PrayerCounterWidget } from './PrayerCounterWidget';
+import { OnThisDayWidget } from './OnThisDayWidget';
+import { YearlyHeatmapWidget } from './YearlyHeatmapWidget';
 
 export type DashboardWidgetId =
   | 'activity-chart'
   | 'mini-calendar'
   | 'prayer-times'
   | 'prayer-counter'
+  | 'yearly-heatmap'
+  | 'on-this-day'
   | 'task-timeline'
   | 'category-donut'
   | 'due-tasks'
@@ -77,6 +81,8 @@ const WIDGET_META: Record<DashboardWidgetId, { label: string; desc: string; defa
   'mini-calendar': { label: 'Mini Calendar', desc: 'Month grid with dots & streak', defaultSpan: 'sm' },
   'prayer-times': { label: 'Prayer Times', desc: 'Animated sky arc & alerts', defaultSpan: 'md' },
   'prayer-counter': { label: 'Tasbih Counter', desc: 'Animated bead ring & daily count', defaultSpan: 'sm' },
+  'yearly-heatmap': { label: 'Activity Heatmap', desc: '26-week writing, study & prayer mosaic', defaultSpan: 'md' },
+  'on-this-day': { label: 'On This Day', desc: 'Memories, mood & gratitude stamp', defaultSpan: 'sm' },
   'task-timeline': { label: 'Task Timeline', desc: 'Drag tasks across days', defaultSpan: 'lg' },
   'due-tasks': { label: 'Due Tasks & Score', desc: 'Checklist + momentum meter', defaultSpan: 'md' },
   'category-donut': { label: 'Category Breakdown', desc: 'Donut ring of live notes', defaultSpan: 'sm' },
@@ -90,6 +96,8 @@ const DEFAULT_LAYOUT: WidgetLayoutItem[] = [
   { id: 'mini-calendar', visible: true, span: 'sm' },
   { id: 'prayer-times', visible: true, span: 'md' },
   { id: 'prayer-counter', visible: true, span: 'sm' },
+  { id: 'yearly-heatmap', visible: true, span: 'md' },
+  { id: 'on-this-day', visible: true, span: 'sm' },
   { id: 'task-timeline', visible: true, span: 'lg' },
   { id: 'due-tasks', visible: true, span: 'md' },
   { id: 'category-donut', visible: true, span: 'sm' },
@@ -194,6 +202,7 @@ interface DailyBriefViewProps {
   onOpenSoundStudio: () => void;
   onOpenChatbot: (starterPrompt?: string) => void;
   onNewNote: () => void;
+  onNewJournalNote?: (moodLabel?: string, gratitude?: string) => void;
   onNotify: (msg: string) => void;
 }
 
@@ -223,6 +232,7 @@ export function DailyBriefView({
   onOpenSoundStudio,
   onOpenChatbot,
   onNewNote,
+  onNewJournalNote,
   onNotify,
 }: DailyBriefViewProps) {
   const now = useMemo(() => new Date(), []);
@@ -693,6 +703,31 @@ export function DailyBriefView({
 
       case 'prayer-counter':
         return <PrayerCounterWidget store={tasbihStore} onUpdate={onUpdateTasbih} />;
+
+      case 'yearly-heatmap':
+        return (
+          <YearlyHeatmapWidget
+            notes={live}
+            focusLog={focusLog}
+            habitStore={habitStore}
+            prayerLog={prayerLog}
+          />
+        );
+
+      case 'on-this-day':
+        return (
+          <OnThisDayWidget
+            notes={live}
+            onOpenNote={onOpenNote}
+            onNewJournalNote={(moodLabel, gratitude) => {
+              if (onNewJournalNote) {
+                onNewJournalNote(moodLabel, gratitude);
+              } else {
+                onNewNote();
+              }
+            }}
+          />
+        );
 
       case 'task-timeline':
         return (
@@ -1336,14 +1371,14 @@ export function DailyBriefView({
                 setDraggedWidgetId(null);
                 setDragOverWidgetId(null);
               }}
-              className={`group relative rounded-2xl border bg-white/80 dark:bg-[#12161E] transition-all duration-200 ${spanToClass(
+              className={`group relative rounded-2xl border bg-white/74 dark:bg-[#121824]/68 backdrop-blur-xl transition-all duration-200 ease-out shadow-xs hover:shadow-lg ${spanToClass(
                 item.span
               )} ${
                 isDragging
                   ? 'opacity-50 ring-2 ring-[#E5A235] scale-[0.99]'
                   : isDragOver
                   ? 'border-[#E5A235] ring-2 ring-[#E5A235]/40 shadow-lg'
-                  : 'border-black/10 dark:border-white/10 hover:border-black/20 dark:hover:border-white/18'
+                  : 'border-black/10 dark:border-white/12 hover:border-black/20 dark:hover:border-white/22 hover:-translate-y-0.5'
               }`}
             >
               {/* Floating Drag & Resize Controls on top card edge (never overlaps inner buttons) */}

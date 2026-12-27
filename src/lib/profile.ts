@@ -11,6 +11,13 @@ import {
   type ViewMode,
 } from '../types';
 import { NOTE_FONTS } from './palettes';
+import {
+  VALID_BACKGROUND_IDS,
+  VALID_BACKGROUND_INTENSITIES,
+  type AnimatedBackgroundId,
+  type BackgroundIntensity,
+} from './backgrounds';
+import type { KeystrokeSoundMode } from './tactileAudio';
 
 export type SurfaceTintKey =
   | 'default'
@@ -30,6 +37,11 @@ export interface LocalProfile {
   accentHex: string;
   surfaceTint: SurfaceTintKey;
   theme: 'dark' | 'light';
+  backgroundId?: AnimatedBackgroundId;
+  backgroundIntensity?: BackgroundIntensity;
+  autoSyncBackgroundWithSun?: boolean;
+  nightBackgroundId?: 'starlight-mirage' | 'study-ember';
+  keystrokeSound?: KeystrokeSoundMode;
   defaultNoteColor: BuiltInColorKey;
   defaultViewMode?: ViewMode;
   dailyWordGoal?: number;
@@ -101,8 +113,8 @@ export const SURFACE_TINTS: SurfaceTintPreset[] = [
     label: 'Obsidian',
     tagline: 'Balanced dark slate',
     suggestedAccent: '#E5A235',
-    darkBg: '#0B0D10',
-    darkSidebar: '#111419',
+    darkBg: '#0F131A',
+    darkSidebar: '#141923',
     lightBg: '#F6F5F1',
     lightSidebar: '#EFECE5',
   },
@@ -232,6 +244,11 @@ export const DEFAULT_LOCAL_PROFILE: LocalProfile = {
   accentHex: '#E5A235',
   surfaceTint: 'default',
   theme: 'dark',
+  backgroundId: 'aurora-dawn',
+  backgroundIntensity: 'balanced',
+  autoSyncBackgroundWithSun: false,
+  nightBackgroundId: 'starlight-mirage',
+  keystrokeSound: 'off',
   defaultNoteColor: 'amber',
   defaultViewMode: 'stacked',
   dailyWordGoal: 500,
@@ -349,6 +366,27 @@ export function loadLocalProfile(): LocalProfile {
         ? (parsed.surfaceTint as SurfaceTintKey)
         : DEFAULT_LOCAL_PROFILE.surfaceTint,
       theme: parsed.theme === 'light' ? 'light' : 'dark',
+      backgroundId:
+        typeof parsed.backgroundId === 'string' &&
+        VALID_BACKGROUND_IDS.includes(parsed.backgroundId as AnimatedBackgroundId)
+          ? (parsed.backgroundId as AnimatedBackgroundId)
+          : DEFAULT_LOCAL_PROFILE.backgroundId,
+      backgroundIntensity:
+        typeof parsed.backgroundIntensity === 'string' &&
+        VALID_BACKGROUND_INTENSITIES.includes(
+          parsed.backgroundIntensity as BackgroundIntensity
+        )
+          ? (parsed.backgroundIntensity as BackgroundIntensity)
+          : DEFAULT_LOCAL_PROFILE.backgroundIntensity,
+      autoSyncBackgroundWithSun: Boolean(parsed.autoSyncBackgroundWithSun),
+      nightBackgroundId:
+        parsed.nightBackgroundId === 'study-ember' ? 'study-ember' : 'starlight-mirage',
+      keystrokeSound:
+        parsed.keystrokeSound === 'typewriter' ||
+        parsed.keystrokeSound === 'fountain-pen' ||
+        parsed.keystrokeSound === 'soft-thock'
+          ? parsed.keystrokeSound
+          : 'off',
       defaultNoteColor:
         typeof parsed.defaultNoteColor === 'string'
           ? (parsed.defaultNoteColor as BuiltInColorKey)

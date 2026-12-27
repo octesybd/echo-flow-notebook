@@ -1329,14 +1329,14 @@ export function StudyHubView({
                 setDragCardId(null);
                 setOverCardId(null);
               }}
-              className={`group relative rounded-2xl border bg-white/85 dark:bg-[#12161E] transition-all duration-200 ${spanToClass(
+              className={`group relative rounded-2xl border bg-white/76 dark:bg-[#121824]/70 backdrop-blur-xl transition-all duration-200 ease-out shadow-xs hover:shadow-lg ${spanToClass(
                 item.span
               )} ${
                 isDragging
                   ? 'opacity-50 ring-2 ring-[#8B5CF6] scale-[0.99]'
                   : isOver
                   ? 'border-[#8B5CF6] ring-2 ring-[#8B5CF6]/40 shadow-lg'
-                  : 'border-black/10 dark:border-white/10 hover:border-[#8B5CF6]/35 hover:shadow-md'
+                  : 'border-black/10 dark:border-white/12 hover:border-[#8B5CF6]/40 hover:-translate-y-0.5'
               }`}
             >
               {/* Floating Top-Border Drag / Resize Pill */}

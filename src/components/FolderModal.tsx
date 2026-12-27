@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { FolderPlus, Trash2, X } from 'lucide-react';
 import type { CustomColorScheme, NoteColorKey, NoteFolder } from '../types';
 import { BUILT_IN_COLOR_KEYS, BUILT_IN_PALETTES, resolvePalette } from '../lib/palettes';
+import { getMinimalIcon, NOTE_ICON_OPTIONS } from '../lib/noteCovers';
 
 interface FolderModalProps {
   editingFolder: NoteFolder | null;
@@ -15,6 +16,7 @@ interface FolderModalProps {
     name: string;
     color: NoteColorKey;
     customHex?: string;
+    iconKey?: string;
     parentId?: string;
     previousName?: string;
   }) => void;
@@ -34,6 +36,7 @@ export function FolderModal({
 }: FolderModalProps) {
   const [name, setName] = useState(editingFolder?.name ?? '');
   const [color, setColor] = useState<NoteColorKey>(editingFolder?.color ?? 'amber');
+  const [iconKey, setIconKey] = useState<string>(editingFolder?.iconKey ?? 'folder');
   const [parentId, setParentId] = useState<string>(editingFolder?.parentId ?? '');
   const [useCustomHex, setUseCustomHex] = useState(Boolean(editingFolder?.customHex));
   const [customHex, setCustomHex] = useState(
@@ -87,11 +90,14 @@ export function FolderModal({
       name: trimmed,
       color,
       customHex: useCustomHex ? customHex : undefined,
+      iconKey: iconKey || undefined,
       parentId: parentId || undefined,
       previousName: editingFolder?.name,
     });
     onClose();
   };
+
+  const ActiveFolderIcon = getMinimalIcon(iconKey);
 
   return (
     <motion.div
@@ -138,9 +144,11 @@ export function FolderModal({
             </label>
             <div className="flex items-center gap-2.5">
               <span
-                className="h-9 w-9 rounded-xl shrink-0 border border-black/10 dark:border-white/15"
+                className="h-9 w-9 rounded-xl shrink-0 border border-black/10 dark:border-white/15 flex items-center justify-center text-neutral-950"
                 style={{ backgroundColor: previewSwatch }}
-              />
+              >
+                {ActiveFolderIcon && <ActiveFolderIcon className="h-4 w-4" />}
+              </span>
               <input
                 id="folder-name-input"
                 type="text"
@@ -227,6 +235,34 @@ export function FolderModal({
                     }`}
                     style={{ backgroundColor: cp.accent }}
                   />
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Minimalist Folder Icon Picker */}
+          <div>
+            <div className="text-xs font-medium text-[#374151] dark:text-[#C4CBD6] mb-2">
+              Folder icon
+            </div>
+            <div className="grid grid-cols-8 gap-1.5">
+              {NOTE_ICON_OPTIONS.slice(0, 16).map((opt) => {
+                const selected = iconKey === opt.key;
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    title={opt.label}
+                    aria-label={`Folder icon: ${opt.label}`}
+                    onClick={() => setIconKey(opt.key)}
+                    className={`h-8 rounded-lg flex items-center justify-center border transition-all cursor-pointer ${
+                      selected
+                        ? 'border-[var(--echo-accent)] bg-[var(--echo-accent)]/18 text-[var(--echo-accent)]'
+                        : 'border-black/8 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/8 opacity-75 hover:opacity-100'
+                    }`}
+                  >
+                    <opt.Icon className="h-3.5 w-3.5" />
+                  </button>
                 );
               })}
             </div>

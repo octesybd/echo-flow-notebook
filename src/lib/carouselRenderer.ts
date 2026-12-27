@@ -15,116 +15,216 @@ export interface CarouselSlideMeta {
   highlights: string[];
 }
 
-export const LATEST_RELEASE_VERSION = '3.5.0';
-export const LATEST_RELEASE_CODENAME = 'Command Dashboard, Prayer & Tasbih, Study Hub & EchoChatbot';
+export const LATEST_RELEASE_VERSION = '4.0.0';
+export const LATEST_RELEASE_CODENAME =
+  'Living Backgrounds, Page Covers, Split View, PDF Annotator & Journal Memories';
 
 /**
- * Single source of truth for the latest EchoFlow Release Reel & social caption.
+ * 12-slide release carousel:
+ * - Slides 01–02: Concise recap of all previous flagship features (v1.3 → v3.5)
+ * - Slides 03–12: 10 dedicated deep-dive slides covering every new v4.0.0 enhancement
  */
 export const LATEST_RELEASE_SLIDES: CarouselSlideMeta[] = [
   {
     index: 0,
-    slug: `01-echoflow-v${LATEST_RELEASE_VERSION}-cover`,
-    title: `EchoFlow v${LATEST_RELEASE_VERSION} Ultimate`,
+    slug: `01-echoflow-v${LATEST_RELEASE_VERSION}-recap-core`,
+    title: 'Everything You Already Love',
     subtitle:
-      'Draggable Command Dashboard, Prayer Times & Digital Tasbih, Student Study Hub, 16-Sound Studio & EchoChatbot — offline-first on Windows & Web. (Android: Upcoming)',
-    tag: 'Release Reel',
+      'EchoFlow v4.0.0 builds on a rock-solid offline-first foundation: EchoCanvas, Block Studio, EchoChatbot (Ctrl+J) + Local Ollama, Smart Views, AES-GCM-256, Duress PIN, LAN Sync & Ed25519 Pro keys.',
+    tag: 'Recap 1/2',
     accentHex: '#E5A235',
     durationMs: 6500,
-    highlights: ['Offline-First', 'Draggable Studio', 'Android: Upcoming'],
+    highlights: ['Offline-First Vault', 'AI + Ollama', 'Android: Upcoming'],
   },
   {
     index: 1,
-    slug: `02-echoflow-v${LATEST_RELEASE_VERSION}-command-dashboard`,
-    title: 'Draggable Command Dashboard',
+    slug: `02-echoflow-v${LATEST_RELEASE_VERSION}-recap-studios`,
+    title: 'Dashboard, Prayer, Study & Audio',
     subtitle:
-      '4 bold KPI hero cards, Weekly/Monthly bar chart, Mini Calendar, 10-day drag-to-reschedule Task Timeline, Donut mix & Daily Momentum Score meter.',
-    tag: 'Command Center',
-    accentHex: '#4F86E8',
+      'Draggable bento Command Dashboard, 10-day Timeline, celestial Prayer Times & animated Jade Tasbih, Student Study Hub (Exams, Syllabus, GPA, Formulas), and the 16-Sound Chime Studio.',
+    tag: 'Recap 2/2',
+    accentHex: '#10B981',
     durationMs: 6500,
-    highlights: ['Drag & Resize Cards', 'Timeline Reschedule', 'Momentum Score'],
+    highlights: ['Bento Dashboard', 'Prayer & Tasbih', 'Study Hub & 16 Chimes'],
   },
   {
     index: 2,
-    slug: `03-echoflow-v${LATEST_RELEASE_VERSION}-prayer-tasbih`,
-    title: 'Prayer Times & Digital Tasbih',
+    slug: `03-echoflow-v${LATEST_RELEASE_VERSION}-animated-backgrounds`,
+    title: '7 Living Animated Backgrounds',
     subtitle:
-      '100% offline solar prayer times with animated celestial dome, twinkling night stars & alert chimes — plus a sculptural jade Tasbih bead dial with daily history.',
-    tag: 'Faith & Calm',
-    accentHex: '#10B981',
+      'Say goodbye to gloomy flat screens. Pick from Aurora Dawn, Ocean Silk, Botanical Canopy, Sunset Horizon, Starlight Mirage, Study Ember, or Paper Glow — dual-theme 60fps canvas chosen on welcome.',
+    tag: 'New · Visuals',
+    accentHex: '#38BDF8',
     durationMs: 6500,
-    highlights: ['Celestial Arc', 'Hanafi & Shafi’i', 'Animated Bead Dial'],
+    highlights: ['7 Dual-Theme Scenes', '60fps Smooth Canvas', 'Intensity Picker'],
   },
   {
     index: 3,
-    slug: `04-echoflow-v${LATEST_RELEASE_VERSION}-study-hub`,
-    title: 'Dedicated Student Study Hub',
+    slug: `04-echoflow-v${LATEST_RELEASE_VERSION}-solar-sync`,
+    title: 'Auto Time-of-Day Solar Sync',
     subtitle:
-      'Vibrant movable student cards: Exam Countdowns, Syllabus Tracker, Pomodoro/50-10 Timer, SM-2 Flashcards, Assignments, GPA Calculator & Formula Pinboard.',
-    tag: 'For Students',
-    accentHex: '#8B5CF6',
+      'Your animated atmosphere automatically breathes with the sun using offline prayer-time math: Aurora Dawn at Fajr, Ocean Silk midday, Sunset Horizon at Maghrib & Starlight/Ember at Isha.',
+    tag: 'New · Atmosphere',
+    accentHex: '#F59E0B',
     durationMs: 6500,
-    highlights: ['Exam Countdowns', 'GPA Calculator', 'Formula Pinboard'],
+    highlights: ['Fajr → Isha Sync', '100% Offline Math', 'Night Scene Choice'],
   },
   {
     index: 4,
-    slug: `05-echoflow-v${LATEST_RELEASE_VERSION}-sound-studio`,
-    title: '16-Sound Notification Studio',
+    slug: `05-echoflow-v${LATEST_RELEASE_VERSION}-covers-icons`,
+    title: 'Page Covers & Custom Icons',
     subtitle:
-      'Preview Dawn Breeze, Celestial Harp, Soft Kalimba, Bamboo Wind Chime, Ocean Bell, Velvet Music Box, Morning Dew & Sanctuary Pad — all offline Web Audio.',
-    tag: 'Sound Studio',
-    accentHex: '#3CA6A6',
+      'Turn every note into a crafted magazine page with 12 curated gradient cover banners, custom cover image URLs, and 24 minimalist icons for both notes and sidebar folders.',
+    tag: 'New · Craft',
+    accentHex: '#EC4899',
     durationMs: 6500,
-    highlights: ['16 Offline Chimes', 'Live Equalizer', 'Prayer & Startup'],
+    highlights: ['12 Curated Covers', '24 Minimal Icons', 'Folder Icons Too'],
   },
   {
     index: 5,
-    slug: `06-echoflow-v${LATEST_RELEASE_VERSION}-echochatbot`,
-    title: 'EchoChatbot & Deep Think (Ctrl+J)',
+    slug: `06-echoflow-v${LATEST_RELEASE_VERSION}-selection-toolbar`,
+    title: 'Floating Glass Selection Toolbar',
     subtitle:
-      'Dual-mode streaming drawer with Gemini + 100% offline Local Ollama, note-aware [[Wiki-Link]] citations, Voice Note Studio & 16 reasoning templates.',
-    tag: 'AI & Voice',
-    accentHex: '#F59E0B',
+      'Highlight any phrase to pop up a sleek frosted mini-bar for formatting, highlighter & ink swatches, To-Do checkboxes, [[WikiLinks]], and one-click Q::A Flashcard creation.',
+    tag: 'New · Editing',
+    accentHex: '#8B5CF6',
     durationMs: 6500,
-    highlights: ['Streaming Chat', 'Local Ollama', 'Voice → Flashcards'],
+    highlights: ['Frosted Mini-Bar', 'Color Swatches', '1-Click Flashcard'],
   },
   {
     index: 6,
-    slug: `07-echoflow-v${LATEST_RELEASE_VERSION}-canvas-smart-views`,
-    title: 'EchoCanvas, Block Studio & Review',
+    slug: `07-echoflow-v${LATEST_RELEASE_VERSION}-tactile-sounds`,
+    title: 'Tactile Paper & Keystroke Sounds',
     subtitle:
-      'Live whiteboard embeds inside Block Studio, =SUM() formulas, Smart Views regex & date filters, Graph Cleanup, Starter Vault Packs & deduped Weekly Review.',
-    tag: 'Workspace Power',
-    accentHex: '#E06C75',
+      'Cozy analog-notebook feedback synthesized completely offline with Web Audio: choose whisper-soft Typewriter (with Enter carriage chime), Fountain Pen glide, Soft Thock, or Silent.',
+    tag: 'New · Sensory',
+    accentHex: '#D97706',
     durationMs: 6500,
-    highlights: ['Canvas Embeds', '4 Starter Packs', 'Zero Double-Count'],
+    highlights: ['Typewriter Chime', 'Fountain Pen', 'Soft Thock'],
   },
   {
     index: 7,
-    slug: `08-echoflow-v${LATEST_RELEASE_VERSION}-security-updates`,
-    title: 'Ed25519 Pro Keys, Sync & Updates',
+    slug: `08-echoflow-v${LATEST_RELEASE_VERSION}-split-view`,
+    title: 'Resizable Split View & Formulas',
     subtitle:
-      'Zero-login offline license keys (bKash, Nagad, Rocket, Cards), AES-GCM-256 + Duress PIN, LAN Peer Sync, in-app update changelog & FFmpeg MP4 helper.',
-    tag: 'Trust & Shipping',
+      'Drag the vertical handle to resize a side-by-side pane next to your active note — switch instantly between Reference Note, Attached PDF, or your Study Hub Formula Sheet with 1-click insert.',
+    tag: 'New · Study Power',
+    accentHex: '#4F86E8',
+    durationMs: 6500,
+    highlights: ['Drag-to-Resize', 'Note / PDF / Formulas', '1-Click Insert'],
+  },
+  {
+    index: 8,
+    slug: `09-echoflow-v${LATEST_RELEASE_VERSION}-pdf-annotator`,
+    title: 'Inline PDF & Lecture Annotator',
+    subtitle:
+      'Open lecture slides and papers inline, save color-coded highlights and margin comments per page, and clip any quote straight into your active note or SM-2 flashcard deck.',
+    tag: 'New · Research',
+    accentHex: '#06B6D4',
+    durationMs: 6500,
+    highlights: ['4 Highlight Colors', 'Margin Comments', 'Clip to Flashcard'],
+  },
+  {
+    index: 9,
+    slug: `10-echoflow-v${LATEST_RELEASE_VERSION}-zen-outline`,
+    title: 'Zen Typewriter & Scroll Outline',
+    subtitle:
+      'Zen Typewriter mode dims surrounding paragraphs and gently fades toolbars while you type until you move the mouse. Track your place live in a foldable, drag-reorderable heading rail.',
+    tag: 'New · Deep Focus',
+    accentHex: '#6366F1',
+    durationMs: 6500,
+    highlights: ['Auto-Hide Chrome', 'Scroll-Tracked TOC', 'Fold & Reorder'],
+  },
+  {
+    index: 10,
+    slug: `11-echoflow-v${LATEST_RELEASE_VERSION}-memories-heatmap`,
+    title: 'On This Day & Yearly Heatmap',
+    subtitle:
+      'Revisit past notes written on this exact date alongside daily Mood & Gratitude stamps — plus an interactive 26-week mosaic switching across Notes, Study Focus, Habits & Prayers.',
+    tag: 'New · Insight',
+    accentHex: '#22C55E',
+    durationMs: 6500,
+    highlights: ['Journal Memories', 'Mood & Gratitude', '26-Week Mosaic'],
+  },
+  {
+    index: 11,
+    slug: `12-echoflow-v${LATEST_RELEASE_VERSION}-templates-sticky`,
+    title: 'Smart Templates & Sticky Pop-Out',
+    subtitle:
+      'Auto-fill {{date}}, {{hijriDate}}, {{folder}} & {{author}} inside Cornell, Lab Report, and Book Summary templates — and pop any note out as an always-on-top translucent sticky window.',
+    tag: 'New · v4.0.0',
     accentHex: '#E5A235',
-    durationMs: 7000,
-    highlights: ['Ed25519 Keys', 'LAN Peer Sync', 'Powered by Octesy'],
+    durationMs: 7200,
+    highlights: ['Hijri Date Vars', 'Floating Sticky PiP', 'Powered by Octesy'],
   },
 ];
 
-export const LATEST_SOCIAL_CAPTION = `EchoFlow v${LATEST_RELEASE_VERSION} Ultimate is live — ${LATEST_RELEASE_CODENAME}. Offline-first on Windows & Web (Android: Upcoming).
+export const LATEST_SOCIAL_CAPTION = `EchoFlow v${LATEST_RELEASE_VERSION} is here — ${LATEST_RELEASE_CODENAME}. Offline-first on Windows & Web (Android: Upcoming).
 
-What’s inside v${LATEST_RELEASE_VERSION}:
-1. Draggable Command Dashboard — bold KPI hero cards, Weekly/Monthly bar chart, Mini Calendar, 10-day drag-to-reschedule Task Timeline, Donut mix & Daily Momentum Score
-2. Offline Prayer Times & Notifications — animated celestial observatory dome, twinkling night stars, Hanafi/Shafi’i, 16 cities + GPS, pre-prayer & due chimes
-3. Animated Digital Tasbih — sculptural jade bead dial, rolling digits, tap ripples, 12-spark golden cycle burst, auto-advance (33→33→34) & 7-day history
-4. Dedicated Student Study Hub — movable Exam Countdowns, Subjects & Syllabus tracker, Pomodoro/50-10 Timer, SM-2 Recall, Assignments, GPA Calculator & Formula Pinboard
-5. Sound Studio — 16 handcrafted offline notification chimes including Dawn Breeze, Celestial Harp, Soft Kalimba, Bamboo Wind Chime & Ocean Bell
-6. EchoChatbot & Deep Think (Ctrl+J) — streaming Gemini + offline Local Ollama with [[Note]] citations, Voice Note Studio & 16 reasoning templates
-7. EchoCanvas ↔ Block Studio embeds, Starter Vault Packs (BCS, MBBS, Freelancer, Founder), Graph Cleanup & deduped Weekly Review
-8. Offline Ed25519 Pro Keys, AES-GCM-256 + Duress PIN, LAN Peer Sync & live GitHub auto-updates with in-app changelog
+Recapping our core engine (still included, zero login):
+• Draggable Command Dashboard, 10-day Timeline, Celestial Prayer Times & Jade Tasbih, Student Study Hub, 16-Sound Studio
+• EchoChatbot (Ctrl+J) + Local Ollama, EchoCanvas, Block Studio, Smart Views, AES-GCM-256, Duress PIN, LAN Sync & Ed25519 Pro keys
+
+10 Brand-New Upgrades inside v${LATEST_RELEASE_VERSION}:
+1. 7 Living Animated Backgrounds (dual-theme, 60fps canvas & welcome picker)
+2. Auto Time-of-Day Solar Sync (Fajr → Aurora, Dhuhr → Ocean, Maghrib → Sunset, Isha → Starlight/Ember)
+3. Page Covers & 24 Custom Minimalist Icons for notes and folders
+4. Floating Glass Selection Toolbar with 1-click Q::A Flashcards
+5. Tactile Paper & Keystroke Sounds (Typewriter, Fountain Pen, Soft Thock)
+6. Resizable Split View with Note, PDF & Study Formula Sheet tabs
+7. Inline PDF & Lecture Annotator with color highlights & clip-to-note
+8. Zen Typewriter Auto-Hide Chrome & Scroll-Tracked Foldable Outline
+9. On This Day Journal Memories, Mood/Gratitude Stamp & 26-Week Activity Heatmap
+10. Smart Variable Templates ({{date}}, {{hijriDate}}, {{folder}}) & Always-On-Top Floating Sticky Note
 
 EchoFlow — Powered by Octesy`;
+
+export interface RecorderFormatInfo {
+  mimeType: string;
+  ext: 'mp4' | 'webm';
+  isMp4: boolean;
+  label: string;
+}
+
+/**
+ * Picks the highest-quality native container supported by the current browser.
+ * Prefers real H.264/AAC .MP4 (supported in modern Chrome, Edge, Electron & Safari).
+ */
+export function pickBestVideoRecorderFormat(includeAudio = true): RecorderFormatInfo {
+  if (typeof MediaRecorder === 'undefined') {
+    return { mimeType: 'video/mp4', ext: 'mp4', isMp4: true, label: 'MP4' };
+  }
+  const mp4Candidates = includeAudio
+    ? [
+        'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+        'video/mp4;codecs=avc1.4D4028,mp4a.40.2',
+        'video/mp4;codecs=avc1.640028,mp4a.40.2',
+        'video/mp4;codecs=avc1,mp4a.40.2',
+        'video/mp4;codecs=avc1',
+        'video/mp4',
+      ]
+    : [
+        'video/mp4;codecs=avc1.640028',
+        'video/mp4;codecs=avc1.4D4028',
+        'video/mp4;codecs=avc1.42E01E',
+        'video/mp4;codecs=avc1',
+        'video/mp4',
+      ];
+  for (const m of mp4Candidates) {
+    if (MediaRecorder.isTypeSupported(m)) {
+      return { mimeType: m, ext: 'mp4', isMp4: true, label: 'MP4 (H.264 HD)' };
+    }
+  }
+  const webmCandidates = includeAudio
+    ? ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9', 'video/webm']
+    : ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+  for (const m of webmCandidates) {
+    if (MediaRecorder.isTypeSupported(m)) {
+      return { mimeType: m, ext: 'webm', isMp4: false, label: 'WebM (VP9 HD)' };
+    }
+  }
+  return { mimeType: 'video/webm', ext: 'webm', isMp4: false, label: 'WebM' };
+}
 
 interface PaletteTokens {
   bg: string;
@@ -142,24 +242,24 @@ function getTokens(theme: CarouselTheme, accentHex: string): PaletteTokens {
   if (theme === 'light') {
     return {
       bg: '#F8F6F1',
-      bgBottom: '#ECE7DC',
+      bgBottom: '#EAE4D8',
       surface: '#FFFFFF',
       surfaceAlt: '#F2EFE8',
       border: 'rgba(17, 24, 39, 0.11)',
       text: '#14161A',
-      muted: '#5D6472',
+      muted: '#525A68',
       accent: accentHex,
       accentFg: '#FFFFFF',
     };
   }
   return {
-    bg: '#090B0F',
-    bgBottom: '#11151E',
-    surface: '#141923',
-    surfaceAlt: '#0E1219',
+    bg: '#090C12',
+    bgBottom: '#121826',
+    surface: '#151B28',
+    surfaceAlt: '#0E131D',
     border: 'rgba(255, 255, 255, 0.12)',
     text: '#F5F7FA',
-    muted: '#9CA5B4',
+    muted: '#9CA6B8',
     accent: accentHex,
     accentFg: '#111318',
   };
@@ -183,7 +283,7 @@ function roundRectPath(
   r: number
 ) {
   ctx.beginPath();
-  ctx.roundRect(x, y, w, h, r);
+  ctx.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2));
 }
 
 function wrapText(
@@ -225,7 +325,7 @@ function drawEchoLogo(ctx: CanvasRenderingContext2D, x: number, y: number, size:
   ctx.save();
   ctx.translate(9, 14);
   ctx.rotate((-10 * Math.PI) / 180);
-  ctx.fillStyle = 'rgba(79,134,232,0.75)';
+  ctx.fillStyle = 'rgba(79,134,232,0.78)';
   roundRectPath(ctx, -7, -7, 14, 14, 3);
   ctx.fill();
   ctx.restore();
@@ -233,7 +333,7 @@ function drawEchoLogo(ctx: CanvasRenderingContext2D, x: number, y: number, size:
   ctx.save();
   ctx.translate(13, 12);
   ctx.rotate((6 * Math.PI) / 180);
-  ctx.fillStyle = 'rgba(94,163,122,0.88)';
+  ctx.fillStyle = 'rgba(94,163,122,0.9)';
   roundRectPath(ctx, -7, -7, 14, 14, 3);
   ctx.fill();
   ctx.restore();
@@ -263,12 +363,12 @@ function drawSceneGraphic(
   ctx.stroke();
   ctx.clip();
 
-  // Subtle dot grid inside visual stage
-  ctx.fillStyle = hexToRgba(t.text, 0.08);
+  // Subtle dot grid
+  ctx.fillStyle = hexToRgba(t.text, 0.065);
   for (let gx = x + 32; gx < x + w; gx += 38) {
     for (let gy = y + 32; gy < y + h; gy += 38) {
       ctx.beginPath();
-      ctx.arc(gx, gy, 2, 0, Math.PI * 2);
+      ctx.arc(gx, gy, 1.8, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -277,293 +377,402 @@ function drawSceneGraphic(
   const cy = y + h / 2;
 
   if (slideIndex === 0) {
-    // Cover: orbital arcs + fanning folio cards + v3.5.0 stamp
-    ctx.strokeStyle = hexToRgba(t.accent, 0.38);
+    // Recap 1/2: Orbital ring + fanning folios + v4.0 stamp
+    ctx.strokeStyle = hexToRgba(t.accent, 0.42);
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(cx, cy, Math.min(w, h) * 0.36, phase * 1.2, phase * 1.2 + Math.PI * 1.3);
+    ctx.arc(cx, cy, Math.min(w, h) * 0.36, phase, phase + Math.PI * 1.35);
     ctx.stroke();
-
-    ctx.strokeStyle = hexToRgba('#4F86E8', 0.35);
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = hexToRgba('#4F86E8', 0.34);
     ctx.beginPath();
-    ctx.arc(cx, cy, Math.min(w, h) * 0.28, -phase * 1.5, -phase * 1.5 + Math.PI * 1.1);
+    ctx.arc(cx, cy, Math.min(w, h) * 0.27, -phase * 1.3, -phase * 1.3 + Math.PI * 1.15);
     ctx.stroke();
-
-    const cards = [
-      { c: '#E06C75', r: -0.34, dx: -115, dy: 28 },
-      { c: '#9B7BF7', r: -0.17, dx: -58, dy: 10 },
-      { c: '#5EA37A', r: 0.17, dx: 58, dy: 10 },
-      { c: '#4F86E8', r: 0.34, dx: 115, dy: 28 },
-      { c: '#E5A235', r: 0, dx: 0, dy: -16 + Math.sin(phase * 2) * 8 },
-    ];
-    for (const card of cards) {
-      ctx.save();
-      ctx.translate(cx + card.dx, cy + card.dy);
-      ctx.rotate(card.r);
-      ctx.fillStyle = card.c;
-      roundRectPath(ctx, -64, -84, 128, 168, 22);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.restore();
-    }
-    ctx.fillStyle = '#0D1015';
-    ctx.font = '800 28px ui-monospace, monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText('v3.5', cx, cy - 6 + Math.sin(phase * 2) * 8);
-    ctx.textAlign = 'left';
-  } else if (slideIndex === 1) {
-    // EchoChatbot & Deep Think streaming bubbles + citation pills
-    const bx = x + 64;
-    const bw = w - 128;
-    // Engine bar
-    roundRectPath(ctx, bx, y + 48, bw, 54, 16);
-    ctx.fillStyle = t.surface;
-    ctx.fill();
-    ctx.strokeStyle = hexToRgba('#4F86E8', 0.55);
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.fillStyle = '#4F86E8';
-    ctx.font = '700 22px system-ui, sans-serif';
-    ctx.fillText('Gemini Cloud  ·  Local Ollama (127.0.0.1)', bx + 26, y + 83);
-
-    // User message
-    roundRectPath(ctx, bx + bw * 0.28, y + 128, bw * 0.72, 68, 18);
-    ctx.fillStyle = hexToRgba(t.accent, 0.2);
-    ctx.fill();
-    ctx.fillStyle = t.text;
-    ctx.font = '600 23px system-ui, sans-serif';
-    ctx.fillText('Summarize my exam notes in বাংলা', bx + bw * 0.28 + 24, y + 170);
-
-    // Streaming AI reply with [[Citation]]
-    roundRectPath(ctx, bx, y + 220, bw * 0.88, 150, 20);
-    ctx.fillStyle = t.surface;
-    ctx.fill();
-    ctx.strokeStyle = t.border;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.fillStyle = t.text;
-    ctx.font = '600 22px system-ui, sans-serif';
-    ctx.fillText('Here are the 3 key takeaways from', bx + 26, y + 264);
-    ctx.fillStyle = '#4F86E8';
-    ctx.fillText('[[BCS Economics]] & [[Macro Notes]]', bx + 26, y + 300);
-
-    // Action chips
-    ['Insert', 'Task', 'Flashcards', 'Save'].forEach((act, idx) => {
-      const px = bx + 26 + idx * 138;
-      roundRectPath(ctx, px, y + 322, 122, 34, 10);
-      ctx.fillStyle = hexToRgba('#4F86E8', 0.16);
-      ctx.fill();
-      ctx.fillStyle = '#4F86E8';
-      ctx.font = '700 18px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(act, px + 61, y + 345);
-    });
-    ctx.textAlign = 'left';
-  } else if (slideIndex === 2) {
-    // Daily Brief cards + animated Voice waveform
-    const bx = x + 64;
-    const bw = w - 128;
-    const metrics = [
-      ['Tasks Due', '4', '#F59E0B'],
-      ['Flashcards', '12', '#3CA6A6'],
-      ['Habits', '3/4', '#5EA37A'],
-    ];
-    const mw = (bw - 32) / 3;
-    metrics.forEach(([label, val, col], idx) => {
-      const mx = bx + idx * (mw + 16);
-      roundRectPath(ctx, mx, y + 54, mw, 134, 20);
+    const pills = [
+      ['EchoCanvas', '#E5A235', -220, -110],
+      ['Block Studio', '#38BDF8', 210, -100],
+      ['EchoChatbot', '#8B5CF6', -215, 110],
+      ['AES-GCM-256', '#10B981', 210, 115],
+    ] as const;
+    pills.forEach(([txt, col, dx, dy], i) => {
+      const py = cy + dy + Math.sin(phase * 2 + i) * 6;
+      roundRectPath(ctx, cx + dx - 110, py - 26, 220, 52, 16);
       ctx.fillStyle = t.surface;
       ctx.fill();
-      ctx.strokeStyle = hexToRgba(col, 0.55);
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.fillStyle = col;
-      ctx.font = '800 44px system-ui, sans-serif';
-      ctx.fillText(val, mx + 24, y + 118);
-      ctx.fillStyle = t.muted;
-      ctx.font = '600 21px system-ui, sans-serif';
-      ctx.fillText(label, mx + 24, y + 160);
-    });
-
-    // Voice waveform box
-    roundRectPath(ctx, bx, y + 218, bw, 152, 22);
-    ctx.fillStyle = t.surface;
-    ctx.fill();
-    ctx.strokeStyle = t.border;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    const barCount = 26;
-    const gap = 8;
-    const barW = (bw - 96 - (barCount - 1) * gap) / barCount;
-    for (let i = 0; i < barCount; i += 1) {
-      const bh = 22 + Math.abs(Math.sin(i * 0.55 + phase * 3)) * 68;
-      ctx.fillStyle = i % 3 === 0 ? '#E5A235' : '#F59E0B';
-      roundRectPath(ctx, bx + 48 + i * (barW + gap), y + 294 - bh / 2, barW, bh, 5);
-      ctx.fill();
-    }
-    ctx.fillStyle = t.muted;
-    ctx.font = '600 20px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('Voice Note → Transcript → Flashcards & Tasks', cx, y + 356);
-    ctx.textAlign = 'left';
-  } else if (slideIndex === 3) {
-    // Starter Packs (left) + Graph Cleanup clusters (right)
-    const lx = x + 64;
-    const packs = ['BCS & Univ', 'MBBS Vault', 'Freelancer OS', 'Founder Kit'];
-    const pColors = ['#E5A235', '#E06C75', '#4F86E8', '#5EA37A'];
-    packs.forEach((p, idx) => {
-      const py = y + 58 + idx * 78;
-      roundRectPath(ctx, lx, py, w * 0.41, 60, 16);
-      ctx.fillStyle = t.surface;
-      ctx.fill();
-      ctx.strokeStyle = pColors[idx];
+      ctx.strokeStyle = col;
       ctx.lineWidth = 2.5;
       ctx.stroke();
       ctx.fillStyle = t.text;
       ctx.font = '700 22px system-ui, sans-serif';
-      ctx.fillText(`✦ ${p}`, lx + 24, py + 38);
+      ctx.textAlign = 'center';
+      ctx.fillText(txt, cx + dx, py + 8);
     });
-
-    // Connected graph nodes with dashed suggested backlink
-    const nodes = [
-      { nx: x + w * 0.66, ny: y + h * 0.3, r: 28, c: '#9B7BF7', lbl: 'Core' },
-      { nx: x + w * 0.83, ny: y + h * 0.24, r: 20, c: '#4F86E8', lbl: '' },
-      { nx: x + w * 0.78, ny: y + h * 0.56, r: 22, c: '#5EA37A', lbl: '' },
-      { nx: x + w * 0.6, ny: y + h * 0.72, r: 24, c: '#E06C75', lbl: 'Orphan' },
-    ];
-    ctx.strokeStyle = hexToRgba('#9B7BF7', 0.65);
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(nodes[0].nx, nodes[0].ny);
-    ctx.lineTo(nodes[1].nx, nodes[1].ny);
-    ctx.moveTo(nodes[0].nx, nodes[0].ny);
-    ctx.lineTo(nodes[2].nx, nodes[2].ny);
-    ctx.stroke();
-
-    ctx.strokeStyle = '#E5A235';
-    ctx.setLineDash([8, 8]);
-    ctx.beginPath();
-    ctx.moveTo(nodes[0].nx, nodes[0].ny);
-    ctx.lineTo(nodes[3].nx, nodes[3].ny);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    nodes.forEach((n) => {
-      ctx.fillStyle = n.c;
-      ctx.beginPath();
-      ctx.arc(n.nx, n.ny + Math.sin(phase * 2 + n.nx) * 4, n.r, 0, Math.PI * 2);
-      ctx.fill();
-    });
+    const dyCenter = Math.sin(phase * 2) * 8;
+    roundRectPath(ctx, cx - 84, cy - 102 + dyCenter, 168, 204, 24);
     ctx.fillStyle = '#E5A235';
-    ctx.font = '700 20px system-ui, sans-serif';
+    ctx.fill();
+    ctx.fillStyle = '#0D1015';
+    ctx.font = '800 36px ui-monospace, monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('Suggested [[Link]] →', x + w * 0.73, y + h - 42);
+    ctx.fillText('v4.0', cx, cy + 10 + dyCenter);
     ctx.textAlign = 'left';
-  } else if (slideIndex === 4) {
-    // EchoCanvas embedded inside Block Studio + Ship v3.5.0 node
-    const n1 = { x: x + w * 0.11, y: y + h * 0.16, w: 240, h: 136, c: '#E5A235', label: 'Idea Cluster' };
-    const n2 = { x: x + w * 0.55, y: y + h * 0.24, w: 250, h: 140, c: '#3CA6A6', label: 'Block Embed' };
-    const n3 = { x: x + w * 0.28, y: y + h * 0.58, w: 270, h: 108, c: '#5EA37A', label: '☑ Ship v3.5.0' };
-
-    ctx.strokeStyle = t.accent;
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(n1.x + n1.w, n1.y + n1.h / 2);
-    ctx.lineTo(n2.x, n2.y + n2.h / 2);
-    ctx.moveTo(n1.x + n1.w / 2, n1.y + n1.h);
-    ctx.lineTo(n3.x + n3.w / 2, n3.y);
-    ctx.stroke();
-
-    for (const n of [n1, n2, n3]) {
-      const dy = Math.sin(phase * 2 + n.x) * 4;
+  } else if (slideIndex === 1) {
+    // Recap 2/2: 4 vibrant KPI studio cards
+    const cards = [
+      ['Bento Dashboard', 'Drag & 10-Day Timeline', '#E5A235'],
+      ['Prayer & Tasbih', 'Celestial Dome + Dial', '#10B981'],
+      ['Study Hub', 'Exams · GPA · Formulas', '#8B5CF6'],
+      ['16-Sound Studio', 'Dawn Breeze · Kalimba', '#06B6D4'],
+    ] as const;
+    const gap = 22;
+    const cw = (w - 112 - gap) / 2;
+    const ch = (h - 112 - gap) / 2;
+    cards.forEach(([title, sub, col], i) => {
+      const colIdx = i % 2;
+      const rowIdx = Math.floor(i / 2);
+      const bx = x + 56 + colIdx * (cw + gap);
+      const by = y + 56 + rowIdx * (ch + gap) + Math.sin(phase * 2 + i) * 4;
+      roundRectPath(ctx, bx, by, cw, ch, 24);
       ctx.fillStyle = t.surface;
-      roundRectPath(ctx, n.x, n.y + dy, n.w, n.h, 20);
       ctx.fill();
-      ctx.strokeStyle = n.c;
+      ctx.strokeStyle = col;
       ctx.lineWidth = 3;
       ctx.stroke();
-      ctx.fillStyle = t.text;
-      ctx.font = '700 25px system-ui, sans-serif';
-      ctx.fillText(n.label, n.x + 24, n.y + 58 + dy);
-      ctx.fillStyle = t.muted;
-      ctx.fillRect(n.x + 24, n.y + 82 + dy, n.w - 64, 8);
-      ctx.fillRect(n.x + 24, n.y + 100 + dy, n.w - 110, 8);
-    }
-  } else if (slideIndex === 5) {
-    // Smart Views + Deduped Weekly Review ring
-    const ringX = x + w * 0.27;
-    const ringY = cy;
-    ctx.strokeStyle = hexToRgba(t.text, 0.12);
-    ctx.lineWidth = 22;
-    ctx.beginPath();
-    ctx.arc(ringX, ringY, 108, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.strokeStyle = '#5EA37A';
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.arc(ringX, ringY, 108, -Math.PI / 2, -Math.PI / 2 + Math.PI * 1.82);
-    ctx.stroke();
-    ctx.fillStyle = t.text;
-    ctx.font = '800 52px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('96%', ringX, ringY + 18);
-    ctx.textAlign = 'left';
-
-    const rx = x + w * 0.51;
-    ['dateRange: Last 7d', 'regex: ^BCS|MBBS', '📌 Pinned Chip', '✓ Deduped Threads'].forEach((pill, idx) => {
-      const py = y + 82 + idx * 78;
-      ctx.fillStyle = idx === 3 ? hexToRgba('#5EA37A', 0.22) : t.surface;
-      roundRectPath(ctx, rx, py, w * 0.41, 58, 16);
+      ctx.fillStyle = col;
+      roundRectPath(ctx, bx + 26, by + 28, 44, 10, 5);
       ctx.fill();
-      ctx.strokeStyle = idx === 3 ? '#5EA37A' : t.border;
+      ctx.fillStyle = t.text;
+      ctx.font = '800 28px system-ui, sans-serif';
+      ctx.fillText(title, bx + 26, by + ch * 0.56);
+      ctx.fillStyle = t.muted;
+      ctx.font = '600 20px system-ui, sans-serif';
+      ctx.fillText(sub, bx + 26, by + ch * 0.78);
+    });
+  } else if (slideIndex === 2) {
+    // 7 Living Animated Backgrounds swatches
+    const swatches = [
+      ['Aurora Dawn', '#1E3A5F', '#2DD4BF'],
+      ['Ocean Silk', '#0C4A6E', '#38BDF8'],
+      ['Botanical', '#064E3B', '#34D399'],
+      ['Sunset', '#7C2D12', '#FB923C'],
+      ['Starlight', '#1E1B4B', '#A78BFA'],
+      ['Study Ember', '#451A03', '#F59E0B'],
+      ['Paper Glow', '#475569', '#E2E8F0'],
+    ] as const;
+    const sw = (w - 112 - 24 * 2) / 3;
+    const sh = (h - 140) / 3;
+    swatches.forEach(([name, c1, c2], i) => {
+      const colIdx = i < 6 ? i % 3 : 1;
+      const rowIdx = Math.floor(i / 3);
+      const bx = x + 56 + colIdx * (sw + 24);
+      const by = y + 48 + rowIdx * (sh + 22);
+      const g = ctx.createLinearGradient(bx, by, bx + sw, by + sh);
+      g.addColorStop(0, c1);
+      g.addColorStop(1, c2);
+      roundRectPath(ctx, bx, by, sw, sh, 20);
+      ctx.fillStyle = g;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
       ctx.lineWidth = 2;
       ctx.stroke();
-      ctx.fillStyle = idx === 3 ? '#5EA37A' : t.text;
-      ctx.font = '600 23px system-ui, sans-serif';
-      ctx.fillText(pill, rx + 24, py + 38);
+      // drifting orb
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.beginPath();
+      ctx.arc(bx + sw * (0.5 + Math.sin(phase * 2 + i) * 0.25), by + sh * 0.35, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '700 20px system-ui, sans-serif';
+      ctx.fillText(name, bx + 18, by + sh - 18);
     });
+  } else if (slideIndex === 3) {
+    // Solar Background Sync arc
+    const r = Math.min(w * 0.36, h * 0.56);
+    const arcY = cy + r * 0.38;
+    ctx.strokeStyle = hexToRgba(t.text, 0.16);
+    ctx.lineWidth = 5;
+    ctx.setLineDash([12, 10]);
+    ctx.beginPath();
+    ctx.arc(cx, arcY, r, Math.PI, 0);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const prog = (Math.sin(phase) * 0.5 + 0.5) * 0.85 + 0.08;
+    ctx.strokeStyle = '#F59E0B';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(cx, arcY, r, Math.PI, Math.PI + Math.PI * prog);
+    ctx.stroke();
+    const ang = Math.PI + Math.PI * prog;
+    const sx = cx + Math.cos(ang) * r;
+    const sy = arcY + Math.sin(ang) * r;
+    const sg = ctx.createRadialGradient(sx, sy, 4, sx, sy, 44);
+    sg.addColorStop(0, '#FDE68A');
+    sg.addColorStop(1, 'transparent');
+    ctx.fillStyle = sg;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 44, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#F59E0B';
+    ctx.beginPath();
+    ctx.arc(sx, sy, 16, 0, Math.PI * 2);
+    ctx.fill();
+    const labels = [
+      ['Fajr', 'Aurora Dawn', -r * 0.92, 56],
+      ['Dhuhr', 'Ocean Silk', 0, -r - 28],
+      ['Maghrib', 'Sunset', r * 0.92, 56],
+    ] as const;
+    ctx.textAlign = 'center';
+    labels.forEach(([p, bg, dx, dy]) => {
+      ctx.fillStyle = t.text;
+      ctx.font = '800 22px system-ui, sans-serif';
+      ctx.fillText(p, cx + dx, arcY + dy);
+      ctx.fillStyle = t.muted;
+      ctx.font = '600 18px system-ui, sans-serif';
+      ctx.fillText(bg, cx + dx, arcY + dy + 24);
+    });
+    ctx.textAlign = 'left';
+  } else if (slideIndex === 4) {
+    // Magazine Page Cover + Icon card mockup
+    const mx = x + 72;
+    const mw = w - 144;
+    const my = y + 48;
+    const mh = h - 96;
+    roundRectPath(ctx, mx, my, mw, mh, 26);
+    ctx.fillStyle = t.surface;
+    ctx.fill();
+    ctx.strokeStyle = t.border;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.save();
+    roundRectPath(ctx, mx, my, mw, mh * 0.44, 26);
+    ctx.clip();
+    const bgGrad = ctx.createLinearGradient(mx, my, mx + mw, my + mh * 0.44);
+    bgGrad.addColorStop(0, '#831843');
+    bgGrad.addColorStop(0.55, '#EC4899');
+    bgGrad.addColorStop(1, '#F59E0B');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(mx, my, mw, mh * 0.44);
+    ctx.restore();
+    // Floating icon badge
+    roundRectPath(ctx, mx + 36, my + mh * 0.44 - 40, 80, 80, 22);
+    ctx.fillStyle = t.surface;
+    ctx.fill();
+    ctx.strokeStyle = '#EC4899';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = '#EC4899';
+    ctx.font = '800 34px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('✦', mx + 76, my + mh * 0.44 + 12);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = t.text;
+    ctx.font = '800 32px system-ui, sans-serif';
+    ctx.fillText('Architecture Notes', mx + 36, my + mh * 0.68);
+    ctx.fillStyle = t.muted;
+    ctx.font = '500 21px system-ui, sans-serif';
+    ctx.fillText('12 curated covers · Custom URL · 24 minimal icons', mx + 36, my + mh * 0.8);
+  } else if (slideIndex === 5) {
+    // Floating Glass Selection Toolbar
+    ctx.fillStyle = hexToRgba(t.text, 0.25);
+    ctx.font = '500 26px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Select any sentence inside your note to', cx, cy - 30);
+    roundRectPath(ctx, cx - 230, cy - 4, 460, 48, 12);
+    ctx.fillStyle = hexToRgba('#8B5CF6', 0.28);
+    ctx.fill();
+    ctx.fillStyle = t.text;
+    ctx.font = '700 26px system-ui, sans-serif';
+    ctx.fillText('turn key ideas into flashcards.', cx, cy + 28);
+    // Floating bar above
+    const barY = cy - 118 + Math.sin(phase * 2) * 5;
+    roundRectPath(ctx, cx - 320, barY, 640, 74, 22);
+    ctx.fillStyle = t.surface;
+    ctx.fill();
+    ctx.strokeStyle = '#8B5CF6';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    const btns = ['B', 'I', 'U', '●', '●', 'To-Do', '[[Link]]', 'Card'] as const;
+    btns.forEach((b, i) => {
+      const bx = cx - 285 + i * 78;
+      if (b === '●') {
+        ctx.fillStyle = i === 3 ? '#FCD34D' : '#6EE7B7';
+        ctx.beginPath();
+        ctx.arc(bx + 20, barY + 37, 13, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (b === 'Card') {
+        roundRectPath(ctx, bx - 6, barY + 17, 74, 40, 12);
+        ctx.fillStyle = hexToRgba('#10B981', 0.22);
+        ctx.fill();
+        ctx.fillStyle = '#10B981';
+        ctx.font = '800 20px system-ui, sans-serif';
+        ctx.fillText(b, bx + 31, barY + 44);
+      } else {
+        ctx.fillStyle = t.text;
+        ctx.font = '700 21px system-ui, sans-serif';
+        ctx.fillText(b, bx + 20, barY + 44);
+      }
+    });
+    ctx.textAlign = 'left';
   } else if (slideIndex === 6) {
-    // 53-week Annual Habit Mosaic + Quiet Hours badge
-    const cols = 22;
-    const rows = 7;
-    const cell = Math.min(28, Math.floor((w - 140) / cols) - 6);
+    // Tactile Paper & Keystroke waveform
+    const modes = ['Typewriter', 'Fountain Pen', 'Soft Thock'];
+    modes.forEach((m, i) => {
+      const px = x + 64 + i * ((w - 128 - 24) / 3 + 12);
+      const pw = (w - 128 - 24) / 3;
+      roundRectPath(ctx, px, y + 58, pw, 62, 16);
+      ctx.fillStyle = i === 0 ? hexToRgba('#D97706', 0.22) : t.surface;
+      ctx.fill();
+      ctx.strokeStyle = i === 0 ? '#D97706' : t.border;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.fillStyle = i === 0 ? '#D97706' : t.text;
+      ctx.font = '700 21px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(m, px + pw / 2, y + 96);
+    });
+    const barCount = 24;
     const gap = 8;
+    const barW = (w - 160 - (barCount - 1) * gap) / barCount;
+    for (let i = 0; i < barCount; i += 1) {
+      const bh = 22 + Math.abs(Math.sin(i * 0.65 + phase * 3.2)) * 96;
+      ctx.fillStyle = i % 4 === 0 ? '#F59E0B' : '#D97706';
+      roundRectPath(ctx, x + 80 + i * (barW + gap), cy + 56 - bh / 2, barW, bh, 5);
+      ctx.fill();
+    }
+    ctx.fillStyle = t.muted;
+    ctx.font = '600 21px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('100% Offline Web Audio Synthesis · Zero Audio Files', cx, y + h - 48);
+    ctx.textAlign = 'left';
+  } else if (slideIndex === 7) {
+    // Resizable Split View
+    const lx = x + 56;
+    const lw = (w - 128) * (0.46 + Math.sin(phase) * 0.04);
+    const rx = lx + lw + 18;
+    const rw = w - 112 - lw - 18;
+    roundRectPath(ctx, lx, y + 54, lw, h - 108, 22);
+    ctx.fillStyle = t.surface;
+    ctx.fill();
+    ctx.strokeStyle = '#4F86E8';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.fillStyle = '#4F86E8';
+    ctx.font = '700 20px system-ui, sans-serif';
+    ctx.fillText('Note  |  PDF  |  Formulas', lx + 24, y + 98);
+    ctx.fillStyle = t.text;
+    ctx.font = '700 24px ui-monospace, monospace';
+    ctx.fillText('E = mc²', lx + 24, y + 170);
+    ctx.fillText('F = ma', lx + 24, y + 220);
+    ctx.fillText('PV = nRT', lx + 24, y + 270);
+    // Resize handle
+    roundRectPath(ctx, lx + lw + 5, cy - 54, 8, 108, 4);
+    ctx.fillStyle = '#4F86E8';
+    ctx.fill();
+    // Active editor pane
+    roundRectPath(ctx, rx, y + 54, rw, h - 108, 22);
+    ctx.fillStyle = t.surface;
+    ctx.fill();
+    ctx.strokeStyle = t.border;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = t.text;
+    ctx.font = '800 26px system-ui, sans-serif';
+    ctx.fillText('Physics Lecture', rx + 26, y + 104);
+    ctx.fillStyle = hexToRgba(t.text, 0.3);
+    for (let i = 0; i < 4; i += 1) {
+      roundRectPath(ctx, rx + 26, y + 148 + i * 36, rw - 52 - (i % 2) * 58, 12, 6);
+      ctx.fill();
+    }
+  } else if (slideIndex === 8) {
+    // PDF Annotator
+    const px = x + 64;
+    const pw = w * 0.44;
+    roundRectPath(ctx, px, y + 48, pw, h - 96, 20);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.fillStyle = '#0F172A';
+    ctx.font = '800 22px system-ui, sans-serif';
+    ctx.fillText('Lecture_04.pdf · p.7', px + 24, y + 96);
+    const hlColors = ['#FCD34D', '#6EE7B7', '#FDA4AF', '#7DD3FC'];
+    hlColors.forEach((c, i) => {
+      ctx.fillStyle = c;
+      roundRectPath(ctx, px + 24, y + 132 + i * 52, pw - 48, 26, 6);
+      ctx.fill();
+    });
+    const ax = px + pw + 26;
+    const aw = w - 128 - pw - 26;
+    ['"Key theorem proof..."', 'Margin note saved', '→ Clip to Flashcard'].forEach((line, i) => {
+      const ly = y + 66 + i * 96;
+      roundRectPath(ctx, ax, ly, aw, 74, 18);
+      ctx.fillStyle = t.surface;
+      ctx.fill();
+      ctx.strokeStyle = i === 2 ? '#06B6D4' : hlColors[i];
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.fillStyle = i === 2 ? '#06B6D4' : t.text;
+      ctx.font = '700 20px system-ui, sans-serif';
+      ctx.fillText(line, ax + 22, ly + 44);
+    });
+  } else if (slideIndex === 9) {
+    // Zen Typewriter + Scroll Outline
+    const lines = [
+      { txt: 'Previous context dims softly out of focus…', active: false },
+      { txt: 'Only your current thought stays razor bright.', active: true },
+      { txt: 'Toolbars fade until you move the mouse.', active: false },
+    ];
+    lines.forEach((l, i) => {
+      ctx.globalAlpha = l.active ? 1 : 0.28;
+      ctx.fillStyle = t.text;
+      ctx.font = l.active ? '800 28px system-ui, sans-serif' : '500 24px system-ui, sans-serif';
+      ctx.fillText(l.txt, x + 56, cy - 66 + i * 68);
+    });
+    ctx.globalAlpha = 1;
+    // Right outline rail
+    const ox = x + w - 210;
+    roundRectPath(ctx, ox, y + 64, 154, h - 128, 18);
+    ctx.fillStyle = t.surface;
+    ctx.fill();
+    ctx.strokeStyle = t.border;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ['▾ Intro', '▾ Thesis', '▸ Proof', '▾ Summary'].forEach((hText, i) => {
+      ctx.fillStyle = i === 1 ? '#6366F1' : t.muted;
+      ctx.font = i === 1 ? '800 20px system-ui, sans-serif' : '600 19px system-ui, sans-serif';
+      ctx.fillText(hText, ox + 22, y + 122 + i * 54);
+    });
+  } else if (slideIndex === 10) {
+    // 26-week Activity Heatmap + Mood Stamp
+    const cols = 20;
+    const rows = 7;
+    const cell = Math.min(26, Math.floor((w - 140) / cols) - 6);
+    const gap = 7;
     const totalW = cols * (cell + gap) - gap;
-    const totalH = rows * (cell + gap) - gap;
     const sx = cx - totalW / 2;
-    const sy = cy - totalH / 2 - 20;
-
+    const sy = y + 66;
+    const pal = [hexToRgba(t.text, 0.08), '#FDE68A88', '#F59E0BCC', '#10B981AA', '#22C55E'];
     for (let c = 0; c < cols; c += 1) {
       for (let r = 0; r < rows; r += 1) {
-        const wave = Math.sin(c * 0.55 + r * 0.4 + phase * 3);
-        const isFreeze = c === 13 && r === 2;
-        ctx.fillStyle = isFreeze
-          ? '#60A5FA'
-          : wave > 0.35
-            ? '#E06C75'
-            : wave > -0.15
-              ? hexToRgba('#E06C75', 0.55)
-              : wave > -0.55
-                ? hexToRgba('#E06C75', 0.24)
-                : hexToRgba(t.text, 0.08);
+        const wave = Math.sin(c * 0.6 + r * 0.45 + phase * 2.5);
+        const idx = wave > 0.55 ? 4 : wave > 0.2 ? 3 : wave > -0.1 ? 2 : wave > -0.45 ? 1 : 0;
+        ctx.fillStyle = pal[idx];
         roundRectPath(ctx, sx + c * (cell + gap), sy + r * (cell + gap), cell, cell, 6);
         ctx.fill();
       }
     }
+    roundRectPath(ctx, x + 64, y + h - 122, w - 128, 76, 20);
+    ctx.fillStyle = t.surface;
+    ctx.fill();
+    ctx.strokeStyle = '#22C55E';
+    ctx.lineWidth = 2;
+    ctx.stroke();
     ctx.fillStyle = t.text;
-    ctx.font = '700 25px system-ui, sans-serif';
+    ctx.font = '700 22px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('Quiet Hours DND  ·  ❄ Freeze Tokens  ·  Cloze SM-2', cx, sy + totalH + 64);
+    ctx.fillText('On This Day · Peaceful Mood · Grateful for calm focus', cx, y + h - 77);
     ctx.textAlign = 'left';
   } else {
-    // Slide 7: Ed25519 Offline License Key + Auto-Update Changelog + Android Upcoming
+    // Slide 11: Smart Variables + Floating Sticky Note + CTA
     const bx = x + 64;
     const bw = w - 128;
-    roundRectPath(ctx, bx, y + 66, bw, 118, 22);
+    roundRectPath(ctx, bx, y + 58, bw, 114, 22);
     ctx.fillStyle = t.surface;
     ctx.fill();
     ctx.strokeStyle = '#E5A235';
@@ -571,35 +780,26 @@ function drawSceneGraphic(
     ctx.stroke();
     ctx.fillStyle = '#E5A235';
     ctx.font = '800 24px ui-monospace, monospace';
-    ctx.fillText('EFP1.ED25519.VERIFIED ✓', bx + 28, y + 116);
+    ctx.fillText('{{date}} · {{hijriDate}} · {{folder}}', bx + 28, y + 108);
     ctx.fillStyle = t.muted;
     ctx.font = '600 20px system-ui, sans-serif';
-    ctx.fillText('Zero-login offline license · bKash / Nagad / Rocket / Card', bx + 28, y + 156);
+    ctx.fillText('Cornell Notes · Lab Reports · Book Summaries · Auto-Filled', bx + 28, y + 148);
 
-    const badges = [
-      ['AES-GCM-256', '#5EA37A'],
-      ['In-App Changelog', '#4F86E8'],
-      ['Android: Upcoming', '#9B7BF7'],
-    ];
-    const gap = 18;
-    const chipW = (bw - gap * 2) / 3;
-    badges.forEach(([txt, col], idx) => {
-      const px = bx + idx * (chipW + gap);
-      roundRectPath(ctx, px, y + 220, chipW, 74, 18);
-      ctx.fillStyle = hexToRgba(col, 0.16);
-      ctx.fill();
-      ctx.strokeStyle = col;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.fillStyle = t.text;
-      ctx.font = '700 21px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(txt, px + chipW / 2, y + 265);
-    });
+    // Floating sticky preview
+    const sy = y + 206 + Math.sin(phase * 2) * 5;
+    roundRectPath(ctx, cx - 190, sy, 380, 128, 22);
+    ctx.fillStyle = hexToRgba('#FEF08A', 0.16);
+    ctx.fill();
+    ctx.strokeStyle = '#F59E0B';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.fillStyle = t.text;
+    ctx.font = '700 22px system-ui, sans-serif';
     ctx.textAlign = 'center';
+    ctx.fillText('Always-On-Top Sticky Note', cx, sy + 52);
     ctx.fillStyle = t.muted;
-    ctx.font = '600 20px system-ui, sans-serif';
-    ctx.fillText('EchoFlow v3.5.0 · FFmpeg MP4 Helper · Powered by Octesy', cx, y + h - 42);
+    ctx.font = '600 19px system-ui, sans-serif';
+    ctx.fillText('EchoFlow v4.0.0 · Powered by Octesy', cx, sy + 92);
     ctx.textAlign = 'left';
   }
 
@@ -623,21 +823,26 @@ export function renderCarouselSlideToCanvas(
   const meta = LATEST_RELEASE_SLIDES[slideIndex] ?? LATEST_RELEASE_SLIDES[0];
   const t = getTokens(theme, meta.accentHex);
 
-  // Background gradient
   const grad = ctx.createLinearGradient(0, 0, 0, height);
   grad.addColorStop(0, t.bg);
   grad.addColorStop(1, t.bgBottom);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, width, height);
 
-  // Radial aurora glow
-  const glow = ctx.createRadialGradient(width * 0.78, height * 0.16, 40, width * 0.78, height * 0.16, 620);
+  const glow = ctx.createRadialGradient(
+    width * 0.78,
+    height * 0.16,
+    40,
+    width * 0.78,
+    height * 0.16,
+    620
+  );
   glow.addColorStop(0, hexToRgba(t.accent, theme === 'dark' ? 0.28 : 0.18));
   glow.addColorStop(1, 'transparent');
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, width, height);
 
-  // Top Header
+  // Header
   drawEchoLogo(ctx, 72, 66, 48, t.accent);
   ctx.fillStyle = t.text;
   ctx.font = '800 32px system-ui, sans-serif';
@@ -647,43 +852,67 @@ export function renderCarouselSlideToCanvas(
   ctx.fillText(`v${LATEST_RELEASE_VERSION}`, 296, 97);
 
   ctx.fillStyle = hexToRgba(t.accent, 0.16);
-  roundRectPath(ctx, width - 290, 68, 218, 48, 24);
+  roundRectPath(ctx, width - 310, 68, 238, 48, 24);
   ctx.fill();
   ctx.fillStyle = t.accent;
   ctx.font = '700 20px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText(
     `${String(slideIndex + 1).padStart(2, '0')} / ${String(LATEST_RELEASE_SLIDES.length).padStart(2, '0')} · ${meta.tag.split(' ')[0]}`,
-    width - 181,
+    width - 191,
     99
   );
   ctx.textAlign = 'left';
 
-  // Main Headline + Subtitle (generous maxLines so no words clip)
+  // Headline + Subtitle
   ctx.fillStyle = t.text;
-  ctx.font = format === 'portrait' ? '800 60px system-ui, sans-serif' : '800 48px system-ui, sans-serif';
-  const afterTitle = wrapText(ctx, meta.title, 72, format === 'portrait' ? 215 : 192, width - 144, format === 'portrait' ? 70 : 56, 2);
+  ctx.font = format === 'portrait' ? '800 58px system-ui, sans-serif' : '800 46px system-ui, sans-serif';
+  const afterTitle = wrapText(
+    ctx,
+    meta.title,
+    72,
+    format === 'portrait' ? 215 : 192,
+    width - 144,
+    format === 'portrait' ? 68 : 54,
+    2
+  );
 
   ctx.fillStyle = t.muted;
-  ctx.font = format === 'portrait' ? '500 29px system-ui, sans-serif' : '500 24px system-ui, sans-serif';
-  const afterSub = wrapText(ctx, meta.subtitle, 72, afterTitle + 18, width - 144, format === 'portrait' ? 40 : 34, 4);
+  ctx.font = format === 'portrait' ? '500 28px system-ui, sans-serif' : '500 23px system-ui, sans-serif';
+  const afterSub = wrapText(
+    ctx,
+    meta.subtitle,
+    72,
+    afterTitle + 18,
+    width - 144,
+    format === 'portrait' ? 39 : 32,
+    4
+  );
 
-  // Center Motion-Graphic Stage
-  const stageTop = afterSub + 30;
+  const stageTop = afterSub + 28;
   const stageBottom = height - 156;
-  drawSceneGraphic(ctx, slideIndex, 72, stageTop, width - 144, Math.max(300, stageBottom - stageTop), t, phase);
+  drawSceneGraphic(
+    ctx,
+    slideIndex,
+    72,
+    stageTop,
+    width - 144,
+    Math.max(300, stageBottom - stageTop),
+    t,
+    phase
+  );
 
-  // Bottom Highlights Footer
+  // Footer chips
   let px = 72;
-  ctx.font = '700 22px system-ui, sans-serif';
+  ctx.font = '700 21px system-ui, sans-serif';
   for (const h of meta.highlights) {
-    const pw = ctx.measureText(h).width + 44;
+    const pw = ctx.measureText(h).width + 42;
     ctx.fillStyle = hexToRgba(t.accent, 0.14);
     roundRectPath(ctx, px, height - 110, pw, 48, 24);
     ctx.fill();
     ctx.fillStyle = t.text;
-    ctx.fillText(h, px + 22, height - 78);
-    px += pw + 16;
+    ctx.fillText(h, px + 21, height - 78);
+    px += pw + 14;
   }
 
   ctx.fillStyle = t.muted;
@@ -710,7 +939,7 @@ function triggerBlobDownload(blob: Blob, filename: string): void {
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  window.setTimeout(() => URL.revokeObjectURL(url), 1200);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1800);
 }
 
 export async function downloadSingleCarouselSlide(
@@ -767,17 +996,20 @@ export async function downloadCarouselPdf(
     doc.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, width, height);
   });
 
-  doc.save(`EchoFlow-v${LATEST_RELEASE_VERSION}-Carousel-${LATEST_RELEASE_SLIDES.length}-Pages-${format}.pdf`);
+  doc.save(
+    `EchoFlow-v${LATEST_RELEASE_VERSION}-Carousel-${LATEST_RELEASE_SLIDES.length}-Pages-${format}.pdf`
+  );
 }
 
 /**
- * Exports a short animated WebM reel directly from the browser using MediaRecorder.
+ * Exports a high-quality animated Release Reel video directly from the browser.
+ * Prefers native H.264 .MP4 at 10 Mbps / 30fps; falls back to VP9 .WebM only if unsupported.
  */
-export async function recordReleaseReelWebm(
+export async function recordReleaseReelVideo(
   format: CarouselFormat,
   theme: CarouselTheme,
   onProgress?: (pct: number) => void
-): Promise<void> {
+): Promise<RecorderFormatInfo> {
   if (typeof MediaRecorder === 'undefined') {
     throw new Error('Video recording is not supported in this browser.');
   }
@@ -785,23 +1017,25 @@ export async function recordReleaseReelWebm(
   canvas.width = 1080;
   canvas.height = format === 'portrait' ? 1350 : 1080;
 
-  const stream = canvas.captureStream(24);
-  const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
-    ? 'video/webm;codecs=vp9'
-    : 'video/webm';
-  const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 4_000_000 });
+  const fps = 30;
+  const stream = canvas.captureStream(fps);
+  const fmt = pickBestVideoRecorderFormat(false);
+  const recorder = new MediaRecorder(stream, {
+    mimeType: fmt.mimeType,
+    videoBitsPerSecond: 10_000_000,
+  });
   const chunks: BlobPart[] = [];
   recorder.ondataavailable = (ev) => {
     if (ev.data.size > 0) chunks.push(ev.data);
   };
 
   const done = new Promise<Blob>((resolve) => {
-    recorder.onstop = () => resolve(new Blob(chunks, { type: 'video/webm' }));
+    recorder.onstop = () =>
+      resolve(new Blob(chunks, { type: fmt.isMp4 ? 'video/mp4' : 'video/webm' }));
   });
 
-  recorder.start();
-  const perSlideMs = 2400;
-  const fps = 24;
+  recorder.start(250);
+  const perSlideMs = 2600;
   const framesPerSlide = Math.round((perSlideMs / 1000) * fps);
   const totalFrames = framesPerSlide * LATEST_RELEASE_SLIDES.length;
   let frame = 0;
@@ -819,5 +1053,11 @@ export async function recordReleaseReelWebm(
   recorder.stop();
   const blob = await done;
   stream.getTracks().forEach((tr) => tr.stop());
-  triggerBlobDownload(blob, `EchoFlow-v${LATEST_RELEASE_VERSION}-Release-Reel-${format}.webm`);
+  triggerBlobDownload(
+    blob,
+    `EchoFlow-v${LATEST_RELEASE_VERSION}-Release-Reel-${format}.${fmt.ext}`
+  );
+  return fmt;
 }
+
+export const recordReleaseReelWebm = recordReleaseReelVideo;

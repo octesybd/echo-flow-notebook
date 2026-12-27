@@ -28,6 +28,7 @@ import {
   Palette,
   RefreshCw,
   RotateCcw,
+  Search,
   Shield,
   SlidersHorizontal,
   Sparkles,
@@ -57,6 +58,7 @@ import {
   BUILT_IN_PALETTES,
   getFontOption,
   NOTE_FONTS,
+  type NoteFontCategory,
   resolvePalette,
 } from "../lib/palettes";
 import {
@@ -84,6 +86,20 @@ import {
   exportVaultJson,
   parseVaultBackup,
 } from "../lib/export";
+import {
+  getBackgroundPreset,
+  resolveSolarBackground,
+  type AnimatedBackgroundId,
+  type BackgroundIntensity,
+} from "../lib/backgrounds";
+import { DEFAULT_PRAYER_CONFIG, type PrayerConfig } from "../lib/prayerTimes";
+import {
+  KEYSTROKE_SOUND_OPTIONS,
+  tactileAudio,
+  type KeystrokeSoundMode,
+} from "../lib/tactileAudio";
+import { AnimatedBackground } from "./AnimatedBackground";
+import { BackgroundGalleryPicker } from "./BackgroundGalleryPicker";
 import {
   ACCENT_PRESETS,
   DEFAULT_LOCAL_PROFILE,
@@ -117,6 +133,7 @@ interface SettingsModalProps {
   notes: Note[];
   folders: NoteFolder[];
   customPalettes: CustomColorScheme[];
+  prayerConfig?: PrayerConfig;
   onUpdateProfile: (next: LocalProfile) => void;
   onChangeViewMode: (mode: ViewMode) => void;
   onChangeDailyWordGoal: (goal: number) => void;
@@ -167,6 +184,7 @@ export function SettingsModal({
   notes,
   folders,
   customPalettes,
+  prayerConfig,
   onUpdateProfile,
   onChangeViewMode,
   onChangeDailyWordGoal,
@@ -188,6 +206,10 @@ export function SettingsModal({
   const [nameInput, setNameInput] = useState(
     profile.displayName || authUser?.name || "",
   );
+  const [fontCategoryFilter, setFontCategoryFilter] = useState<
+    "All" | NoteFontCategory
+  >("All");
+  const [fontSearch, setFontSearch] = useState("");
 
   // Vault PIN editor state
   const [newPin, setNewPin] = useState("");
@@ -346,13 +368,18 @@ export function SettingsModal({
     patchProfile({
       accentHex: DEFAULT_LOCAL_PROFILE.accentHex,
       surfaceTint: DEFAULT_LOCAL_PROFILE.surfaceTint,
+      backgroundId: DEFAULT_LOCAL_PROFILE.backgroundId,
+      backgroundIntensity: DEFAULT_LOCAL_PROFILE.backgroundIntensity,
+      autoSyncBackgroundWithSun: false,
+      nightBackgroundId: "starlight-mirage",
+      keystrokeSound: "off",
       defaultNoteColor: DEFAULT_LOCAL_PROFILE.defaultNoteColor,
       defaultEditorFont: DEFAULT_LOCAL_PROFILE.defaultEditorFont,
       defaultEditorFontSize: DEFAULT_LOCAL_PROFILE.defaultEditorFontSize,
       editorMaxWidth: DEFAULT_LOCAL_PROFILE.editorMaxWidth,
       theme: "dark",
     });
-    onNotify("Appearance colors & typography reset to defaults.");
+    onNotify("Appearance colors, background & typography reset to defaults.");
   };
 
   const handleResetAllPreferences = () => {
@@ -682,10 +709,10 @@ export function SettingsModal({
         exit={{ opacity: 0, y: 10, scale: 0.98 }}
         transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-4xl h-dvh sm:h-auto sm:max-h-[88vh] rounded-none sm:rounded-2xl overflow-hidden border-0 sm:border border-black/10 dark:border-white/10 bg-(--echo-bg-light) dark:bg-(--echo-bg-dark) text-[#14161A] dark:text-[#F1F3F5] shadow-2xl flex flex-col sm:flex-row pt-safe sm:pt-0"
+        className="w-full max-w-4xl h-dvh sm:h-auto sm:max-h-[88vh] rounded-none sm:rounded-2xl overflow-hidden border-0 sm:border border-black/10 dark:border-white/14 bg-white/88 dark:bg-[#101622]/86 backdrop-blur-2xl text-[#14161A] dark:text-[#F1F3F5] shadow-2xl flex flex-col sm:flex-row pt-safe sm:pt-0"
       >
         {/* Left Settings Rail */}
-        <div className="sm:w-60 shrink-0 border-b sm:border-b-0 sm:border-r border-black/8 dark:border-white/8 bg-(--echo-sidebar-light) dark:bg-(--echo-sidebar-dark) p-3.5 sm:p-4 flex flex-col justify-between">
+        <div className="sm:w-60 shrink-0 border-b sm:border-b-0 sm:border-r border-black/8 dark:border-white/10 bg-black/[0.02] dark:bg-black/22 p-3.5 sm:p-4 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between px-1 sm:px-2 mb-3 sm:mb-4">
               <div>
@@ -779,29 +806,41 @@ export function SettingsModal({
           <div className="flex-1 overflow-y-auto p-4 sm:p-6 pb-safe space-y-6">
             {tab === "appearance" && (
               <>
-                {/* Live Studio Theme & Typography Preview */}
+                {/* Live Studio Theme & Animated Background Preview */}
                 <section
-                  className="rounded-xl border overflow-hidden transition-colors"
+                  className="relative rounded-2xl border overflow-hidden transition-colors"
                   style={{
-                    backgroundColor: isDark
-                      ? previewTint.darkBg
-                      : previewTint.lightBg,
+                    background:
+                      (profile.backgroundId ?? "aurora-dawn") !== "none"
+                        ? isDark
+                          ? getBackgroundPreset(profile.backgroundId)
+                              .previewDark
+                          : getBackgroundPreset(profile.backgroundId)
+                              .previewLight
+                        : isDark
+                          ? previewTint.darkBg
+                          : previewTint.lightBg,
                     borderColor: isDark
-                      ? "rgba(255,255,255,0.12)"
+                      ? "rgba(255,255,255,0.14)"
                       : "rgba(17,24,39,0.12)",
                   }}
                 >
-                  <div className="grid grid-cols-1 sm:grid-cols-[128px_1fr]">
+                  {(profile.backgroundId ?? "aurora-dawn") !== "none" && (
+                    <AnimatedBackground
+                      backgroundId={profile.backgroundId ?? "aurora-dawn"}
+                      intensity={profile.backgroundIntensity ?? "balanced"}
+                      isDark={isDark}
+                      reduceMotion={profile.reduceMotion}
+                      compact
+                    />
+                  )}
+                  <div className="relative z-10 grid grid-cols-1 sm:grid-cols-[140px_1fr]">
                     <div
-                      className="p-3 border-b sm:border-b-0 sm:border-r flex sm:flex-col justify-between gap-2"
-                      style={{
-                        backgroundColor: isDark
-                          ? previewTint.darkSidebar
-                          : previewTint.lightSidebar,
-                        borderColor: isDark
-                          ? "rgba(255,255,255,0.08)"
-                          : "rgba(17,24,39,0.08)",
-                      }}
+                      className={`p-3 border-b sm:border-b-0 sm:border-r flex sm:flex-col justify-between gap-2 backdrop-blur-md ${
+                        isDark
+                          ? "bg-black/28 border-white/10"
+                          : "bg-white/55 border-black/8"
+                      }`}
                     >
                       <div className="flex items-center gap-2">
                         <span
@@ -830,11 +869,11 @@ export function SettingsModal({
 
                     <div className="p-3.5">
                       <div
-                        className="rounded-lg border p-3 transition-colors"
+                        className="rounded-xl border p-3 transition-colors backdrop-blur-md"
                         style={{
                           backgroundColor: isDark
-                            ? previewCardPalette.darkBg
-                            : previewCardPalette.lightBg,
+                            ? `${previewCardPalette.darkBg}D9`
+                            : `${previewCardPalette.lightBg}E6`,
                           borderColor: isDark
                             ? previewCardPalette.darkBorder
                             : previewCardPalette.lightBorder,
@@ -844,11 +883,12 @@ export function SettingsModal({
                         }}
                       >
                         <div className="flex items-center justify-between gap-2 text-[11px] opacity-75 mb-1">
-                          <span>
+                          <span className="truncate">
+                            {getBackgroundPreset(profile.backgroundId).name} ·{" "}
                             {previewCardPalette.label} ·{" "}
                             {previewFontOption.label}
                           </span>
-                          <span className="font-mono tabular-nums">
+                          <span className="font-mono tabular-nums shrink-0">
                             {profile.defaultEditorFontSize ?? 16}px
                           </span>
                         </div>
@@ -873,6 +913,130 @@ export function SettingsModal({
                       </div>
                     </div>
                   </div>
+                </section>
+
+                {/* Animated Backgrounds Gallery */}
+                <section>
+                  <div className="flex items-center justify-between gap-2 mb-2.5">
+                    <span className="text-xs font-semibold text-[#6B7280] dark:text-[#9CA3AF]">
+                      Animated Backgrounds
+                    </span>
+                    <span className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] truncate">
+                      {getBackgroundPreset(profile.backgroundId).name} ·{" "}
+                      {getBackgroundPreset(profile.backgroundId).categoryLabel}
+                    </span>
+                  </div>
+                  <BackgroundGalleryPicker
+                    selectedId={
+                      (profile.backgroundId ??
+                        "aurora-dawn") as AnimatedBackgroundId
+                    }
+                    intensity={
+                      (profile.backgroundIntensity ??
+                        "balanced") as BackgroundIntensity
+                    }
+                    isDark={isDark}
+                    accentHex={profile.accentHex}
+                    accentFg={accentFg}
+                    reduceMotion={profile.reduceMotion}
+                    onSelectBackground={(id) =>
+                      patchProfile({ backgroundId: id })
+                    }
+                    onSelectIntensity={(intensity) =>
+                      patchProfile({ backgroundIntensity: intensity })
+                    }
+                    onApplyRecommendedAccent={(hex) => {
+                      patchProfile({ accentHex: hex });
+                      onNotify("Accent matched to background.");
+                    }}
+                  />
+
+                  {/* Auto Time-of-Day Background Sync (Solar / Prayer Times) */}
+                  {(() => {
+                    const solar = resolveSolarBackground(
+                      new Date(),
+                      prayerConfig ?? DEFAULT_PRAYER_CONFIG,
+                      profile.nightBackgroundId ?? "starlight-mirage",
+                    );
+                    const autoOn = Boolean(profile.autoSyncBackgroundWithSun);
+                    return (
+                      <div className="mt-3 p-3.5 rounded-xl border border-black/10 dark:border-white/12 bg-black/[0.025] dark:bg-white/[0.03] space-y-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <Sun className="h-4 w-4 text-amber-400 shrink-0" />
+                            <div className="min-w-0">
+                              <div className="text-xs font-semibold">
+                                Auto Time-of-Day Sync
+                              </div>
+                              <div className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] truncate">
+                                Now: {solar.phaseLabel} →{" "}
+                                {getBackgroundPreset(solar.backgroundId).name}
+                              </div>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = !autoOn;
+                              patchProfile({ autoSyncBackgroundWithSun: next });
+                              onNotify(
+                                next
+                                  ? `Auto sun sync enabled (${solar.phaseLabel}).`
+                                  : "Auto sun sync paused — manual background active.",
+                              );
+                            }}
+                            className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer shrink-0 ${
+                              autoOn
+                                ? "border-transparent bg-(--echo-accent) text-(--echo-accent-fg)"
+                                : "border-black/12 dark:border-white/14 hover:bg-black/5 dark:hover:bg-white/8"
+                            }`}
+                          >
+                            {autoOn ? "Synced" : "Enable"}
+                          </button>
+                        </div>
+                        {autoOn && (
+                          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-black/8 dark:border-white/8">
+                            <span className="text-[11px] text-[#6B7280] dark:text-[#8E96A4]">
+                              After-Isha Night Scene
+                            </span>
+                            <div className="inline-flex items-center gap-1 p-0.5 rounded-lg border border-black/10 dark:border-white/10 bg-black/4 dark:bg-white/5">
+                              {(
+                                [
+                                  {
+                                    id: "starlight-mirage",
+                                    label: "Starlight Mirage",
+                                  },
+                                  { id: "study-ember", label: "Study Ember" },
+                                ] as const
+                              ).map((opt) => {
+                                const active =
+                                  (profile.nightBackgroundId ??
+                                    "starlight-mirage") === opt.id;
+                                return (
+                                  <button
+                                    key={opt.id}
+                                    type="button"
+                                    onClick={() =>
+                                      patchProfile({
+                                        nightBackgroundId: opt.id,
+                                      })
+                                    }
+                                    className={`px-2.5 py-1 rounded-md text-[10.5px] font-semibold cursor-pointer transition-colors ${
+                                      active
+                                        ? "bg-(--echo-accent) text-(--echo-accent-fg)"
+                                        : "opacity-70 hover:opacity-100"
+                                    }`}
+                                  >
+                                    {opt.label}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </section>
 
                 {/* Theme Mode */}
@@ -1079,52 +1243,144 @@ export function SettingsModal({
                     Default Editor Typography &amp; Canvas
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label
-                        htmlFor="settings-default-font"
-                        className="block text-[11px] text-[#6B7280] dark:text-[#8E96A4] mb-1"
-                      >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] font-medium text-[#6B7280] dark:text-[#8E96A4]">
                         Default Font for New Notes
-                      </label>
-                      <select
-                        id="settings-default-font"
-                        value={profile.defaultEditorFont ?? "sans"}
-                        onChange={(e) =>
-                          patchProfile({
-                            defaultEditorFont: e.target.value as NoteFontKey,
-                          })
-                        }
-                        className="w-full px-3 py-2 rounded-lg text-xs border border-black/12 dark:border-white/12 bg-white dark:bg-[#181B24] cursor-pointer"
-                      >
-                        <optgroup label="Standard">
-                          {NOTE_FONTS.filter((f) => f.group === "Standard").map(
-                            (f) => (
-                              <option key={f.key} value={f.key}>
-                                {f.label}
-                              </option>
-                            ),
-                          )}
-                        </optgroup>
-                        <optgroup label="Handwriting">
-                          {NOTE_FONTS.filter(
-                            (f) => f.group === "Handwriting",
-                          ).map((f) => (
-                            <option key={f.key} value={f.key}>
-                              {f.label}
-                            </option>
-                          ))}
-                        </optgroup>
-                      </select>
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded-full text-[9px] font-mono font-semibold bg-(--echo-accent)/12 text-(--echo-accent)">
+                        {NOTE_FONTS.length} Fonts
+                      </span>
                     </div>
+                    <span className="text-[11px] text-[#6B7280] dark:text-[#8E96A4]">
+                      Active:{" "}
+                      <strong className="text-[#14161A] dark:text-white">
+                        {
+                          getFontOption(profile.defaultEditorFont ?? "sans")
+                            .label
+                        }
+                      </strong>
+                    </span>
+                  </div>
 
-                    <div>
-                      <div className="flex items-center justify-between text-[11px] text-[#6B7280] dark:text-[#8E96A4] mb-1">
-                        <span>Default Font Size</span>
-                        <span className="font-mono font-semibold tabular-nums text-(--echo-accent)">
-                          {profile.defaultEditorFontSize ?? 16}px
-                        </span>
-                      </div>
+                  {/* Category pills + search */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-1 p-0.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/3 dark:bg-white/4">
+                      {(
+                        [
+                          "All",
+                          "Sans",
+                          "Serif",
+                          "Display",
+                          "Mono",
+                          "Handwriting",
+                        ] as const
+                      ).map((cat) => {
+                        const active = fontCategoryFilter === cat;
+                        return (
+                          <button
+                            key={cat}
+                            type="button"
+                            onClick={() => setFontCategoryFilter(cat)}
+                            className={`px-2.5 py-1 rounded-lg text-[10.5px] font-medium transition-all cursor-pointer whitespace-nowrap ${
+                              active
+                                ? "bg-(--echo-accent) text-(--echo-accent-fg) font-semibold shadow-sm"
+                                : "text-[#6B7280] dark:text-[#8E96A4] hover:text-[#14161A] dark:hover:text-white"
+                            }`}
+                          >
+                            {cat}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className="relative flex-1 min-w-[140px]">
+                      <Search className="h-3.5 w-3.5 text-[#8E96A4] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="text"
+                        value={fontSearch}
+                        onChange={(e) => setFontSearch(e.target.value)}
+                        placeholder="Search fonts..."
+                        aria-label="Search fonts"
+                        className="w-full pl-8 pr-3 py-1.5 rounded-xl text-[11px] border border-black/10 dark:border-white/10 bg-white/70 dark:bg-white/4 outline-none focus:border-(--echo-accent)/60 transition-colors"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Live-preview font gallery */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[268px] overflow-y-auto pr-1 custom-scrollbar">
+                    {NOTE_FONTS.filter((f) => {
+                      if (
+                        fontCategoryFilter !== "All" &&
+                        f.category !== fontCategoryFilter
+                      ) {
+                        return false;
+                      }
+                      const q = fontSearch.trim().toLowerCase();
+                      if (!q) return true;
+                      return (
+                        f.label.toLowerCase().includes(q) ||
+                        f.category.toLowerCase().includes(q) ||
+                        f.sample.toLowerCase().includes(q)
+                      );
+                    }).map((f) => {
+                      const active =
+                        (profile.defaultEditorFont ?? "sans") === f.key;
+                      return (
+                        <button
+                          key={f.key}
+                          type="button"
+                          onClick={() =>
+                            patchProfile({ defaultEditorFont: f.key })
+                          }
+                          className={`group text-left p-3 rounded-xl border transition-all cursor-pointer relative overflow-hidden ${
+                            active
+                              ? "border-(--echo-accent) bg-(--echo-accent)/10 ring-1 ring-(--echo-accent)/40 shadow-sm"
+                              : "border-black/8 dark:border-white/10 bg-black/2 dark:bg-white/3 hover:border-(--echo-accent)/45 hover:bg-black/4 dark:hover:bg-white/6"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 mb-1">
+                            <span className="text-[11px] font-semibold truncate">
+                              {f.label}
+                            </span>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <span className="text-[9px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-black/6 dark:bg-white/8 text-[#6B7280] dark:text-[#9CA3AF]">
+                                {f.category}
+                              </span>
+                              {active && (
+                                <span className="h-4 w-4 rounded-full bg-(--echo-accent) text-(--echo-accent-fg) flex items-center justify-center">
+                                  <Check className="h-2.5 w-2.5 stroke-[3]" />
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <div
+                            className="text-[15px] leading-snug text-[#14161A] dark:text-[#F3F4F6] truncate transition-transform group-hover:translate-x-0.5"
+                            style={{ fontFamily: f.cssFamily }}
+                          >
+                            {f.sample}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Live specimen + font size slider */}
+                  <div className="p-3 rounded-xl border border-black/8 dark:border-white/10 bg-black/2 dark:bg-white/3 space-y-2.5">
+                    <div
+                      className="text-[#14161A] dark:text-[#F3F4F6] leading-relaxed"
+                      style={{
+                        fontFamily: getFontOption(
+                          profile.defaultEditorFont ?? "sans",
+                        ).cssFamily,
+                        fontSize: `${profile.defaultEditorFontSize ?? 16}px`,
+                      }}
+                    >
+                      The quiet mind sees clearly — 0123456789
+                    </div>
+                    <div className="flex items-center gap-3 pt-1 border-t border-black/6 dark:border-white/6">
+                      <span className="text-[11px] text-[#6B7280] dark:text-[#8E96A4] shrink-0">
+                        Default Size
+                      </span>
                       <input
                         type="range"
                         min={13}
@@ -1137,8 +1393,11 @@ export function SettingsModal({
                           })
                         }
                         aria-label="Default editor font size"
-                        className="w-full mt-2 accent-(--echo-accent) cursor-pointer"
+                        className="flex-1 accent-(--echo-accent) cursor-pointer"
                       />
+                      <span className="font-mono text-[11px] font-semibold tabular-nums text-(--echo-accent) w-9 text-right">
+                        {profile.defaultEditorFontSize ?? 16}px
+                      </span>
                     </div>
                   </div>
 
@@ -1232,6 +1491,53 @@ export function SettingsModal({
                       >
                         {profile.reduceMotion ? "Reduced" : "Normal"}
                       </button>
+                    </div>
+                  </div>
+
+                  {/* Soft Tactile Paper & Keystroke Sounds */}
+                  <div className="pt-3 border-t border-black/8 dark:border-white/8 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <span className="text-xs font-medium block">
+                          Tactile Keystroke Sounds
+                        </span>
+                        <span className="text-[11px] text-[#6B7280] dark:text-[#8E96A4]">
+                          Subtle offline paper &amp; typewriter cues while
+                          typing
+                        </span>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {KEYSTROKE_SOUND_OPTIONS.map((opt) => {
+                        const active =
+                          (profile.keystrokeSound ?? "off") === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => {
+                              patchProfile({
+                                keystrokeSound: opt.id as KeystrokeSoundMode,
+                              });
+                              if (opt.id !== "off") {
+                                tactileAudio.playKey(opt.id, "a");
+                              }
+                            }}
+                            className={`px-2.5 py-2 rounded-xl border text-left transition-colors cursor-pointer ${
+                              active
+                                ? "border-transparent bg-(--echo-accent) text-(--echo-accent-fg)"
+                                : "border-black/10 dark:border-white/12 hover:bg-black/4 dark:hover:bg-white/6"
+                            }`}
+                          >
+                            <div className="text-[11px] font-semibold truncate">
+                              {opt.label}
+                            </div>
+                            <div className="text-[9.5px] opacity-75 truncate">
+                              {opt.desc}
+                            </div>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 </section>

@@ -12,8 +12,8 @@
 :root {
   --echo-accent: #e5a235;
   --echo-accent-fg: #171208;
-  --echo-bg-dark: #0b0d10;
-  --echo-sidebar-dark: #111419;
+  --echo-bg-dark: #0f131a;
+  --echo-sidebar-dark: #141923;
   --echo-bg-light: #f6f5f1;
   --echo-sidebar-light: #efece5;
 }
@@ -33,6 +33,15 @@
 
   .dark body {
     letter-spacing: 0.008em;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--echo-accent) 75%, transparent);
+    outline-offset: 2px;
   }
 
   .pt-safe {
@@ -76,6 +85,21 @@
 .note-font-sans {
   font-family: "Plus Jakarta Sans", system-ui, sans-serif;
 }
+.note-font-inter {
+  font-family: "Inter", system-ui, sans-serif;
+}
+.note-font-dmsans {
+  font-family: "DM Sans", system-ui, sans-serif;
+}
+.note-font-outfit {
+  font-family: "Outfit", system-ui, sans-serif;
+}
+.note-font-manrope {
+  font-family: "Manrope", system-ui, sans-serif;
+}
+.note-font-hindsiliguri {
+  font-family: "Hind Siliguri", "Plus Jakarta Sans", sans-serif;
+}
 .note-font-serif {
   font-family: "Lora", Georgia, serif;
 }
@@ -85,8 +109,35 @@
 .note-font-literata {
   font-family: "Literata", Georgia, serif;
 }
+.note-font-playfair {
+  font-family: "Playfair Display", Georgia, serif;
+}
+.note-font-merriweather {
+  font-family: "Merriweather", Georgia, serif;
+}
+.note-font-garamond {
+  font-family: "EB Garamond", Georgia, serif;
+}
+.note-font-crimson {
+  font-family: "Crimson Pro", Georgia, serif;
+}
+.note-font-baskerville {
+  font-family: "Libre Baskerville", Georgia, serif;
+}
+.note-font-fraunces {
+  font-family: "Fraunces", Georgia, serif;
+}
+.note-font-spacegrotesk {
+  font-family: "Space Grotesk", system-ui, sans-serif;
+}
 .note-font-mono {
   font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+.note-font-firacode {
+  font-family: "Fira Code", ui-monospace, monospace;
+}
+.note-font-ibmmono {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
 }
 .note-font-caveat {
   font-family: "Caveat", cursive;
@@ -114,6 +165,12 @@
 }
 .note-font-architects {
   font-family: "Architects Daughter", cursive;
+}
+.note-font-pacifico {
+  font-family: "Pacifico", cursive;
+}
+.note-font-sacramento {
+  font-family: "Sacramento", cursive;
 }
 
 /* Rendered Markdown prose inside note overview & split preview */
