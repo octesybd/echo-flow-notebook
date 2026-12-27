@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none" role="img" aria-label="Reminders and Live Countdown Animated Icon">
+  <defs>
+    <linearGradient id="remBg" x1="8" y1="8" x2="112" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E1826"/>
+      <stop offset="100%" stop-color="#0E121C"/>
+    </linearGradient>
+    <radialGradient id="remGlow" cx="60" cy="56" r="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.34"/>
+      <stop offset="65%" stop-color="#F43F5E" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#0E121C" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ringGrad" x1="20" y1="20" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="55%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#FB7185"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .progress-ring { animation: sweep 5.5s ease-in-out infinite; transform-origin: 60px 60px; }
+    .bell-sway { animation: bell 3.6s ease-in-out infinite; transform-origin: 60px 44px; }
+    .ripple-dot { animation: rPulse 2.8s ease-out infinite; transform-origin: 60px 60px; }
+    @keyframes sweep { 0%,100% { stroke-dashoffset: 118; } 50% { stroke-dashoffset: 34; } }
+    @keyframes bell { 0%,80%,100% { transform: rotate(0deg); } 86% { transform: rotate(-9deg); } 92% { transform: rotate(9deg); } }
+    @keyframes rPulse { 0% { transform: scale(0.85); opacity: 0.45; } 100% { transform: scale(1.22); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation: none !important; } }
+  </style>
+  <rect x="6" y="6" width="108" height="108" rx="26" fill="url(#remBg)" stroke="#3B2E45" stroke-width="1.8"/>
+  <rect x="6" y="6" width="108" height="108" rx="26" fill="url(#remGlow)"/>
+  <circle cx="60" cy="60" r="37" stroke="#F59E0B" stroke-opacity="0.22" stroke-width="2" class="ripple-dot"/>
+  <circle cx="60" cy="60" r="35" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="5"/>
+  <circle cx="60" cy="60" r="35" stroke="url(#ringGrad)" stroke-width="5" stroke-linecap="round" stroke-dasharray="220" stroke-dashoffset="72" transform="rotate(-90 60 60)" class="progress-ring"/>
+  <g class="bell-sway">
+    <path d="M60 41c-7.5 0-12.5 5.4-12.5 13.5V62l-3.5 4.8h32L72.5 62v-7.5C72.5 46.4 67.5 41 60 41z" fill="#FDE68A" fill-opacity="0.92"/>
+    <path d="M56 69.5a4 4 0 0 0 8 0" stroke="#F59E0B" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="60" cy="39" r="2.2" fill="#F59E0B"/>
+  </g>
+</svg>

@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 176" width="1120" height="176" fill="none" role="img" aria-label="Auto Time-of-Day Solar Background Sync diagram from Fajr to Isha">
+  <defs>
+    <linearGradient id="solarTrack" x1="60" y1="0" x2="1060" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4F86E8"/>
+      <stop offset="25%" stop-color="#0EA5E9"/>
+      <stop offset="50%" stop-color="#10B981"/>
+      <stop offset="75%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+    <linearGradient id="solarBg" x1="0" y1="0" x2="1120" y2="176" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0E1726"/>
+      <stop offset="50%" stop-color="#10222C"/>
+      <stop offset="100%" stop-color="#15162B"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="sClip"><rect x="4" y="4" width="1112" height="168" rx="22"/></clipPath>
+  </defs>
+  <g clip-path="url(#sClip)">
+    <rect x="4" y="4" width="1112" height="168" fill="url(#solarBg)"/>
+    <text x="560" y="38" text-anchor="middle" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.6" fill="#94A3B8">
+      AUTOMATIC SOLAR BACKGROUND SYNC  ·  100% OFFLINE PRAYER-TIME MATH
+    </text>
+
+    <!-- Connecting arc / rail -->
+    <line x1="120" y1="88" x2="1000" y2="88" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="4" stroke-linecap="round"/>
+    <line x1="120" y1="88" x2="1000" y2="88" stroke="url(#solarTrack)" stroke-width="4" stroke-linecap="round"/>
+
+    <!-- Travelling solar orb -->
+    <circle cx="120" cy="88" r="8" fill="#FFFFFF" filter="url(#glow)">
+      <animate attributeName="cx" values="120;340;560;780;1000;120" dur="14s" repeatCount="indefinite"/>
+    </circle>
+
+    <!-- 5 Solar Nodes -->
+    <g>
+      <circle cx="120" cy="88" r="11" fill="#0E1726" stroke="#4F86E8" stroke-width="3"/>
+      <circle cx="120" cy="88" r="4" fill="#38BDF8"/>
+      <text x="120" y="122" text-anchor="middle" font-family="'Inter',system-ui,sans-serif" font-size="13" font-weight="700" fill="#F8FAFC">Fajr</text>
+      <text x="120" y="140" text-anchor="middle" font-family="'Inter',system-ui,sans-serif" font-size="11" fill="#93C5FD">Aurora Dawn</text>
+    </g>
+
+    <g>
+      <circle cx="340" cy="88" r="11" fill="#0E1726" stroke="#0EA5E9" stroke-width="3"/>
+      <circle cx="340" cy="88" r="4" fill="#5EEAD4"/>
+      <text x="340" y="122" text-anchor="middle" font-family="'Inter',system-ui,sans-serif" font-size="13" font-weight="700" fill="#F8FAFC">Dhuhr</text>
+      <text x="340" y="140" text-anchor="middle" font-family="'Inter',system-ui,sans-serif" font-size="11" fill="#7DD3FC">Ocean Silk</text>
+    </g>
+
+    <g>
+      <circle cx="560" cy="88" r="11" fill="#0E1726" stroke="#10B981" stroke-width="3"/>
+      <circle cx="560" cy="88" r="4" fill="#6EE7B7"/>
+      <text x="560" y="122" text-anchor="middle" font-family="'Inter',system-ui,sans-serif" font-size="13" font-weight="700" fill="#F8FAFC">Asr</text>
+      <text x="560" y="140" text-anchor="middle" font-family="'Inter',system-ui,sans-serif" font-size="11" fill="#6EE7B7">Botanical Canopy</text>
+    </g>
+
+    <g>
+      <circle cx="780" cy="88" r="11" fill="#0E1726" stroke="#F59E0B" stroke-width="3"/>
+      <circle cx="780" cy="88" r="4" fill="#FB7185"/>
+      <text x="780" y="122" text-anchor="middle" font-family="'Inter',system-ui,sans-serif" font-size="13" font-weight="700" fill="#F8FAFC">Maghrib</text>
+      <text x="780" y="140" text-anchor="middle" font-family="'Inter',system-ui,sans-serif" font-size="11" fill="#FCD34D">Sunset Horizon</text>
+    </g>
+
+    <g>
+      <circle cx="1000" cy="88" r="11" fill="#0E1726" stroke="#818CF8" stroke-width="3"/>
+      <circle cx="1000" cy="88" r="4" fill="#C4B5FD"/>
+      <text x="1000" y="122" text-anchor="middle" font-family="'Inter',system-ui,sans-serif" font-size="13" font-weight="700" fill="#F8FAFC">Isha</text>
+      <text x="1000" y="140" text-anchor="middle" font-family="'Inter',system-ui,sans-serif" font-size="11" fill="#C4B5FD">Starlight / Ember</text>
+    </g>
+  </g>
+  <rect x="4" y="4" width="1112" height="168" rx="22" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1"/>
+</svg>

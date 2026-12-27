@@ -1,242 +1,259 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" width="1200" height="380" fill="none" role="img" aria-label="ECHO Flow — Offline-first, encrypted notebook">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" width="1200" height="440" fill="none" role="img" aria-label="EchoFlow v4.0.0 — Your Living, Offline-First Personal Notebook OS">
   <defs>
-    <!-- Deep obsidian surface -->
-    <linearGradient id="bgGrad" x1="0" y1="0" x2="1200" y2="380" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0B0D10"/>
-      <stop offset="50%" stop-color="#111419"/>
-      <stop offset="100%" stop-color="#0B0D10"/>
+    <!-- Deep twilight atmospheric canvas -->
+    <linearGradient id="skyBg" x1="0" y1="0" x2="1200" y2="440" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0E1726"/>
+      <stop offset="45%" stop-color="#132638"/>
+      <stop offset="78%" stop-color="#182C33"/>
+      <stop offset="100%" stop-color="#221D18"/>
     </linearGradient>
 
-    <!-- Warm amber radial glow behind centered logo -->
-    <radialGradient id="amberGlow" cx="600" cy="126" r="240" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#E5A235" stop-opacity="0.22"/>
-      <stop offset="55%" stop-color="#E5A235" stop-opacity="0.06"/>
-      <stop offset="100%" stop-color="#E5A235" stop-opacity="0"/>
+    <!-- Drifting Aurora Silk Ribbons -->
+    <radialGradient id="auroraBlue" cx="22%" cy="28%" r="48%">
+      <stop offset="0%" stop-color="#4F86E8" stop-opacity="0.42"/>
+      <stop offset="55%" stop-color="#38BDF8" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#0E1726" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="auroraTeal" cx="56%" cy="74%" r="45%">
+      <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#10B981" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#0E1726" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="auroraGold" cx="84%" cy="24%" r="42%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.32"/>
+      <stop offset="55%" stop-color="#E5A235" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#0E1726" stop-opacity="0"/>
     </radialGradient>
 
-    <!-- Soft side ambient glows -->
-    <radialGradient id="blueGlow" cx="240" cy="90" r="260" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#4F86E8" stop-opacity="0.10"/>
-      <stop offset="100%" stop-color="#4F86E8" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="sageGlow" cx="960" cy="290" r="260" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#5EA37A" stop-opacity="0.10"/>
-      <stop offset="100%" stop-color="#5EA37A" stop-opacity="0"/>
-    </radialGradient>
-
-    <!-- Subtle hairline accent -->
-    <linearGradient id="lineGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+    <!-- Ribbon waves -->
+    <linearGradient id="silkWave1" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="#4F86E8" stop-opacity="0"/>
-      <stop offset="28%" stop-color="#4F86E8" stop-opacity="0.65"/>
-      <stop offset="50%" stop-color="#5EA37A" stop-opacity="0.75"/>
-      <stop offset="72%" stop-color="#E5A235" stop-opacity="0.85"/>
-      <stop offset="100%" stop-color="#E5A235" stop-opacity="0"/>
+      <stop offset="30%" stop-color="#4F86E8" stop-opacity="0.28"/>
+      <stop offset="60%" stop-color="#2DD4BF" stop-opacity="0.32"/>
+      <stop offset="85%" stop-color="#F59E0B" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="silkWave2" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#8B5CF6" stop-opacity="0"/>
+      <stop offset="35%" stop-color="#38BDF8" stop-opacity="0.22"/>
+      <stop offset="70%" stop-color="#34D399" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
     </linearGradient>
 
-    <!-- Subtle notebook dot grid -->
-    <pattern id="dotGrid" width="28" height="28" patternUnits="userSpaceOnUse">
-      <circle cx="2" cy="2" r="1" fill="#FFFFFF" fill-opacity="0.04"/>
+    <!-- Glass card surface -->
+    <linearGradient id="glassCard" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.04"/>
+    </linearGradient>
+    <linearGradient id="coverBanner" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0%" stop-color="#2563EB" stop-opacity="0.65"/>
+      <stop offset="50%" stop-color="#14B8A6" stop-opacity="0.60"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.65"/>
+    </linearGradient>
+    <linearGradient id="goldAccent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="50%" stop-color="#E5A235"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+
+    <!-- Subtle paper dot texture -->
+    <pattern id="paperDots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="0.9" fill="#FFFFFF" fill-opacity="0.055"/>
     </pattern>
 
-    <!-- Card shadow -->
-    <filter id="cardShadow" x="-25%" y="-25%" width="150%" height="150%">
-      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.48"/>
+    <filter id="softShadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#050911" flood-opacity="0.52"/>
+    </filter>
+    <filter id="badgeShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#050911" flood-opacity="0.42"/>
     </filter>
 
-    <clipPath id="frameClip">
-      <rect x="4" y="4" width="1192" height="372" rx="24"/>
+    <clipPath id="heroClip">
+      <rect x="4" y="4" width="1192" height="432" rx="28"/>
+    </clipPath>
+    <clipPath id="noteCardClip">
+      <rect x="692" y="66" width="444" height="308" rx="22"/>
     </clipPath>
   </defs>
 
   <style>
-    /* Stacked notebook emblem animations (explicit SVG user-space origins, no colliding transform attrs) */
-    .logo-float {
-      animation: floatMain 5.2s ease-in-out infinite;
-      transform-origin: 600px 126px;
-    }
-    .card-blue {
-      animation: fanBlue 5.2s ease-in-out infinite;
-      transform-origin: 580px 134px;
-    }
-    .card-green {
-      animation: fanGreen 5.2s ease-in-out infinite;
-      transform-origin: 618px 128px;
-    }
-    .card-gold {
-      animation: fanGold 5.2s ease-in-out infinite;
-      transform-origin: 600px 122px;
-    }
-    .ink-1 { animation: inkPulse 3.6s ease-in-out 0.00s infinite; transform-origin: 564px 103px; }
-    .ink-2 { animation: inkPulse 3.6s ease-in-out 0.35s infinite; transform-origin: 564px 123px; }
-    .ink-3 { animation: inkPulse 3.6s ease-in-out 0.70s infinite; transform-origin: 564px 142px; }
+    .orb-a { animation: driftA 11s ease-in-out infinite; transform-origin: 260px 130px; }
+    .orb-b { animation: driftB 13s ease-in-out infinite; transform-origin: 680px 330px; }
+    .orb-c { animation: driftC 10s ease-in-out infinite; transform-origin: 990px 120px; }
+    .wave-1 { animation: waveSlide 9s ease-in-out infinite; }
+    .wave-2 { animation: waveSlideRev 12s ease-in-out infinite; }
+    .note-float { animation: cardFloat 6.5s ease-in-out infinite; transform-origin: 914px 220px; }
+    .pill-float { animation: pillFloat 5.2s ease-in-out 0.8s infinite; transform-origin: 760px 346px; }
+    .logo-fan-1 { animation: fanA 6s ease-in-out infinite; transform-origin: 96px 104px; }
+    .logo-fan-2 { animation: fanB 6s ease-in-out infinite; transform-origin: 96px 104px; }
+    .dot-pulse { animation: pulse 2.6s ease-in-out infinite; }
+    .twinkle { animation: twk 3.2s ease-in-out infinite; }
+    .twinkle-2 { animation: twk 3.8s ease-in-out 1.4s infinite; }
 
-    .echo-ring-1 { animation: ripple 4.8s ease-out 0.0s infinite; transform-origin: 600px 124px; }
-    .echo-ring-2 { animation: ripple 4.8s ease-out 1.6s infinite; transform-origin: 600px 124px; }
-    .echo-ring-3 { animation: ripple 4.8s ease-out 3.2s infinite; transform-origin: 600px 124px; }
-
-    .glow-pulse { animation: glowBreath 5.2s ease-in-out infinite; }
-
-    @keyframes floatMain {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-6px); }
-    }
-    @keyframes fanBlue {
-      0%, 100% { transform: rotate(-12deg) translate(0px, 0px); }
-      50% { transform: rotate(-17deg) translate(-6px, 3px); }
-    }
-    @keyframes fanGreen {
-      0%, 100% { transform: rotate(8deg) translate(0px, 0px); }
-      50% { transform: rotate(13deg) translate(6px, -2px); }
-    }
-    @keyframes fanGold {
-      0%, 100% { transform: rotate(0deg) scale(1); }
-      50% { transform: rotate(-1deg) scale(1.02); }
-    }
-    @keyframes inkPulse {
-      0%, 100% { opacity: 1; transform: scaleX(1); }
-      50% { opacity: 0.55; transform: scaleX(0.92); }
-    }
-    @keyframes ripple {
-      0% { transform: scale(0.68); opacity: 0.36; }
-      100% { transform: scale(1.48); opacity: 0; }
-    }
-    @keyframes glowBreath {
-      0%, 100% { opacity: 0.8; }
-      50% { opacity: 1; }
-    }
-
-    /* Continuous looping typewriter animation for "ECHO Flow" (5.6s cycle) */
-    .tw-char {
-      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
-      font-size: 68px;
-      font-weight: 800;
-      opacity: 0;
-    }
-    .tw-1 { animation: show1 5.6s steps(1, end) infinite; }
-    .tw-2 { animation: show2 5.6s steps(1, end) infinite; }
-    .tw-3 { animation: show3 5.6s steps(1, end) infinite; }
-    .tw-4 { animation: show4 5.6s steps(1, end) infinite; }
-    .tw-5 { animation: show5 5.6s steps(1, end) infinite; }
-    .tw-6 { animation: show6 5.6s steps(1, end) infinite; }
-    .tw-7 { animation: show7 5.6s steps(1, end) infinite; }
-    .tw-8 { animation: show8 5.6s steps(1, end) infinite; }
-
-    @keyframes show1 { 0%, 94% { opacity: 0; } 4%, 93.9% { opacity: 1; } }
-    @keyframes show2 { 0%, 91% { opacity: 0; } 8%, 90.9% { opacity: 1; } }
-    @keyframes show3 { 0%, 88% { opacity: 0; } 12%, 87.9% { opacity: 1; } }
-    @keyframes show4 { 0%, 85% { opacity: 0; } 16%, 84.9% { opacity: 1; } }
-    @keyframes show5 { 0%, 79% { opacity: 0; } 24%, 78.9% { opacity: 1; } }
-    @keyframes show6 { 0%, 76% { opacity: 0; } 28%, 75.9% { opacity: 1; } }
-    @keyframes show7 { 0%, 73% { opacity: 0; } 32%, 72.9% { opacity: 1; } }
-    @keyframes show8 { 0%, 70% { opacity: 0; } 36%, 69.9% { opacity: 1; } }
-
-    .tw-cursor-track {
-      animation: cursorMove 5.6s steps(1, end) infinite;
-    }
-    .tw-cursor-blink {
-      animation: cursorBlink 0.9s steps(2, start) infinite;
-    }
-
-    @keyframes cursorMove {
-      0%   { transform: translateX(398px); }
-      4%   { transform: translateX(444px); }
-      8%   { transform: translateX(492px); }
-      12%  { transform: translateX(544px); }
-      16%  { transform: translateX(598px); }
-      20%  { transform: translateX(620px); }
-      24%  { transform: translateX(664px); }
-      28%  { transform: translateX(688px); }
-      32%  { transform: translateX(734px); }
-      36%  { transform: translateX(804px); }
-      70%  { transform: translateX(734px); }
-      73%  { transform: translateX(688px); }
-      76%  { transform: translateX(664px); }
-      79%  { transform: translateX(620px); }
-      82%  { transform: translateX(598px); }
-      85%  { transform: translateX(544px); }
-      88%  { transform: translateX(492px); }
-      91%  { transform: translateX(444px); }
-      94%  { transform: translateX(398px); }
-      100% { transform: translateX(398px); }
-    }
-    @keyframes cursorBlink {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0; }
-    }
+    @keyframes driftA { 0%,100%{transform:translate(0,0) scale(1);} 50%{transform:translate(36px,22px) scale(1.1);} }
+    @keyframes driftB { 0%,100%{transform:translate(0,0) scale(1);} 50%{transform:translate(-30px,-24px) scale(1.12);} }
+    @keyframes driftC { 0%,100%{transform:translate(0,0) scale(1);} 50%{transform:translate(-24px,28px) scale(1.08);} }
+    @keyframes waveSlide { 0%,100%{transform:translateX(-18px) translateY(0);} 50%{transform:translateX(18px) translateY(-10px);} }
+    @keyframes waveSlideRev { 0%,100%{transform:translateX(14px) translateY(0);} 50%{transform:translateX(-16px) translateY(8px);} }
+    @keyframes cardFloat { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-6px);} }
+    @keyframes pillFloat { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-4px);} }
+    @keyframes fanA { 0%,100%{transform:rotate(-11deg);} 50%{transform:rotate(-16deg);} }
+    @keyframes fanB { 0%,100%{transform:rotate(9deg);} 50%{transform:rotate(14deg);} }
+    @keyframes pulse { 0%,100%{opacity:0.65;r:3.5;} 50%{opacity:1;r:4.4;} }
+    @keyframes twk { 0%,100%{opacity:0.25;} 50%{opacity:0.95;} }
 
     @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation: none !important; }
-      .tw-char { opacity: 1 !important; }
-      .tw-cursor-track { transform: translateX(804px); }
+      *,*::before,*::after { animation: none !important; }
     }
   </style>
 
-  <!-- Clipped Banner Surface -->
-  <g clip-path="url(#frameClip)">
-    <rect x="4" y="4" width="1192" height="372" rx="24" fill="url(#bgGrad)"/>
-    <rect x="4" y="4" width="1192" height="372" fill="url(#dotGrid)"/>
-    <rect x="4" y="4" width="1192" height="372" fill="url(#amberGlow)" class="glow-pulse"/>
-    <rect x="4" y="4" width="1192" height="372" fill="url(#blueGlow)"/>
-    <rect x="4" y="4" width="1192" height="372" fill="url(#sageGlow)"/>
+  <g clip-path="url(#heroClip)">
+    <!-- Background Base -->
+    <rect x="4" y="4" width="1192" height="432" fill="url(#skyBg)"/>
+    <rect x="4" y="4" width="1192" height="432" fill="url(#paperDots)"/>
 
-    <!-- Subtle top hairline -->
-    <rect x="4" y="4" width="1192" height="2" fill="url(#lineGrad)" opacity="0.6"/>
+    <!-- Living Aurora Ambient Orbs -->
+    <g class="orb-a"><ellipse cx="260" cy="120" rx="340" ry="230" fill="url(#auroraBlue)"/></g>
+    <g class="orb-b"><ellipse cx="660" cy="340" rx="360" ry="210" fill="url(#auroraTeal)"/></g>
+    <g class="orb-c"><ellipse cx="990" cy="110" rx="310" ry="210" fill="url(#auroraGold)"/></g>
 
-    <!-- Radiating echo rings behind centered notebook logo -->
-    <circle cx="600" cy="124" r="88" stroke="#E5A235" stroke-width="1.2" stroke-opacity="0.42" class="echo-ring-1"/>
-    <circle cx="600" cy="124" r="88" stroke="#5EA37A" stroke-width="1.1" stroke-opacity="0.34" class="echo-ring-2"/>
-    <circle cx="600" cy="124" r="88" stroke="#4F86E8" stroke-width="1.0" stroke-opacity="0.30" class="echo-ring-3"/>
+    <!-- Flowing Silk Ribbons -->
+    <path class="wave-1" d="M-40 315 C190 230, 410 380, 680 270 C920 175, 1080 285, 1250 220 L1250 320 C1060 360, 880 270, 650 345 C400 425, 180 305, -40 380 Z" fill="url(#silkWave1)"/>
+    <path class="wave-2" d="M-40 165 C220 110, 460 220, 740 135 C970 65, 1100 175, 1250 120 L1250 185 C1060 225, 920 135, 700 190 C440 255, 220 165, -40 220 Z" fill="url(#silkWave2)"/>
 
-    <!-- Centered Top Notebook Logo -->
-    <g class="logo-float" filter="url(#cardShadow)">
-      <!-- Blue back card -->
-      <g class="card-blue">
-        <rect x="524" y="78" width="112" height="112" rx="22" fill="#4F86E8" fill-opacity="0.88"/>
+    <!-- Subtle twinkling atmosphere motes -->
+    <circle cx="148" cy="58" r="1.6" fill="#FDE68A" class="twinkle"/>
+    <circle cx="486" cy="82" r="1.4" fill="#A5F3FC" class="twinkle-2"/>
+    <circle cx="622" cy="146" r="1.8" fill="#E0E7FF" class="twinkle"/>
+    <circle cx="545" cy="364" r="1.5" fill="#99F6E4" class="twinkle-2"/>
+    <circle cx="1078" cy="48" r="1.7" fill="#FDE68A" class="twinkle"/>
+    <circle cx="1152" cy="390" r="1.4" fill="#A7F3D0" class="twinkle-2"/>
+
+    <!-- LEFT COLUMN: Pure Brand Mark & Editorial Copy -->
+    <g>
+      <!-- Stacked Notebook Mark -->
+      <g filter="url(#badgeShadow)">
+        <g class="logo-fan-1">
+          <rect x="68" y="76" width="56" height="56" rx="13" fill="#4F86E8" fill-opacity="0.9"/>
+        </g>
+        <g class="logo-fan-2">
+          <rect x="68" y="76" width="56" height="56" rx="13" fill="#34D399" fill-opacity="0.9"/>
+        </g>
+        <rect x="68" y="76" width="56" height="56" rx="13" fill="#E5A235"/>
+        <rect x="69" y="77" width="54" height="54" rx="12" stroke="#FFF4D6" stroke-opacity="0.4" stroke-width="1"/>
+        <rect x="80" y="92" width="32" height="5" rx="2.5" fill="#171208" fill-opacity="0.86"/>
+        <rect x="80" y="103" width="24" height="4.5" rx="2.25" fill="#171208" fill-opacity="0.54"/>
+        <rect x="80" y="113" width="28" height="4.5" rx="2.25" fill="#171208" fill-opacity="0.38"/>
       </g>
 
-      <!-- Sage middle card -->
-      <g class="card-green">
-        <rect x="562" y="72" width="112" height="112" rx="22" fill="#5EA37A" fill-opacity="0.92"/>
-      </g>
+      <!-- Release Eyebrow Pill -->
+      <rect x="148" y="88" width="166" height="30" rx="15" fill="#FFFFFF" fill-opacity="0.08" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1"/>
+      <circle cx="166" cy="103" r="3.5" fill="#34D399" class="dot-pulse"/>
+      <text x="178" y="108" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="12" font-weight="600" letter-spacing="0.6" fill="#E5E7EB">v4.0.0  ·  OCTESY</text>
 
-      <!-- Gold front card -->
-      <g class="card-gold">
-        <rect x="544" y="66" width="112" height="112" rx="22" fill="#E5A235"/>
-        <rect x="545" y="67" width="110" height="110" rx="21" stroke="#FFF4D6" stroke-opacity="0.35" stroke-width="1.5"/>
-        <!-- Ink lines -->
-        <rect x="564" y="98" width="72" height="10" rx="5" fill="#171208" fill-opacity="0.84" class="ink-1"/>
-        <rect x="564" y="119" width="54" height="8.5" rx="4.25" fill="#171208" fill-opacity="0.54" class="ink-2"/>
-        <rect x="564" y="138" width="63" height="8.5" rx="4.25" fill="#171208" fill-opacity="0.40" class="ink-3"/>
+      <!-- Editorial Wordmark -->
+      <text x="66" y="210" font-family="'Inter','Segoe UI',system-ui,-apple-system,sans-serif" font-size="76" font-weight="800" letter-spacing="-2.5" fill="#FAF8F5">
+        Echo<tspan fill="url(#goldAccent)">Flow</tspan>
+      </text>
+
+      <!-- Authentic Human Subtitle -->
+      <text x="68" y="256" font-family="'Georgia','Lora',serif" font-size="23" font-style="italic" fill="#DCE3EE" fill-opacity="0.94">
+        A calm, living notebook built for deep work,
+      </text>
+      <text x="68" y="286" font-family="'Georgia','Lora',serif" font-size="23" font-style="italic" fill="#DCE3EE" fill-opacity="0.94">
+        study, daily prayer, and private thought.
+      </text>
+
+      <!-- Subtle inline metadata strip (clean text, no noisy pill soup) -->
+      <line x1="68" y1="320" x2="540" y2="320" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1"/>
+      <text x="68" y="348" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="12.5" font-weight="600" letter-spacing="0.5" fill="#93C5FD">OFFLINE-FIRST</text>
+      <text x="176" y="348" font-family="'Inter',system-ui,sans-serif" font-size="12" fill="#FFFFFF" fill-opacity="0.35">•</text>
+      <text x="190" y="348" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="12.5" font-weight="600" letter-spacing="0.5" fill="#6EE7B7">AES-256 VAULT</text>
+      <text x="302" y="348" font-family="'Inter',system-ui,sans-serif" font-size="12" fill="#FFFFFF" fill-opacity="0.35">•</text>
+      <text x="316" y="348" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="12.5" font-weight="600" letter-spacing="0.5" fill="#FDE68A">7 LIVING SCENES</text>
+      <text x="442" y="348" font-family="'Inter',system-ui,sans-serif" font-size="12" fill="#FFFFFF" fill-opacity="0.35">•</text>
+      <text x="456" y="348" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="12.5" font-weight="600" letter-spacing="0.5" fill="#DDD6FE">30 FONTS</text>
+
+      <!-- Byline -->
+      <text x="68" y="384" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="12.5" fill="#9CA3AF">
+        Windows Desktop  ·  Web &amp; PWA  ·  Android Upcoming   —   Crafted by Mustaquim Ahmad
+      </text>
+    </g>
+
+    <!-- RIGHT COLUMN: Glass Modern Notebook Window Mockup -->
+    <g class="note-float" filter="url(#softShadow)">
+      <!-- Main frosted note frame -->
+      <rect x="692" y="66" width="444" height="308" rx="22" fill="url(#glassCard)" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.2"/>
+
+      <g clip-path="url(#noteCardClip)">
+        <!-- Page Cover Banner -->
+        <rect x="692" y="66" width="444" height="86" fill="url(#coverBanner)"/>
+        <circle cx="755" cy="96" r="46" fill="#FFFFFF" fill-opacity="0.10"/>
+        <circle cx="1065" cy="112" r="64" fill="#FDE68A" fill-opacity="0.16"/>
+
+        <!-- Window dots -->
+        <circle cx="718" cy="88" r="4.5" fill="#FFFFFF" fill-opacity="0.45"/>
+        <circle cx="734" cy="88" r="4.5" fill="#FFFFFF" fill-opacity="0.30"/>
+        <circle cx="750" cy="88" r="4.5" fill="#FFFFFF" fill-opacity="0.30"/>
+
+        <!-- Solar Sync Pill on Cover -->
+        <rect x="980" y="79" width="136" height="22" rx="11" fill="#0E1726" fill-opacity="0.48" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="0.8"/>
+        <circle cx="994" cy="90" r="3" fill="#FBBF24"/>
+        <text x="1003" y="94" font-family="'Inter',system-ui,sans-serif" font-size="9.5" font-weight="600" fill="#F3F4F6">Solar Sync · Fajr</text>
+
+        <!-- Note Icon overlapping cover -->
+        <rect x="720" y="130" width="44" height="44" rx="12" fill="#132234" stroke="#FFFFFF" stroke-opacity="0.24" stroke-width="1.2"/>
+        <path d="M735 144 h14 v16 h-14 z M738 149 h8 M738 153 h6" stroke="#FDE68A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <!-- Note Body Area -->
+        <text x="722" y="206" font-family="'Georgia','Lora',serif" font-size="21" font-weight="700" fill="#F9FAFB">
+          Morning Study &amp; Reflection
+        </text>
+        <text x="722" y="226" font-family="'Inter',system-ui,sans-serif" font-size="10.5" fill="#94A3B8">
+          18 Jumada al-Thani  ·  Split View  ·  PDF Attached
+        </text>
+
+        <!-- Fake clean prose lines -->
+        <rect x="722" y="244" width="234" height="7" rx="3.5" fill="#E2E8F0" fill-opacity="0.45"/>
+        <rect x="722" y="260" width="206" height="7" rx="3.5" fill="#CBD5E1" fill-opacity="0.28"/>
+        <rect x="722" y="276" width="160" height="7" rx="3.5" fill="#CBD5E1" fill-opacity="0.22"/>
+
+        <!-- Highlighted quote with floating toolbar hint -->
+        <rect x="720" y="294" width="182" height="22" rx="6" fill="#F59E0B" fill-opacity="0.22"/>
+        <rect x="728" y="302" width="162" height="6.5" rx="3.25" fill="#FDE68A" fill-opacity="0.82"/>
+
+        <!-- Mini Split Pane Divider -->
+        <line x1="976" y1="162" x2="976" y2="360" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1"/>
+
+        <!-- Right Mini Pane: Reminders & Prayer Ring -->
+        <text x="994" y="182" font-family="'Inter',system-ui,sans-serif" font-size="9" font-weight="700" letter-spacing="0.8" fill="#6EE7B7">NEXT REMINDER</text>
+        <!-- Tiny Countdown Ring -->
+        <circle cx="1055" cy="236" r="28" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="4.5"/>
+        <circle cx="1055" cy="236" r="28" stroke="#2DD4BF" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="176" stroke-dashoffset="48" transform="rotate(-90 1055 236)"/>
+        <text x="1055" y="240" text-anchor="middle" font-family="'Inter',monospace" font-size="11" font-weight="700" fill="#F9FAFB">14:20</text>
+
+        <!-- Tiny Tasbih / Habits pills -->
+        <rect x="994" y="282" width="122" height="24" rx="8" fill="#10B981" fill-opacity="0.16" stroke="#10B981" stroke-opacity="0.32" stroke-width="0.9"/>
+        <text x="1006" y="298" font-family="'Inter',system-ui,sans-serif" font-size="10" font-weight="600" fill="#A7F3D0">Prayers  5 / 5</text>
+
+        <rect x="994" y="314" width="122" height="24" rx="8" fill="#8B5CF6" fill-opacity="0.16" stroke="#8B5CF6" stroke-opacity="0.32" stroke-width="0.9"/>
+        <text x="1006" y="330" font-family="'Inter',system-ui,sans-serif" font-size="10" font-weight="600" fill="#DDD6FE">Tasbih  33 / 33</text>
       </g>
     </g>
 
-    <!-- Continuous Typewriter Wordmark: "ECHO Flow" -->
-    <g aria-label="ECHO FLOW">
-      <text x="421" y="276" text-anchor="middle" fill="#F7F4EE" class="tw-char tw-1">E</text>
-      <text x="467" y="276" text-anchor="middle" fill="#F7F4EE" class="tw-char tw-2">C</text>
-      <text x="517" y="276" text-anchor="middle" fill="#F7F4EE" class="tw-char tw-3">H</text>
-      <text x="570" y="276" text-anchor="middle" fill="#F7F4EE" class="tw-char tw-4">O</text>
-
-      <text x="642" y="276" text-anchor="middle" fill="#E5A235" class="tw-char tw-5">F</text>
-      <text x="676" y="276" text-anchor="middle" fill="#E5A235" class="tw-char tw-6">L</text>
-      <text x="711" y="276" text-anchor="middle" fill="#E5A235" class="tw-char tw-7">O</text>
-      <text x="768" y="276" text-anchor="middle" fill="#E5A235" class="tw-char tw-8">W</text>
-
-      <!-- Moving blinking typewriter cursor -->
-      <g class="tw-cursor-track">
-        <rect x="0" y="224" width="4.5" height="58" rx="2.25" fill="#E5A235" class="tw-cursor-blink"/>
-      </g>
+    <!-- Floating Glass Selection Toolbar Accent -->
+    <g class="pill-float" filter="url(#badgeShadow)">
+      <rect x="708" y="332" width="212" height="32" rx="16" fill="#0F172A" fill-opacity="0.88" stroke="#FFFFFF" stroke-opacity="0.24" stroke-width="1"/>
+      <text x="726" y="352" font-family="'Inter',system-ui,sans-serif" font-size="11.5" font-weight="700" fill="#F9FAFB">B</text>
+      <text x="746" y="352" font-family="'Georgia',serif" font-size="12" font-style="italic" fill="#E5E7EB">I</text>
+      <circle cx="770" cy="348" r="5" fill="#FBBF24"/>
+      <circle cx="785" cy="348" r="5" fill="#34D399"/>
+      <line x1="802" y1="340" x2="802" y2="356" stroke="#FFFFFF" stroke-opacity="0.18"/>
+      <text x="812" y="352" font-family="'Inter',system-ui,sans-serif" font-size="10.5" font-weight="600" fill="#93C5FD">[[Link]]</text>
+      <text x="862" y="352" font-family="'Inter',system-ui,sans-serif" font-size="10.5" font-weight="600" fill="#FDE68A">Q::A</text>
     </g>
-
-    <!-- Clean Centered Subtitle -->
-    <text x="600" y="324" text-anchor="middle" font-family="'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="19" font-weight="400" letter-spacing="0.3" fill="#B5BDC9">
-      Offline-first, encrypted notebook for deep thinking &amp; calm focus.
-    </text>
-
-    <!-- Bottom ambient gradient rule -->
-    <rect x="180" y="362" width="840" height="2" rx="1" fill="url(#lineGrad)" opacity="0.5"/>
   </g>
 
-  <!-- Crisp outer border -->
-  <rect x="4" y="4" width="1192" height="372" rx="24" stroke="#242A33" stroke-width="1.5"/>
+  <!-- Crisp outer glass border -->
+  <rect x="4" y="4" width="1192" height="432" rx="28" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1.4"/>
 </svg>

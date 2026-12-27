@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 54" width="280" height="54" fill="none" role="img" aria-label="Download EchoFlow v4.0.0 for Windows">
+  <defs>
+    <linearGradient id="btnGrad" x1="0" y1="0" x2="280" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F5B841"/>
+      <stop offset="100%" stop-color="#E5A235"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="278" height="52" rx="14" fill="url(#btnGrad)" stroke="#FDE68A" stroke-opacity="0.6" stroke-width="1.2"/>
+  <path d="M31 19.5l9-1.3v8.4h-9zM41.6 18l11.4-1.6v10.2H41.6zM31 28.2h9v8.4l-9-1.3zM41.6 28.2H53v10.2l-11.4-1.6z" fill="#171208"/>
+  <text x="66" y="25" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="14" font-weight="800" fill="#171208">Download for Windows</text>
+  <text x="66" y="40" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="10.5" font-weight="600" fill="#171208" fill-opacity="0.72">v4.0.0 Installer  ·  Offline .EXE</text>
+</svg>
