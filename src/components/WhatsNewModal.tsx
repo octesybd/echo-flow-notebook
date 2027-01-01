@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { motion } from 'motion/react';
+import { useEffect } from "react";
+import { motion } from "motion/react";
 import {
   CheckCircle2,
   FileSpreadsheet,
@@ -9,14 +9,14 @@ import {
   Sparkles,
   Wallet,
   X,
-} from 'lucide-react';
+} from "lucide-react";
 
-export const LAST_SEEN_VERSION_KEY = 'echoflow_last_seen_version_v1';
+export const LAST_SEEN_VERSION_KEY = "echoflow_last_seen_version_v1";
 
 export interface ReleaseNoteItem {
   title: string;
   description: string;
-  tag: 'New' | 'Improved' | 'Fixed';
+  tag: "New" | "Improved" | "Fixed";
 }
 
 export interface ReleaseManifest {
@@ -28,56 +28,56 @@ export interface ReleaseManifest {
 }
 
 export const CURRENT_RELEASE_MANIFEST: ReleaseManifest = {
-  version: '5.1.0',
-  codename: 'Eid-ul-Adha Edition',
-  dateLabel: 'Latest Release · Till Eid-ul-Adha',
+  version: "5.0.0",
+  codename: "Eid-ul-Fitr Edition",
+  dateLabel: "Latest Release · Till Eid-ul-Fitr",
   summary:
-    'A major finance, spreadsheet, sidebar, and update-reliability release. Your local notes, wallets, Vault PIN, habits, and Ramadan 2027 records remain untouched.',
+    "A major finance, spreadsheet, sidebar, and update-reliability release. Your local notes, wallets, Vault PIN, habits, and Ramadan 2027 records remain untouched.",
   highlights: [
     {
-      tag: 'New',
-      title: 'Full Finance Planner & Clay Savings Bank',
+      tag: "New",
+      title: "Full Finance Planner & Clay Savings Bank",
       description:
-        'Animated Overview dashboard, Wallets & Cards, Bills & Ledger, interactive draggable Budget & Goal sliders, Savings Calendar, and the terracotta Matir Clay Savings Bank with continuous coin-drop animation.',
+        "Animated Overview dashboard, Wallets & Cards, Bills & Ledger, interactive draggable Budget & Goal sliders, Savings Calendar, and the terracotta Matir Clay Savings Bank with continuous coin-drop animation.",
     },
     {
-      tag: 'New',
-      title: '8-Tool Wealth Hub',
+      tag: "New",
+      title: "8-Tool Wealth Hub",
       description:
-        'Zakat & Sadaqah Calculator (Gold/Silver Nisab presets synced with Ramadan 2027), Recurring Rules & Auto-Bills, Debt/Loan/IOU Tracker, Subscription Audit, Multi-Currency Net Worth, Receipt Photo Vault, 12-Month Forecast Chart, and Split Bills.',
+        "Zakat & Sadaqah Calculator (Gold/Silver Nisab presets synced with Ramadan 2027), Recurring Rules & Auto-Bills, Debt/Loan/IOU Tracker, Subscription Audit, Multi-Currency Net Worth, Receipt Photo Vault, 12-Month Forecast Chart, and Split Bills.",
     },
     {
-      tag: 'New',
-      title: 'Pro Excel Studio with XLSX & PDF Import',
+      tag: "New",
+      title: "Pro Excel Studio with XLSX & PDF Import",
       description:
-        'Add/remove rows and columns freely, AutoSum, sorting, freeze Row 1, column resize, wrap text, text color swatches, accounting formats, Find & Highlight, live Bar/Line charts, CSV export, and Salary/Zakat templates.',
+        "Add/remove rows and columns freely, AutoSum, sorting, freeze Row 1, column resize, wrap text, text color swatches, accounting formats, Find & Highlight, live Bar/Line charts, CSV export, and Salary/Zakat templates.",
     },
     {
-      tag: 'Improved',
-      title: 'Minimal Command Rail Sidebar',
+      tag: "Improved",
+      title: "Minimal Command Rail Sidebar",
       description:
-        'Redesigned matte obsidian and warm-paper sidebar with solid-accent active tiles, single split-pane toggle button, crisp floating tooltips in collapsed mode, and zero horizontal or bulky scrollbar clutter.',
+        "Redesigned matte obsidian and warm-paper sidebar with solid-accent active tiles, single split-pane toggle button, crisp floating tooltips in collapsed mode, and zero horizontal or bulky scrollbar clutter.",
     },
     {
-      tag: 'Fixed',
-      title: 'Zero-Freeze Windows Auto-Update',
+      tag: "Fixed",
+      title: "Zero-Freeze Windows Auto-Update",
       description:
         'Fixed the Windows "Not Responding" hang when installing updates from Settings by saving your vault first, releasing UI threads smoothly, showing a clean restart screen, and adding this automatic What’s New popup.',
     },
     {
-      tag: 'Fixed',
-      title: 'Build & Cross-Platform Reliability',
+      tag: "Fixed",
+      title: "Build & Cross-Platform Reliability",
       description:
-        'Fixed collapsed active icon contrast, Capacitor config syntax, missing xlsx/pdfjs-dist dependencies, and full Android .gitignore rules.',
+        "Fixed collapsed active icon contrast, Capacitor config syntax, missing xlsx/pdfjs-dist dependencies, and full Android .gitignore rules.",
     },
   ],
 };
 
 function getItemIcon(title: string) {
-  if (title.includes('Finance') || title.includes('Wealth')) return Wallet;
-  if (title.includes('Excel')) return FileSpreadsheet;
-  if (title.includes('Sidebar')) return PanelLeft;
-  if (title.includes('Auto-Update')) return RefreshCw;
+  if (title.includes("Finance") || title.includes("Wealth")) return Wallet;
+  if (title.includes("Excel")) return FileSpreadsheet;
+  if (title.includes("Sidebar")) return PanelLeft;
+  if (title.includes("Auto-Update")) return RefreshCw;
   return ShieldCheck;
 }
 
@@ -98,10 +98,10 @@ export function WhatsNewModal({
 }: WhatsNewModalProps) {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === "Escape") onClose();
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, [onClose]);
 
   const manifest = CURRENT_RELEASE_MANIFEST;
@@ -127,22 +127,23 @@ export function WhatsNewModal({
         onClick={(e) => e.stopPropagation()}
         className={`w-full max-w-2xl max-h-[88vh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden ${
           isDark
-            ? 'bg-[#0E1117] border-white/12 text-[#F1F3F5]'
-            : 'bg-white border-black/10 text-[#14161A]'
+            ? "bg-[#0E1117] border-white/12 text-[#F1F3F5]"
+            : "bg-white border-black/10 text-[#14161A]"
         }`}
       >
         {/* Header */}
         <div
           className={`px-5 py-4 border-b flex items-start justify-between gap-4 shrink-0 ${
-            isDark ? 'border-white/10' : 'border-black/8'
+            isDark ? "border-white/10" : "border-black/8"
           }`}
         >
           <div className="flex items-start gap-3 min-w-0">
             <div
               className="h-10 w-10 rounded-xl flex items-center justify-center shrink-0"
               style={{
-                backgroundColor: 'color-mix(in srgb, var(--echo-accent) 16%, transparent)',
-                color: 'var(--echo-accent)',
+                backgroundColor:
+                  "color-mix(in srgb, var(--echo-accent) 16%, transparent)",
+                color: "var(--echo-accent)",
               }}
             >
               <Sparkles className="h-5 w-5" />
@@ -152,7 +153,7 @@ export function WhatsNewModal({
                 <h2
                   id="whats-new-title"
                   className="text-base sm:text-lg font-bold tracking-tight"
-                  style={{ fontFamily: 'var(--font-display)' }}
+                  style={{ fontFamily: "var(--font-display)" }}
                 >
                   What&apos;s New in EchoFlow v{displayVersion}
                 </h2>
@@ -162,7 +163,7 @@ export function WhatsNewModal({
               </div>
               <p
                 className={`text-xs mt-1 leading-relaxed ${
-                  isDark ? 'text-[#9BA3B0]' : 'text-[#5B6472]'
+                  isDark ? "text-[#9BA3B0]" : "text-[#5B6472]"
                 }`}
               >
                 {manifest.summary}
@@ -176,8 +177,8 @@ export function WhatsNewModal({
             aria-label="Close release notes"
             className={`p-1.5 rounded-lg transition-colors cursor-pointer shrink-0 ${
               isDark
-                ? 'text-[#9BA3B0] hover:text-white hover:bg-white/10'
-                : 'text-[#6B7280] hover:text-[#14161A] hover:bg-black/6'
+                ? "text-[#9BA3B0] hover:text-white hover:bg-white/10"
+                : "text-[#6B7280] hover:text-[#14161A] hover:bg-black/6"
             }`}
           >
             <X className="h-4 w-4" />
@@ -190,8 +191,8 @@ export function WhatsNewModal({
             <div
               className={`rounded-xl border p-3.5 text-xs whitespace-pre-wrap leading-relaxed ${
                 isDark
-                  ? 'border-white/10 bg-white/[0.03] text-[#C8D0DC]'
-                  : 'border-black/8 bg-black/[0.025] text-[#374151]'
+                  ? "border-white/10 bg-white/[0.03] text-[#C8D0DC]"
+                  : "border-black/8 bg-black/[0.025] text-[#374151]"
               }`}
             >
               {customNotes.trim()}
@@ -202,19 +203,19 @@ export function WhatsNewModal({
             {manifest.highlights.map((item) => {
               const Icon = getItemIcon(item.title);
               const tagTone =
-                item.tag === 'New'
-                  ? 'text-emerald-600 dark:text-emerald-400'
-                  : item.tag === 'Fixed'
-                    ? 'text-amber-600 dark:text-amber-400'
-                    : 'text-sky-600 dark:text-sky-400';
+                item.tag === "New"
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : item.tag === "Fixed"
+                    ? "text-amber-600 dark:text-amber-400"
+                    : "text-sky-600 dark:text-sky-400";
 
               return (
                 <div
                   key={item.title}
                   className={`rounded-xl border p-3.5 space-y-1.5 ${
                     isDark
-                      ? 'border-white/[0.08] bg-white/[0.025]'
-                      : 'border-black/[0.07] bg-black/[0.018]'
+                      ? "border-white/[0.08] bg-white/[0.025]"
+                      : "border-black/[0.07] bg-black/[0.018]"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -223,10 +224,12 @@ export function WhatsNewModal({
                       <span>{item.title}</span>
                     </span>
                   </div>
-                  <div className={`text-[11px] font-medium ${tagTone}`}>{item.tag}</div>
+                  <div className={`text-[11px] font-medium ${tagTone}`}>
+                    {item.tag}
+                  </div>
                   <p
                     className={`text-[11.5px] leading-relaxed ${
-                      isDark ? 'text-[#9BA3B0]' : 'text-[#525866]'
+                      isDark ? "text-[#9BA3B0]" : "text-[#525866]"
                     }`}
                   >
                     {item.description}
@@ -238,18 +241,22 @@ export function WhatsNewModal({
 
           <div
             className={`pt-1 flex items-center gap-2 text-[11px] ${
-              isDark ? 'text-[#7E8796]' : 'text-[#6B7280]'
+              isDark ? "text-[#7E8796]" : "text-[#6B7280]"
             }`}
           >
             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-            <span>{manifest.dateLabel} · All local data preserved across updates.</span>
+            <span>
+              {manifest.dateLabel} · All local data preserved across updates.
+            </span>
           </div>
         </div>
 
         {/* Footer */}
         <div
           className={`px-5 py-3.5 border-t flex flex-wrap items-center justify-between gap-2.5 shrink-0 ${
-            isDark ? 'border-white/10 bg-white/[0.015]' : 'border-black/8 bg-black/[0.015]'
+            isDark
+              ? "border-white/10 bg-white/[0.015]"
+              : "border-black/8 bg-black/[0.015]"
           }`}
         >
           {onOpenReel ? (
@@ -261,8 +268,8 @@ export function WhatsNewModal({
               }}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
                 isDark
-                  ? 'border-white/12 text-[#C8D0DC] hover:bg-white/8'
-                  : 'border-black/12 text-[#374151] hover:bg-black/5'
+                  ? "border-white/12 text-[#C8D0DC] hover:bg-white/8"
+                  : "border-black/12 text-[#374151] hover:bg-black/5"
               }`}
             >
               Open Release Reel
