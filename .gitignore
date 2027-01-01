@@ -1,21 +1,86 @@
+# Dependencies
 node_modules/
+
+# Web / Build / Electron outputs
 build/
 dist/
-coverage/
-.DS_Store
-*.log
-.env*
-!.env.example
-.vscode/
-
-release/
 dev-dist/
+coverage/
+release/
 electron/server.bundle.cjs
 
-android/app/build/
+# Logs & OS files
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Environment & Secrets
+.env*
+!.env.example
+
+# Editor / IDE
+.vscode/
+.idea/
+android/.idea/
+*.iml
+*.iws
+*.ipr
+
+# Android / Gradle build outputs & caches
+.gradle/
 android/.gradle/
+android/build/
+android/app/build/
+android/**/build/
+android/app/release/
+android/app/debug/
+android/captures/
+android/.cxx/
+android/app/.cxx/
+android/.externalNativeBuild/
+android/app/.externalNativeBuild/
+android/**/lint/intermediates/
+android/**/lint/generated/
+output.json
+output-metadata.json
+
+# Android local machine config (contains your local SDK path)
+local.properties
 android/local.properties
 
-# Android signing keys (NEVER commit these)
+# Android compiled binaries & temp files
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+*.hprof
+*.nav
+*.orig
+
+# Android signing keys & credentials (NEVER commit these)
 *.jks
 *.keystore
+*.p12
+*.pfx
+*.key
+*.pem
+key.properties
+keystore.properties
+android/key.properties
+android/keystore.properties
+
+# Optional: Uncomment below if you also want to hide Firebase config
+# android/app/google-services.json
+
+# Optional: Uncomment below if you don't want Capacitor-synced web assets in GitHub
+# (Anyone cloning will just need to run: npm run build && npx cap sync android)
+# android/app/src/main/assets/public/
+# android/app/src/main/assets/capacitor.config.json
+# android/app/src/main/assets/capacitor.plugins.json
+# android/capacitor-cordova-android-plugins/
+

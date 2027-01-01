@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 112" width="1200" height="112" fill="none" role="img" aria-label="EchoFlow v4.0.0 — Crafted by Mustaquim Ahmad, Powered by Octesy">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 112" width="1200" height="112" fill="none" role="img" aria-label="EchoFlow v5.0.0 — Crafted by Mustaquim Ahmad, Powered by Octesy">
   <defs>
     <linearGradient id="footBg" x1="0" y1="0" x2="1200" y2="112" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0F172A"/>
-      <stop offset="48%" stop-color="#132638"/>
-      <stop offset="100%" stop-color="#221C16"/>
+      <stop offset="0%" stop-color="#051816"/>
+      <stop offset="48%" stop-color="#0A1F2B"/>
+      <stop offset="100%" stop-color="#1E1814"/>
     </linearGradient>
     <linearGradient id="topRule" x1="0" y1="0" x2="1200" y2="0" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#4F86E8" stop-opacity="0"/>
@@ -28,10 +28,10 @@
       <animate attributeName="x" from="-220" to="1200" dur="5.2s" repeatCount="indefinite"/>
     </rect>
     <text x="600" y="49" text-anchor="middle" font-family="'Georgia','Lora',serif" font-size="20" font-style="italic" fill="#F8FAFC">
-      Calm. Living. Offline. Yours.
+      Calm. Spiritual. Offline. Yours.
     </text>
     <text x="600" y="78" text-anchor="middle" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="12" font-weight="600" letter-spacing="1.4" fill="#94A3B8">
-      ECHOFLOW v4.0.0  ·  CRAFTED BY MUSTAQUIM AHMAD  ·  POWERED BY <tspan fill="#E5A235">OCTESY</tspan>
+      ECHOFLOW v5.0.0  ·  RAMADAN 2027 EDITION  ·  CRAFTED BY MUSTAQUIM AHMAD  ·  POWERED BY <tspan fill="#E5A235">OCTESY</tspan>
     </text>
   </g>
   <rect x="4" y="4" width="1192" height="104" rx="22" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="1"/>

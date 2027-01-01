@@ -10,12 +10,12 @@
 }
 
 :root {
-  --echo-accent: #e5a235;
+  --echo-accent: #E5A235;
   --echo-accent-fg: #171208;
-  --echo-bg-dark: #0f131a;
+  --echo-bg-dark: #0F131A;
   --echo-sidebar-dark: #141923;
-  --echo-bg-light: #f6f5f1;
-  --echo-sidebar-light: #efece5;
+  --echo-bg-light: #F6F5F1;
+  --echo-sidebar-light: #EFECE5;
 }
 
 @layer base {
@@ -66,112 +66,64 @@
 
   /* Custom refined scrollbars */
   ::-webkit-scrollbar {
-    width: 7px;
-    height: 7px;
+    width: 6px;
+    height: 6px;
   }
   ::-webkit-scrollbar-track {
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: rgba(128, 134, 145, 0.28);
+    background: rgba(128, 134, 145, 0.24);
     border-radius: 999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(128, 134, 145, 0.48);
+    background: rgba(128, 134, 145, 0.45);
+  }
+
+  /* Hide native up/down spinner arrows on number inputs globally */
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
   }
 }
 
 /* Note typography families (including handwriting styles) */
-.note-font-sans {
-  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
-}
-.note-font-inter {
-  font-family: "Inter", system-ui, sans-serif;
-}
-.note-font-dmsans {
-  font-family: "DM Sans", system-ui, sans-serif;
-}
-.note-font-outfit {
-  font-family: "Outfit", system-ui, sans-serif;
-}
-.note-font-manrope {
-  font-family: "Manrope", system-ui, sans-serif;
-}
-.note-font-hindsiliguri {
-  font-family: "Hind Siliguri", "Plus Jakarta Sans", sans-serif;
-}
-.note-font-serif {
-  font-family: "Lora", Georgia, serif;
-}
-.note-font-newsreader {
-  font-family: "Newsreader", Georgia, serif;
-}
-.note-font-literata {
-  font-family: "Literata", Georgia, serif;
-}
-.note-font-playfair {
-  font-family: "Playfair Display", Georgia, serif;
-}
-.note-font-merriweather {
-  font-family: "Merriweather", Georgia, serif;
-}
-.note-font-garamond {
-  font-family: "EB Garamond", Georgia, serif;
-}
-.note-font-crimson {
-  font-family: "Crimson Pro", Georgia, serif;
-}
-.note-font-baskerville {
-  font-family: "Libre Baskerville", Georgia, serif;
-}
-.note-font-fraunces {
-  font-family: "Fraunces", Georgia, serif;
-}
-.note-font-spacegrotesk {
-  font-family: "Space Grotesk", system-ui, sans-serif;
-}
-.note-font-mono {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-}
-.note-font-firacode {
-  font-family: "Fira Code", ui-monospace, monospace;
-}
-.note-font-ibmmono {
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
-}
-.note-font-caveat {
-  font-family: "Caveat", cursive;
-}
-.note-font-kalam {
-  font-family: "Kalam", cursive;
-}
-.note-font-indie {
-  font-family: "Indie Flower", cursive;
-}
-.note-font-shadows {
-  font-family: "Shadows Into Light", cursive;
-}
-.note-font-patrick {
-  font-family: "Patrick Hand", cursive;
-}
-.note-font-dancing {
-  font-family: "Dancing Script", cursive;
-}
-.note-font-apple {
-  font-family: "Homemade Apple", cursive;
-}
-.note-font-reenie {
-  font-family: "Reenie Beanie", cursive;
-}
-.note-font-architects {
-  font-family: "Architects Daughter", cursive;
-}
-.note-font-pacifico {
-  font-family: "Pacifico", cursive;
-}
-.note-font-sacramento {
-  font-family: "Sacramento", cursive;
-}
+.note-font-sans { font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
+.note-font-inter { font-family: "Inter", system-ui, sans-serif; }
+.note-font-dmsans { font-family: "DM Sans", system-ui, sans-serif; }
+.note-font-outfit { font-family: "Outfit", system-ui, sans-serif; }
+.note-font-manrope { font-family: "Manrope", system-ui, sans-serif; }
+.note-font-hindsiliguri { font-family: "Hind Siliguri", "Plus Jakarta Sans", sans-serif; }
+.note-font-serif { font-family: "Lora", Georgia, serif; }
+.note-font-newsreader { font-family: "Newsreader", Georgia, serif; }
+.note-font-literata { font-family: "Literata", Georgia, serif; }
+.note-font-playfair { font-family: "Playfair Display", Georgia, serif; }
+.note-font-merriweather { font-family: "Merriweather", Georgia, serif; }
+.note-font-garamond { font-family: "EB Garamond", Georgia, serif; }
+.note-font-crimson { font-family: "Crimson Pro", Georgia, serif; }
+.note-font-baskerville { font-family: "Libre Baskerville", Georgia, serif; }
+.note-font-fraunces { font-family: "Fraunces", Georgia, serif; }
+.note-font-spacegrotesk { font-family: "Space Grotesk", system-ui, sans-serif; }
+.note-font-mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+.note-font-firacode { font-family: "Fira Code", ui-monospace, monospace; }
+.note-font-ibmmono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+.note-font-caveat { font-family: "Caveat", cursive; }
+.note-font-kalam { font-family: "Kalam", cursive; }
+.note-font-indie { font-family: "Indie Flower", cursive; }
+.note-font-shadows { font-family: "Shadows Into Light", cursive; }
+.note-font-patrick { font-family: "Patrick Hand", cursive; }
+.note-font-dancing { font-family: "Dancing Script", cursive; }
+.note-font-apple { font-family: "Homemade Apple", cursive; }
+.note-font-reenie { font-family: "Reenie Beanie", cursive; }
+.note-font-architects { font-family: "Architects Daughter", cursive; }
+.note-font-pacifico { font-family: "Pacifico", cursive; }
+.note-font-sacramento { font-family: "Sacramento", cursive; }
 
 /* Rendered Markdown prose inside note overview & split preview */
 .echo-markdown {
@@ -237,7 +189,7 @@
   padding: 0.9em 1.1em;
   border-radius: 0.65rem;
   background: rgba(10, 12, 16, 0.72);
-  color: #e5e7eb;
+  color: #E5E7EB;
   overflow-x: auto;
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
@@ -284,17 +236,11 @@
   background-image: none;
 }
 .echo-paper-dot-grid {
-  background-image: radial-gradient(
-    rgba(20, 22, 26, 0.11) 1px,
-    transparent 1px
-  );
+  background-image: radial-gradient(rgba(20, 22, 26, 0.11) 1px, transparent 1px);
   background-size: 20px 20px;
 }
 .dark .echo-paper-dot-grid {
-  background-image: radial-gradient(
-    rgba(255, 255, 255, 0.08) 1px,
-    transparent 1px
-  );
+  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
 }
 .echo-paper-ruled {
   background-image: repeating-linear-gradient(
@@ -362,9 +308,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

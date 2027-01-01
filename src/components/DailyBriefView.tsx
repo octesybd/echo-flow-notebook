@@ -199,6 +199,7 @@ interface DailyBriefViewProps {
   onOpenFocus: () => void;
   onOpenHabits: () => void;
   onOpenStudyHub: () => void;
+  onOpenRamadan?: () => void;
   onOpenSoundStudio: () => void;
   onOpenChatbot: (starterPrompt?: string) => void;
   onNewNote: () => void;
@@ -229,6 +230,7 @@ export function DailyBriefView({
   onOpenFocus,
   onOpenHabits,
   onOpenStudyHub,
+  onOpenRamadan,
   onOpenSoundStudio,
   onOpenChatbot,
   onNewNote,
@@ -1159,6 +1161,17 @@ export function DailyBriefView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 relative">
+          {onOpenRamadan && (
+            <button
+              type="button"
+              onClick={onOpenRamadan}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/18 cursor-pointer transition-all hover:-translate-y-0.5"
+            >
+              <MoonStar className="h-3.5 w-3.5" />
+              Ramadan 2027
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onOpenStudyHub}
