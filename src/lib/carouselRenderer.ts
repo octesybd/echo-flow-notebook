@@ -15,9 +15,9 @@ export interface CarouselSlideMeta {
   highlights: string[];
 }
 
-export const LATEST_RELEASE_VERSION = '5.0.0';
+export const LATEST_RELEASE_VERSION = '5.1.0';
 export const LATEST_RELEASE_CODENAME =
-  'Ramadan 2027 Sanctuary, Prayer-Synced Worship Matrix, Raudatul Quran & Living Backgrounds';
+  'Eid-ul-Adha Edition — Finance Planner, Clay Bank, Wealth Hub, Pro Excel Studio & Smooth Updates';
 
 /**
  * 12-slide release carousel:

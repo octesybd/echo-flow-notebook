@@ -4,7 +4,7 @@ export interface DesktopReminderPayload {
   title: string;
   preview: string;
   category: string;
-  phase: "early" | "due";
+  phase: 'early' | 'due';
   leadMinutes: number;
   dueAt: number;
   swatch: string;
@@ -15,7 +15,7 @@ export interface DesktopReminderPayload {
 export interface DesktopReminderAction {
   key: string;
   noteId: string;
-  action: "open" | "done" | "snooze" | "dismiss";
+  action: 'open' | 'done' | 'snooze' | 'dismiss';
   snoozeMinutes?: number;
 }
 
@@ -24,7 +24,7 @@ export interface DesktopMirrorFile {
   content: string;
 }
 
-export const DEFAULT_GITHUB_REPO = "octesybd/echo-flow-notebook";
+export const DEFAULT_GITHUB_REPO = 'octesybd/echo-flow-notebook';
 
 export interface DesktopUpdateResult {
   supported: boolean;
@@ -39,13 +39,7 @@ export interface DesktopUpdateResult {
 }
 
 export interface DesktopUpdateEvent {
-  status:
-    | "checking"
-    | "available"
-    | "downloading"
-    | "downloaded"
-    | "latest"
-    | "error";
+  status: 'checking' | 'available' | 'downloading' | 'downloaded' | 'latest' | 'error';
   version?: string;
   percent?: number;
   url?: string;
@@ -61,15 +55,13 @@ export interface EchoDesktopBridge {
   isElectron?: boolean;
   showReminderPopup?: (payload: DesktopReminderPayload) => void;
   dismissReminderPopup?: (key: string) => void;
-  onReminderAction?: (
-    cb: (action: DesktopReminderAction) => void,
-  ) => () => void;
+  onReminderAction?: (cb: (action: DesktopReminderAction) => void) => () => void;
   getAutoLaunch?: () => Promise<boolean>;
   setAutoLaunch?: (enabled: boolean) => Promise<boolean>;
   pickMirrorFolder?: () => Promise<string | null>;
   syncMirrorVault?: (
     folderPath: string,
-    files: DesktopMirrorFile[],
+    files: DesktopMirrorFile[]
   ) => Promise<{ ok: boolean; count?: number; error?: string }>;
   onQuickCapture?: (cb: () => void) => () => void;
   checkForUpdates?: () => Promise<DesktopUpdateResult>;
@@ -86,14 +78,10 @@ declare global {
 }
 
 export function isDesktopApp(): boolean {
-  return (
-    typeof window !== "undefined" && Boolean(window.echoDesktop?.isElectron)
-  );
+  return typeof window !== 'undefined' && Boolean(window.echoDesktop?.isElectron);
 }
 
-export function sendDesktopReminderPopup(
-  payload: DesktopReminderPayload,
-): void {
+export function sendDesktopReminderPopup(payload: DesktopReminderPayload): void {
   try {
     window.echoDesktop?.showReminderPopup?.(payload);
   } catch {
@@ -110,7 +98,7 @@ export function dismissDesktopReminderPopup(key: string): void {
 }
 
 export function subscribeDesktopReminderActions(
-  cb: (action: DesktopReminderAction) => void,
+  cb: (action: DesktopReminderAction) => void
 ): () => void {
   try {
     if (window.echoDesktop?.onReminderAction) {
@@ -168,19 +156,16 @@ export async function pickDesktopMirrorFolder(): Promise<string | null> {
 
 export async function syncDesktopMirrorVault(
   folderPath: string,
-  files: DesktopMirrorFile[],
+  files: DesktopMirrorFile[]
 ): Promise<{ ok: boolean; count?: number; error?: string }> {
   try {
     if (window.echoDesktop?.syncMirrorVault && folderPath.trim()) {
       return await window.echoDesktop.syncMirrorVault(folderPath, files);
     }
   } catch (err) {
-    return {
-      ok: false,
-      error: err instanceof Error ? err.message : "Sync failed",
-    };
+    return { ok: false, error: err instanceof Error ? err.message : 'Sync failed' };
   }
-  return { ok: false, error: "Desktop mirror unavailable" };
+  return { ok: false, error: 'Desktop mirror unavailable' };
 }
 
 export async function checkDesktopUpdates(): Promise<DesktopUpdateResult> {
@@ -191,18 +176,18 @@ export async function checkDesktopUpdates(): Promise<DesktopUpdateResult> {
   } catch (err) {
     return {
       supported: false,
-      error: err instanceof Error ? err.message : "Update check failed",
+      error: err instanceof Error ? err.message : 'Update check failed',
     };
   }
   return { supported: false };
 }
 
 export function parseSemverParts(version: string): [number, number, number] {
-  const cleaned = String(version || "")
+  const cleaned = String(version || '')
     .trim()
-    .replace(/^v/i, "")
-    .split("-")[0];
-  const parts = cleaned.split(".").map((n) => parseInt(n, 10));
+    .replace(/^v/i, '')
+    .split('-')[0];
+  const parts = cleaned.split('.').map((n) => parseInt(n, 10));
   if (parts.length === 0 || parts.some((n) => !Number.isFinite(n))) {
     return [0, 0, 0];
   }
@@ -210,10 +195,7 @@ export function parseSemverParts(version: string): [number, number, number] {
   return [parts[0], parts[1], parts[2]];
 }
 
-export function isNewerVersion(
-  remoteVersion: string,
-  currentVersion: string,
-): boolean {
+export function isNewerVersion(remoteVersion: string, currentVersion: string): boolean {
   const r = parseSemverParts(remoteVersion);
   const c = parseSemverParts(currentVersion);
   for (let i = 0; i < 3; i += 1) {
@@ -224,7 +206,7 @@ export function isNewerVersion(
 }
 
 export function subscribeDesktopUpdateEvents(
-  cb: (event: DesktopUpdateEvent) => void,
+  cb: (event: DesktopUpdateEvent) => void
 ): () => void {
   try {
     if (window.echoDesktop?.onUpdateEvent) {
@@ -237,7 +219,7 @@ export function subscribeDesktopUpdateEvents(
 }
 
 export async function syncDesktopUpdaterPrefs(
-  prefs: DesktopUpdaterPrefs,
+  prefs: DesktopUpdaterPrefs
 ): Promise<void> {
   try {
     await window.echoDesktop?.setUpdaterPrefs?.(prefs);
@@ -254,16 +236,22 @@ export async function downloadDesktopUpdate(): Promise<DesktopUpdateResult> {
   } catch (err) {
     return {
       supported: false,
-      error: err instanceof Error ? err.message : "Update download failed",
+      error: err instanceof Error ? err.message : 'Update download failed',
     };
   }
   return { supported: false };
 }
 
-export async function installDesktopUpdate(): Promise<void> {
+export async function installDesktopUpdate(): Promise<boolean> {
   try {
-    await window.echoDesktop?.installUpdate?.();
+    if (!window.echoDesktop?.installUpdate) return false;
+    await Promise.race([
+      Promise.resolve(window.echoDesktop.installUpdate()),
+      new Promise<void>((resolve) => window.setTimeout(resolve, 6000)),
+    ]);
+    return true;
   } catch {
-    // Ignore outside Electron
+    return false;
   }
 }
+

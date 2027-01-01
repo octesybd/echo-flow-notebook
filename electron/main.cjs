@@ -31,6 +31,7 @@ let mainWindow = null;
 let serverInstance = null;
 let tray = null;
 let isQuitting = false;
+let isQuittingForUpdate = false;
 let trayHintShown = false;
 
 // Updater state
@@ -144,6 +145,22 @@ function safeHexColor(value, fallback = "#F5B82E") {
   return /^#[0-9a-fA-F]{3,8}$/.test(s) ? s : fallback;
 }
 
+function logUpdaterError(label, err) {
+  try {
+    const logDir = app.getPath("userData");
+    fs.mkdirSync(logDir, { recursive: true });
+    const msg =
+      err instanceof Error ? `${err.message}\n${err.stack || ""}` : String(err);
+    fs.appendFileSync(
+      path.join(logDir, "echoflow-updater.log"),
+      `[${new Date().toISOString()}] ${label}\n${msg}\n\n`,
+      "utf-8",
+    );
+  } catch {
+    // Ignore log write errors
+  }
+}
+
 function showMainWindow() {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   if (mainWindow.isMinimized()) mainWindow.restore();
@@ -153,25 +170,47 @@ function showMainWindow() {
 
 function emitUpdateEvent(payload) {
   if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send("echo:update-event", payload);
+    try {
+      mainWindow.webContents.send("echo:update-event", payload);
+    } catch {
+      // Ignore send errors during teardown
+    }
   }
 }
 
 app.on("second-instance", () => {
+  if (isQuittingForUpdate) return;
   showMainWindow();
 });
 
 function stopServer() {
   if (!serverInstance) return;
+  const srv = serverInstance;
+  serverInstance = null;
   try {
-    if (typeof serverInstance.closeAllConnections === "function") {
-      serverInstance.closeAllConnections();
+    if (typeof srv.closeIdleConnections === "function") {
+      srv.closeIdleConnections();
     }
-    serverInstance.close();
+    if (typeof srv.closeAllConnections === "function") {
+      srv.closeAllConnections();
+    }
+    srv.close();
+    if (typeof srv.unref === "function") {
+      srv.unref();
+    }
   } catch {
     // Ignore close errors during shutdown
   }
-  serverInstance = null;
+}
+
+function destroyTray() {
+  if (!tray) return;
+  try {
+    tray.destroy();
+  } catch {
+    // Ignore tray destroy errors
+  }
+  tray = null;
 }
 
 function closeAllPopups() {
@@ -206,6 +245,7 @@ function showFatalAndExit(title, err) {
   }
   isQuitting = true;
   closeAllPopups();
+  destroyTray();
   stopServer();
   app.exit(1);
 }
@@ -551,6 +591,7 @@ function setupAutoUpdater() {
 
   autoUpdater.on("error", (err) => {
     isDownloadingUpdate = false;
+    logUpdaterError("autoUpdater error event", err);
     emitUpdateEvent({
       status: "error",
       error:
@@ -635,6 +676,7 @@ async function runUpdateCheck({ manual = false } = {}) {
         url: GITHUB_RELEASES_URL,
       };
     } catch (err) {
+      logUpdaterError("runUpdateCheck failed", err);
       return {
         supported: false,
         error: err instanceof Error ? err.message : "Update check failed.",
@@ -646,6 +688,71 @@ async function runUpdateCheck({ manual = false } = {}) {
   })();
 
   return checkInFlight;
+}
+
+function performSafeQuitAndInstall() {
+  if (isQuittingForUpdate) return;
+  isQuittingForUpdate = true;
+  isQuitting = true;
+
+  try {
+    globalShortcut.unregisterAll();
+  } catch {
+    // Ignore shortcut errors
+  }
+
+  closeAllPopups();
+  destroyTray();
+
+  // Detach listeners so minimize-to-tray or window-all-closed never blocks NSIS
+  app.removeAllListeners("window-all-closed");
+
+  // Hide the main window immediately so Windows never marks it "Not Responding"
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    try {
+      mainWindow.removeAllListeners("close");
+      mainWindow.hide();
+    } catch {
+      // Ignore hide errors
+    }
+  }
+
+  stopServer();
+
+  // Release single-instance lock so the freshly installed EchoFlow.exe opens cleanly
+  try {
+    app.releaseSingleInstanceLock();
+  } catch {
+    // Ignore lock release errors
+  }
+
+  // Give Windows a brief moment to release file/window handles before launching NSIS
+  setTimeout(() => {
+    try {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.destroy();
+      }
+    } catch {
+      // Ignore destroy errors
+    }
+    try {
+      // isSilent = true (no blocking wizard), isForceRunAfter = true (reopens updated app)
+      autoUpdater.quitAndInstall(true, true);
+    } catch (err) {
+      logUpdaterError("quitAndInstall failed", err);
+      isQuittingForUpdate = false;
+      isQuitting = false;
+      try {
+        dialog.showErrorBox(
+          "EchoFlow Update Failed",
+          "Could not start the installer automatically. Please download the latest setup from GitHub Releases.",
+        );
+      } catch {
+        // Ignore dialog error
+      }
+      app.exit(1);
+    }
+  }, 250);
 }
 
 function registerIpcHandlers() {
@@ -786,7 +893,7 @@ function registerIpcHandlers() {
     return runUpdateCheck({ manual: false });
   });
 
-  ipcMain.handle("echo:download-update", async () => {
+  ipcMain.handle("echo:download-update", () => {
     if (!isAutoUpdateSupported()) {
       return {
         supported: false,
@@ -816,7 +923,18 @@ function registerIpcHandlers() {
           percent: 0,
           url: GITHUB_RELEASES_URL,
         });
-        await autoUpdater.downloadUpdate();
+        // Non-blocking: return immediately while progress streams via echo:update-event
+        void autoUpdater.downloadUpdate().catch((err) => {
+          isDownloadingUpdate = false;
+          const message =
+            err instanceof Error ? err.message : "Download failed.";
+          logUpdaterError("downloadUpdate failed", err);
+          emitUpdateEvent({
+            status: "error",
+            error: message,
+            url: GITHUB_RELEASES_URL,
+          });
+        });
       }
       return {
         supported: true,
@@ -829,6 +947,7 @@ function registerIpcHandlers() {
     } catch (err) {
       isDownloadingUpdate = false;
       const message = err instanceof Error ? err.message : "Download failed.";
+      logUpdaterError("downloadUpdate threw", err);
       emitUpdateEvent({
         status: "error",
         error: message,
@@ -838,20 +957,15 @@ function registerIpcHandlers() {
     }
   });
 
-  ipcMain.handle("echo:install-update", async () => {
-    if (!isAutoUpdateSupported() || !updateDownloaded) return;
-    isQuitting = true;
-    globalShortcut.unregisterAll();
-    closeAllPopups();
-    stopServer();
+  ipcMain.handle("echo:install-update", () => {
+    if (!isAutoUpdateSupported() || !updateDownloaded) {
+      return { ok: false };
+    }
+    // Reply to renderer first, then cleanly tear down and run NSIS off the IPC turn
     setImmediate(() => {
-      try {
-        // Installs in-place over the existing copy without deleting user data
-        autoUpdater.quitAndInstall(false, true);
-      } catch {
-        // Ignore quitAndInstall errors
-      }
+      performSafeQuitAndInstall();
     });
+    return { ok: true };
   });
 }
 
@@ -974,7 +1088,7 @@ function createMainWindow(startUrl) {
   });
 
   mainWindow.on("close", (event) => {
-    if (isQuitting || !tray) return;
+    if (isQuitting || isQuittingForUpdate || !tray) return;
     event.preventDefault();
     mainWindow.hide();
     if (!trayHintShown && Notification.isSupported()) {
@@ -1032,11 +1146,11 @@ app.whenReady().then(async () => {
 });
 
 app.on("activate", () => {
-  showMainWindow();
+  if (!isQuittingForUpdate) showMainWindow();
 });
 
 app.on("window-all-closed", () => {
-  if (isQuitting || !tray) {
+  if (isQuitting || isQuittingForUpdate || !tray) {
     app.quit();
   }
 });
@@ -1045,5 +1159,6 @@ app.on("before-quit", () => {
   isQuitting = true;
   globalShortcut.unregisterAll();
   closeAllPopups();
+  destroyTray();
   stopServer();
 });
